@@ -1,0 +1,8 @@
+*.cmd text eol=crlf
+*.sh text eol=lf
+tv/gradlew text eol=lf
+*.png binary
+*.jks binary
+*.ttf binary
+*.zip binary
+*.apk binary

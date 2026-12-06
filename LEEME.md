@@ -1,0 +1,112 @@
+# Audio recuperado para VODs de Twitch
+
+> **Estado actual del proyecto:** lee primero [`ESTADO.md`](ESTADO.md). Ahí está dónde nos quedamos,
+> qué falta y qué hace falta para seguir en otro ordenador. Este LEEME aún describe el montaje en
+> Oracle Cloud; el servidor real está en Google Cloud y además existe una app de tele en `tv/`.
+
+Twitch silencia en los VODs los tramos con música con derechos. Este proyecto guarda el audio
+del directo en tu propio servidor y lo vuelve a poner en el VOD cuando lo ves.
+
+Tiene dos partes:
+
+| Carpeta | Qué es |
+|---|---|
+| `servidor/` | El grabador. Vigila el canal y guarda solo el audio del directo (70–100 MB por hora). |
+| `extension/` | La extensión de Chrome. En la página de un VOD pone tu audio grabado en lugar del de Twitch. |
+
+La sincronía es exacta y automática: el audio del directo y el del VOD son los mismos datos con
+la misma marca de tiempo interna, así que cada trozo se coloca en su segundo sin ajustar nada.
+
+**Importante:** solo se puede recuperar lo que se grabó. El grabador tiene que estar encendido
+*antes* de que empiece el directo (o al menos mientras dura). No sirve para VODs antiguos.
+
+---
+
+## 1. Probarlo primero en tu PC (opcional, 5 minutos)
+
+Sirve para ver que funciona antes de montar el servidor. Necesitas Python.
+
+```powershell
+pip install streamlink
+```
+
+```powershell
+python servidor\grabador.py --canal NOMBRE_DEL_CANAL --carpeta datos --servir 8787
+```
+
+Déjalo abierto mientras el canal está en directo. Luego instala la extensión (paso 3) y pon como
+dirección `http://localhost:8787`. Abre el VOD de ese directo (Twitch lo publica mientras aún se
+emite) y ve a un momento posterior a cuando arrancaste el grabador. Chrome puede pedirte permiso
+para que twitch.tv acceda a tu red local: acéptalo.
+
+## 2. Montar el servidor gratis en Oracle
+
+1. **Crea la máquina.** En Oracle Cloud, crea una instancia *Always Free* con imagen **Ubuntu 22.04
+   o 24.04**. Sirve cualquiera de las formas gratuitas. Guarda la clave SSH y apunta la IP pública.
+2. **Abre los puertos en Oracle.** En la red de la instancia (subred → lista de seguridad), añade
+   dos reglas de entrada para origen `0.0.0.0/0`, protocolo TCP, puertos de destino **80** y **443**.
+3. **Consigue un nombre gratis.** Chrome exige HTTPS, y para eso hace falta un nombre. En
+   [duckdns.org](https://www.duckdns.org) crea un subdominio (por ejemplo `mi-audio`) y pon en él
+   la IP pública de la instancia.
+4. **Copia la carpeta `servidor/` a la máquina e instala:**
+
+   ```powershell
+   scp -r servidor ubuntu@IP_PUBLICA:~
+   ```
+
+   ```powershell
+   ssh ubuntu@IP_PUBLICA "sudo bash ~/servidor/instalar.sh NOMBRE_DEL_CANAL mi-audio.duckdns.org"
+   ```
+
+   Al terminar te muestra la **dirección para la extensión**, del tipo
+   `https://mi-audio.duckdns.org/3f9a…`. La parte final es una clave: quien no la tenga no puede
+   acceder a tus grabaciones.
+
+El grabador arranca solo con la máquina y se reinicia si falla. Para ver qué hace:
+`sudo journalctl -u audio-vod -f`.
+
+## 3. Instalar la extensión
+
+1. Abre `chrome://extensions` y activa **Modo de desarrollador** (arriba a la derecha).
+2. Pulsa **Cargar descomprimida** y elige la carpeta `extension`.
+3. Pulsa el icono de la extensión, pega la dirección del servidor y pulsa **Probar conexión**.
+
+A partir de ahí no hay que hacer nada: al abrir un VOD del que haya grabación verás sobre el vídeo
+el aviso **♪ Audio recuperado**. El volumen y el silencio se siguen controlando con los botones de
+Twitch. Donde no haya grabación suena el audio normal de Twitch.
+
+---
+
+## Opciones del grabador (`/etc/audio-vod/config.json`)
+
+| Opción | Para qué |
+|---|---|
+| `canales` | Lista de canales a vigilar. Puedes poner varios. |
+| `dias_retencion` | Días que se conservan las grabaciones (30). Ponlo a 0 para no borrar nunca. |
+| `oauth_token` | Opcional. Tu sesión de Twitch, para grabar sin cortes por anuncios si estás suscrito al canal o tienes Turbo. |
+
+Tras cambiar algo: `sudo systemctl restart audio-vod`.
+
+**Espacio:** un directo de 8 horas ocupa unos 600–800 MB. El disco gratuito de Oracle (unos 47 GB)
+da para aproximadamente 60 directos de ese tamaño; ajusta `dias_retencion` según lo que emita el canal.
+
+## Límites que conviene conocer
+
+- **Anuncios.** Sin suscripción, Twitch sustituye el directo por anuncios durante las pausas
+  publicitarias, y esos segundos no se pueden grabar. En esos huecos sonará el audio de Twitch
+  (o silencio si está silenciado). Con `oauth_token` de una cuenta suscrita o con Turbo no ocurre.
+- **Reinicios.** Si el servidor se reinicia a mitad de directo se pierden como mucho unos 30 segundos.
+- **Máquinas inactivas en Oracle.** Oracle puede recuperar instancias gratuitas que apenas usan CPU
+  durante días. Si te ocurre, pasar la cuenta a *Pay As You Go* (sigue siendo gratis dentro de los
+  límites) lo evita.
+- **Uso personal.** Las grabaciones contienen música con derechos: guárdalas para ti y no compartas
+  la dirección con la clave.
+
+## Si algo no va
+
+| Síntoma | Qué mirar |
+|---|---|
+| «Probar conexión» falla | Que la dirección empiece por `https://`, que el subdominio apunte a la IP y que los puertos 80/443 estén abiertos en Oracle. |
+| El popup dice que no hay grabación de ese VOD | El grabador no estaba encendido durante ese directo, o el canal no guarda VODs. Mira `journalctl -u audio-vod`. |
+| No suena nada al abrir el VOD | Haz un clic en la página: Chrome no deja sonar audio nuevo hasta que interactúas con ella. |
+| El audio va ligeramente adelantado o retrasado | Usa «Ajuste fino del audio» en el popup (en milisegundos). No debería hacer falta. |

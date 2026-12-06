@@ -1,0 +1,14 @@
+# Entornos, datos pesados y resultados
+/herramientas/.venv/
+/importar/
+__pycache__/
+*.pyc
+
+# Instalables (se publican en las releases de GitHub)
+*.apk
+
+# Configuración real del grabador, si alguna vez se copia aquí
+/servidor/config.json
+
+# Datos de la instalación concreta: el repositorio es público
+/privado/

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Audio VOD</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --fondo: #111016; --tarjeta: #1a1823; --campo: #14121b; --borde: #2e2a3d;
+    --texto: #f4f1fb; --tenue: #a29eb5;
+    --acento: #9d7bff; --acento-fuerte: #7c54f5; --sobre-acento: #ffffff;
+    --bien: #3ddc97; --bien-fondo: rgba(61, 220, 151, .09); --bien-borde: rgba(61, 220, 151, .38);
+    --espera: #ffb454; --mal: #ff7a7a; --pista: #2c2839;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --fondo: #f5f3fa; --tarjeta: #ffffff; --campo: #f5f3fa; --borde: #dbd6e8;
+      --texto: #1b1826; --tenue: #635d78;
+      --acento: #6b3fe0; --acento-fuerte: #5a2fd0;
+      --bien: #0b8552; --bien-fondo: rgba(11, 133, 82, .07); --bien-borde: rgba(11, 133, 82, .4);
+      --espera: #9a5b05; --mal: #bf2f28; --pista: #e3deef;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 360px; padding: 14px 14px 16px; background: var(--fondo); color: var(--texto);
+    font: 13px/1.45 system-ui, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+  /* cabecera */
+  .cab { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .cab img { display: block; border-radius: 8px; }
+  .marca { flex: 1; line-height: 1.15; }
+  .marca strong { display: block; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  .marca span { font-size: 11.5px; color: var(--tenue); }
+
+  /* interruptor */
+  .interruptor { position: relative; flex: none; width: 40px; height: 24px; cursor: pointer; }
+  .interruptor input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .interruptor span { position: absolute; inset: 0; border-radius: 12px; background: var(--pista); transition: background .15s; pointer-events: none; }
+  .interruptor span::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .15s;
+  }
+  .interruptor input:checked + span { background: var(--acento-fuerte); }
+  .interruptor input:checked + span::after { transform: translateX(16px); }
+  .interruptor input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+  /* estado del VOD */
+  .estado {
+    --tono: var(--tenue);
+    padding: 14px; border: 1px solid var(--borde); border-radius: 14px; background: var(--tarjeta);
+  }
+  .estado[data-tono="bien"] {
+    --tono: var(--bien); border-color: var(--bien-borde);
+    background: linear-gradient(var(--bien-fondo), var(--bien-fondo)), var(--tarjeta);
+  }
+  .estado[data-tono="espera"] { --tono: var(--espera); }
+  .estado[data-tono="mal"] { --tono: var(--mal); }
+  .arriba { display: flex; align-items: center; gap: 12px; }
+  .eq { flex: none; display: flex; align-items: flex-end; gap: 3px; width: 27px; height: 24px; color: var(--tono); }
+  .eq b { flex: 1; height: 45%; border-radius: 2px; background: currentColor; }
+  .eq b:nth-child(2) { height: 80%; }
+  .eq b:nth-child(3) { height: 100%; }
+  .eq b:nth-child(4) { height: 65%; }
+  .eq b:nth-child(5) { height: 35%; }
+  .estado[data-sonando="1"] .eq b { animation: eq .9s ease-in-out infinite; }
+  .estado[data-sonando="1"] .eq b:nth-child(2) { animation-delay: -.25s; }
+  .estado[data-sonando="1"] .eq b:nth-child(3) { animation-delay: -.55s; }
+  .estado[data-sonando="1"] .eq b:nth-child(4) { animation-delay: -.1s; }
+  .estado[data-sonando="1"] .eq b:nth-child(5) { animation-delay: -.4s; }
+  @keyframes eq { 0%, 100% { height: 20%; } 50% { height: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .estado .eq b { animation: none !important; height: 60%; } }
+  .titular { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+  .detalle { margin: 2px 0 0; font-size: 12.5px; color: var(--tenue); overflow-wrap: anywhere; }
+  .detalle:empty { display: none; }
+
+  .linea { position: relative; height: 10px; margin: 16px 0 6px; }
+  .pista { position: absolute; inset: 0; border-radius: 5px; background: var(--pista); overflow: hidden; }
+  .pista i { position: absolute; top: 0; bottom: 0; min-width: 2px; background: var(--bien); }
+  .cursor { position: absolute; top: -4px; width: 2px; height: 18px; margin-left: -1px; border-radius: 1px;
+            background: var(--texto); box-shadow: 0 0 0 1px var(--tarjeta); }
+  .pie-linea { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--tenue);
+               font-variant-numeric: tabular-nums; }
+
+  /* bloques */
+  .bloque { margin-top: 16px; }
+  h2 { margin: 0 0 7px; font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+  .caja { border: 1px solid var(--borde); border-radius: 12px; background: var(--tarjeta); }
+
+  .servidor-ok { display: flex; align-items: center; gap: 9px; padding: 10px 12px; }
+  .punto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--bien); }
+  .servidor-ok .datos { flex: 1; min-width: 0; line-height: 1.25; }
+  .servidor-ok strong { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .servidor-ok small { font-size: 11.5px; color: var(--tenue); }
+  .enlace { padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--acento); font-weight: 600; cursor: pointer; }
+  .enlace:hover { text-decoration: underline; }
+
+  .formulario { padding: 12px; }
+  .formulario input {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--campo);
+  }
+  .formulario input::placeholder { color: var(--tenue); opacity: .7; }
+  .formulario .botones { display: flex; gap: 8px; margin-top: 8px; }
+  .primario { padding: 7px 14px; border: 0; border-radius: 8px; background: var(--acento-fuerte); color: var(--sobre-acento);
+              font-weight: 600; cursor: pointer; }
+  .primario:hover { filter: brightness(1.1); }
+  .secundario { padding: 7px 12px; border: 1px solid var(--borde); border-radius: 8px; background: none; cursor: pointer; }
+  #prueba { margin: 8px 0 0; font-size: 12.5px; overflow-wrap: anywhere; }
+  #prueba:empty { display: none; }
+  #prueba.mal { color: var(--mal); }
+
+  .lista { margin: 0; padding: 4px; list-style: none; }
+  .lista button {
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 8px;
+    background: none; text-align: left; cursor: pointer;
+  }
+  .lista button:hover:not(:disabled) { background: var(--campo); }
+  .lista button:disabled { cursor: default; opacity: .6; }
+  .lista .quien { flex: 1; min-width: 0; line-height: 1.25; }
+  .lista .quien strong { display: block; font-weight: 600; }
+  .lista .quien small { font-size: 11.5px; color: var(--tenue); }
+  .etiqueta { flex: none; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .04em;
+              color: var(--mal); border: 1px solid currentColor; }
+  .abrir { flex: none; font-size: 12px; color: var(--acento); font-weight: 600; }
+  .vacio { margin: 0; padding: 10px 12px; font-size: 12.5px; color: var(--tenue); }
+
+  .ajuste { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
+  .ajuste + .ajuste { border-top: 1px solid var(--borde); }
+  .ajuste .nombre { flex: 1; line-height: 1.25; }
+  .ajuste .nombre small { display: block; font-size: 11.5px; color: var(--tenue); }
+  .paso { display: flex; align-items: center; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
+  .paso button { width: 28px; height: 28px; border: 0; background: none; font-size: 16px; line-height: 1; cursor: pointer; }
+  .paso button:hover { background: var(--campo); }
+  .paso .valor { width: 64px; font-size: 12.5px; font-variant-numeric: tabular-nums; border-left: 1px solid var(--borde);
+                 border-right: 1px solid var(--borde); }
+  .nueva { display: flex; flex-direction: column; gap: 3px; margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+    background: rgba(61,220,151,.12); box-shadow: inset 0 0 0 1px rgba(61,220,151,.35); color: inherit; text-decoration: none; }
+  .nueva:hover { background: rgba(61,220,151,.18); }
+  .nueva strong { color: #3ddc97; font-size: 13px; }
+  .nueva small { color: var(--tenue); font-size: 11.5px; line-height: 1.35; }
+  .pie { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding: 0 4px;
+         font-size: 11.5px; color: var(--tenue); }
+  .pie .enlace { font-size: 11.5px; font-weight: 500; color: var(--tenue); }
+  .pie .enlace:hover { color: var(--acento); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <header class="cab">
+    <img src="iconos/icono48.png" width="30" height="30" alt="">
+    <div class="marca"><strong>Audio VOD</strong><span>Audio recuperado para Twitch</span></div>
+    <label class="interruptor" title="Activar o desactivar la extensión">
+      <input type="checkbox" id="activo" aria-label="Usar el audio grabado en los VODs"><span></span>
+    </label>
+  </header>
+
+  <section class="estado" id="estado" data-tono="neutro" data-sonando="0" role="status">
+    <div class="arriba">
+      <div class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></div>
+      <div>
+        <p class="titular" id="titular">Comprobando…</p>
+        <p class="detalle" id="detalle"></p>
+      </div>
+    </div>
+    <div id="tiempo" hidden>
+      <div class="linea"><div class="pista" id="pista"></div><div class="cursor" id="cursor"></div></div>
+      <div class="pie-linea"><span id="reloj"></span><span id="cobertura"></span></div>
+    </div>
+  </section>
+
+  <section class="bloque">
+    <h2>Servidor</h2>
+    <div class="caja">
+      <div class="servidor-ok" id="servidorOk" hidden>
+        <span class="punto"></span>
+        <div class="datos"><strong id="servidorHost"></strong><small id="servidorInfo"></small></div>
+        <button class="enlace" id="cambiar" type="button">Cambiar</button>
+      </div>
+      <form class="formulario" id="formulario" hidden>
+        <input type="url" id="servidor" placeholder="https://tu-servidor.duckdns.org/clave" spellcheck="false"
+               autocomplete="off" aria-label="Dirección de tu servidor">
+        <div class="botones">
+          <button class="primario" type="submit">Conectar</button>
+          <button class="secundario" id="cancelar" type="button" hidden>Cancelar</button>
+        </div>
+        <p id="prueba" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="bloque" id="bloqueGrabaciones" hidden>
+    <h2>Grabaciones</h2>
+    <div class="caja"><ul class="lista" id="grabaciones"></ul><p class="vacio" id="sinGrabaciones" hidden>
+      Todavía no hay ninguna. Aparecerán cuando el canal emita.</p></div>
+  </section>
+
+  <section class="bloque">
+    <h2>Ajustes</h2>
+    <div class="caja">
+      <div class="ajuste">
+        <div class="nombre">Ajuste fino<small>Adelanta (+) o retrasa (−) el audio</small></div>
+        <div class="paso">
+          <button type="button" id="menos" aria-label="Retrasar el audio 10 milisegundos">−</button>
+          <button type="button" class="valor" id="ajusteValor" title="Volver a 0">0 ms</button>
+          <button type="button" id="mas" aria-label="Adelantar el audio 10 milisegundos">+</button>
+        </div>
+      </div>
+      <div class="ajuste">
+        <div class="nombre">Aviso sobre el vídeo</div>
+        <label class="interruptor"><input type="checkbox" id="indicador" aria-label="Mostrar el aviso sobre el vídeo"><span></span></label>
+      </div>
+    </div>
+  </section>
+
+  <a class="nueva" id="nueva" href="#" target="_blank" rel="noopener" hidden>
+    <strong id="nuevaTitulo">Hay una versión nueva</strong>
+    <small>Descárgala y vuelve a abrir <b>instalar-extension.cmd</b>, luego pulsa «Recargar» en chrome://extensions.</small>
+  </a>
+
+  <footer class="pie">
+    <span id="version"></span>
+    <button class="enlace" id="copiar" type="button" title="Copia datos técnicos del VOD actual para pedir ayuda">Copiar diagnóstico</button>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>
