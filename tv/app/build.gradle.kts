@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
@@ -24,11 +25,17 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.github.andreyasadchy.xtra"
+        applicationId = "com.audiovod.tv" // AudioVOD: identificador propio para convivir con Xtra
         minSdk = 24
         targetSdk = 37
-        versionCode = 121
-        versionName = "2.60.10"
+        // AudioVOD: la versión sale del archivo VERSION de la raíz del repositorio (la misma para la extensión).
+        // El número interno crece con ella y siempre supera al de Xtra (121), para poder instalar encima.
+        val audiovodVersion = rootProject.file("../VERSION").takeIf { it.exists() }?.readText()?.trim() ?: "0.0.0"
+        val partes = audiovodVersion.split('.').map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
+        versionCode = 200000 + partes.getOrElse(0) { 0 } * 10000 + partes.getOrElse(1) { 0 } * 100 + partes.getOrElse(2) { 0 }
+        versionName = audiovodVersion
+        buildConfigField("String", "AUDIOVOD_VERSION", "\"$audiovodVersion\"")
+        // La dirección del servidor ya no va dentro del APK: la app la pide y la guarda en el dispositivo.
     }
 
     buildTypes {
@@ -46,6 +53,7 @@ android {
     }
     buildFeatures {
         buildConfig = true
+        compose = true
         viewBinding = true
     }
     androidResources {
@@ -116,6 +124,13 @@ dependencies {
     implementation(libs.glide.webpdecoder)
 
     implementation(libs.coroutines)
+
+    // AudioVOD: interfaz de tele
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.ui)
+    implementation(libs.activity.compose)
+    implementation(libs.coil.compose)
 }
 
 apollo {

@@ -40,7 +40,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -52,6 +51,40 @@
                 <data android:host="twitch.tv" />
             </intent-filter>
         </activity>
+        <!-- AudioVOD: interfaz de tele; es lo que se abre desde el inicio de Android TV -->
+        <activity
+            android:name=".tv.TvActivity"
+            android:label="AudioVOD"
+            android:banner="@drawable/tv_banner"
+            android:theme="@style/DarkTheme"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- AudioVOD: guardar la dirección del servidor compartiéndola desde otra app o con un enlace audiovod:// -->
+        <activity
+            android:name=".tv.GuardarServidorActivity"
+            android:label="AudioVOD: servidor"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="audiovod" android:host="servidor" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".tv.ReceptorInstalacion" android:exported="false" />
         <activity android:name=".ui.settings.SettingsActivity" />
         <activity
             android:name=".ui.login.LoginActivity"

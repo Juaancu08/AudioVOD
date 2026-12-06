@@ -1,0 +1,530 @@
+package com.github.andreyasadchy.xtra.tv
+
+import android.content.Context
+import android.graphics.Color as ColorAndroid
+import android.util.Log
+import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
+import androidx.annotation.OptIn
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+data class Calidad(val grupo: TrackGroup, val indice: Int, val alto: Int, val fps: Float, val bitrate: Int, val codecs: String?) {
+    val nombre: String
+        get() = "${alto}p" + (if (fps > 31f) fps.roundToInt().toString() else "")
+    val formato: String
+        get() = when {
+            codecs == null -> ""
+            codecs.startsWith("hev") || codecs.startsWith("hvc") -> "HEVC"
+            codecs.startsWith("av01") -> "AV1"
+            codecs.startsWith("avc") -> "H.264"
+            else -> ""
+        }
+}
+
+/**
+ * Estado y lógica del reproductor: vídeo de Twitch y, si hay grabación, el audio del servidor.
+ *
+ * Modos de carga:
+ *  - PISTA: nuestra grabación va como pista de audio de la propia lista de Twitch y comparte su reloj (lo normal).
+ *  - COMBINADA: dos fuentes unidas, cada una con su reloj; respaldo si la lista de Twitch no admite el modo anterior.
+ *  - TWITCH: solo Twitch (sin grabación, por elección del usuario, o mientras se cruza un hueco de la grabación).
+ */
+@OptIn(UnstableApi::class)
+class EstadoReproductor(
+    private val context: Context,
+    private val repo: Repositorio,
+    val medio: Medio,
+    private val scope: CoroutineScope,
+) {
+    private enum class Modo { PISTA, COMBINADA, TWITCH }
+
+    var posicion by mutableLongStateOf(0L)
+    private val vod = medio as? Medio.Vod
+    private val grabacion: Grabacion? = vod?.grabacion
+    private val desdeInicio: Boolean = vod?.desdeInicio == true
+
+    /** Es un directo en vivo: no hay barra de tiempo ni posición que guardar. */
+    val enVivo: Boolean = medio is Medio.EnVivo
+
+    val titulo: String = when (medio) {
+        is Medio.Vod -> medio.video.titulo
+        is Medio.EnVivo -> medio.directo.titulo.ifBlank { medio.directo.canalNombre }
+        is Medio.Recorte -> medio.clip.titulo
+    }
+    val subtitulo: String = when (medio) {
+        is Medio.Vod -> listOfNotNull(medio.video.canalNombre.takeIf { it.isNotBlank() }, medio.video.juego).joinToString(" · ")
+        is Medio.EnVivo -> listOfNotNull(medio.directo.canalNombre, medio.directo.juego).joinToString(" · ")
+        is Medio.Recorte -> listOfNotNull(medio.clip.canalNombre, medio.clip.juego, "Clip").joinToString(" · ")
+    }
+
+    var velocidad by mutableStateOf(1f)
+
+    /** Se está moviendo por la barra (hay un salto pendiente de aplicar). */
+    var buscando by mutableStateOf(false)
+
+    /** Avisos para el chat del VOD: el vídeo ha saltado a otra posición o ha cambiado de velocidad. */
+    var alSaltar: ((Long) -> Unit)? = null
+    var alCambiarVelocidad: ((Float) -> Unit)? = null
+
+    /** Posición para el chat del VOD; se lee desde otros hilos. */
+    @Volatile
+    var posicionChat: Long = 0L
+    private var reintentosVivo = 0
+
+    var duracion by mutableLongStateOf(
+        when (medio) {
+            is Medio.Vod -> medio.video.duracion * 1000L
+            is Medio.Recorte -> medio.clip.duracion * 1000L
+            is Medio.EnVivo -> 0L
+        }
+    )
+    var reproduciendo by mutableStateOf(false)
+    var cargando by mutableStateOf(true)
+    var error by mutableStateOf<String?>(null)
+    var aviso by mutableStateOf<String?>(null)
+    var tramos by mutableStateOf<List<Tramo>>(emptyList())
+    var terminado by mutableStateOf(false)
+
+    /** Hay grabación del servidor utilizable para este vídeo. */
+    var hayServidor by mutableStateOf(grabacion != null)
+
+    /** El usuario quiere oír el audio del servidor (por defecto sí). */
+    var usarServidor by mutableStateOf(true)
+
+    /** Lo que suena ahora mismo viene del servidor. */
+    var suenaServidor by mutableStateOf(false)
+
+    var calidades by mutableStateOf<List<Calidad>>(emptyList())
+    var calidadFija by mutableStateOf<Calidad?>(null)
+    var calidadActual by mutableStateOf("")
+
+    /** Calidades que existen pero no se pueden elegir (las niega Twitch o no las decodifica la tele), con el motivo. */
+    var negadas by mutableStateOf<List<Negada>>(emptyList())
+    private var negadasTwitch: List<Negada> = emptyList()
+
+    private var modo = Modo.TWITCH
+    private var huecos: List<Tramo> = emptyList()
+    private var lista: ListaAudio? = null
+    private var grupoServidor: TrackGroup? = null
+    private var grupoTwitch: TrackGroup? = null
+    private var objetivo: Long? = null
+    private var trabajoSalto: Job? = null
+    private var trabajoCarga: Job? = null
+    private var ultimoGuardado = 0L
+    private var falloServidor = false
+    private var liberado = false
+
+    private val http = DefaultDataSource.Factory(
+        context,
+        DefaultHttpDataSource.Factory()
+            .setUserAgent("AudioVOD-TV")
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15000)
+            .setReadTimeoutMs(20000),
+    )
+
+    val player: ExoPlayer = (if (Depuracion.medirSincronia) ExoPlayer.Builder(context, Depuracion.renderizadores(context)) else ExoPlayer.Builder(context))
+        .setAudioAttributes(
+            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+            true,
+        )
+        .setTrackSelector(
+            DefaultTrackSelector(context).apply {
+                setParameters(
+                    buildUponParameters()
+                        // El 1440p va en HEVC y el resto en H.264: se permite pasar de uno a otro según la conexión.
+                        .setAllowVideoMixedMimeTypeAdaptiveness(true)
+                        // La interfaz de la tele es de 1080p aunque el panel sea 4K: no limitar el vídeo a ese tamaño.
+                        .clearViewportSizeConstraints()
+                )
+            }
+        )
+        .build()
+
+    private val escucha = object : Player.Listener {
+        override fun onTracksChanged(tracks: Tracks) {
+            var servidor: TrackGroup? = null
+            var twitch: TrackGroup? = null
+            val vistas = mutableListOf<Calidad>()
+            val noTele = mutableListOf<Negada>()
+            for (g in tracks.groups) {
+                when (g.type) {
+                    C.TRACK_TYPE_AUDIO -> {
+                        // En una fuente combinada, los grupos de la segunda fuente (la nuestra) llevan el prefijo «1:».
+                        if (modo == Modo.COMBINADA && g.mediaTrackGroup.id.startsWith("1:")) servidor = g.mediaTrackGroup
+                        else if (twitch == null) twitch = g.mediaTrackGroup
+                    }
+                    C.TRACK_TYPE_VIDEO -> for (i in 0 until g.length) {
+                        val f = g.getTrackFormat(i)
+                        val c = Calidad(g.mediaTrackGroup, i, f.height, f.frameRate, f.bitrate, f.codecs)
+                        if (g.isTrackSupported(i)) vistas.add(c)
+                        else noTele.add(Negada(c.nombre, "esta tele no puede con ${c.formato.ifBlank { "su formato" }}"))
+                    }
+                }
+            }
+            grupoServidor = servidor
+            grupoTwitch = twitch
+            calidades = vistas.sortedWith(compareByDescending<Calidad> { it.alto }.thenByDescending { it.fps }.thenByDescending { it.bitrate })
+            negadas = (negadasTwitch + noTele).distinctBy { it.nombre }.filter { n -> vistas.none { it.nombre == n.nombre } }
+            Log.i(
+                "AudioVOD",
+                "calidades: " + calidades.joinToString { it.nombre + "/" + it.formato } +
+                    " · no disponibles: " + negadas.joinToString { it.nombre + " (" + it.motivo + ")" }
+            )
+            aplicarPistas()
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            reproduciendo = isPlaying
+        }
+
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            posicionChat = newPosition.positionMs
+            alSaltar?.invoke(newPosition.positionMs)
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            cargando = playbackState == Player.STATE_BUFFERING || playbackState == Player.STATE_IDLE
+            if (playbackState == Player.STATE_READY) {
+                reintentosVivo = 0
+                if (!enVivo && player.duration > 0) duracion = player.duration
+            }
+            terminado = playbackState == Player.STATE_ENDED
+        }
+
+        override fun onPlayerError(e: PlaybackException) {
+            Log.w("AudioVOD", "error de reproducción en modo $modo: ${e.errorCodeName}", e)
+            if (modo != Modo.TWITCH) {
+                // Si falla con nuestro audio, se sigue solo con Twitch para no dejar al usuario sin vídeo.
+                falloServidor = true
+                aviso = "No se ha podido cargar el audio del servidor. Suena el de Twitch."
+                recargar()
+            } else if (enVivo && reintentosVivo < 4) {
+                // En un directo es normal quedarse atrás o perder un trozo: se vuelve a enganchar al vivo.
+                reintentosVivo++
+                recargar()
+            } else {
+                error = if (enVivo) "El directo se ha cortado o ha terminado" else "No se ha podido reproducir el vídeo (${e.errorCodeName})"
+            }
+        }
+    }
+
+    init {
+        player.addListener(escucha)
+        trabajoCarga = scope.launch { cargar(null) }
+    }
+
+    private fun enHueco(pos: Long): Boolean {
+        val s = pos / 1000.0
+        // Se cambia un poco antes del hueco: el audio ya decodificado va por delante de la imagen.
+        return huecos.any { s >= it.inicio - 3.0 && s < it.fin + 0.5 }
+    }
+
+    private fun recargar() {
+        val pos = objetivo ?: player.currentPosition
+        trabajoCarga?.cancel()
+        trabajoCarga = scope.launch { cargar(pos) }
+    }
+
+    private suspend fun cargar(reanudarEn: Long?) {
+        error = null
+        cargando = true
+        try {
+            when (medio) {
+                is Medio.EnVivo -> {
+                    modo = Modo.TWITCH
+                    val url = repo.urlDirecto(medio.directo.canalLogin)
+                    if (liberado) return
+                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                        .clearOverridesOfType(C.TRACK_TYPE_AUDIO).clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+                        .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false).build()
+                    player.setMediaSource(HlsMediaSource.Factory(http).createMediaSource(MediaItem.fromUri(url)))
+                    player.prepare()
+                    player.playWhenReady = true
+                    return
+                }
+                is Medio.Recorte -> {
+                    modo = Modo.TWITCH
+                    val url = repo.urlClip(medio.clip.slug) ?: throw IllegalStateException("clip sin dirección")
+                    if (liberado) return
+                    player.setMediaItem(MediaItem.fromUri(url))
+                    player.prepare()
+                    if (reanudarEn != null && reanudarEn > 0) player.seekTo(reanudarEn)
+                    player.playWhenReady = true
+                    return
+                }
+                is Medio.Vod -> {}
+            }
+            val video = vod!!.video
+            val url = repo.urlLista(video.id)
+            val analisis = repo.analizarVod(url)
+            tramos = analisis.tramos
+            val sesionEnApp = repo.usuario != null
+            negadasTwitch = analisis.negadas.map { n ->
+                // La app tiene sesión guardada pero Twitch ha dado un permiso anónimo: la sesión ya no vale.
+                if (sesionEnApp && !analisis.conSesion && n.motivo.startsWith("inicia")) n.copy(motivo = "Twitch no acepta la sesión guardada: ciérrala y vuelve a iniciarla")
+                else n
+            }
+            Log.i("AudioVOD", "permiso de Twitch: sesión en la app=$sesionEnApp, sesión reconocida=${analisis.conSesion}, negadas=${negadasTwitch.size}")
+            repo.guardarTramos(video.id, analisis.tramos)
+
+            if (grabacion != null && lista == null && !falloServidor) {
+                try {
+                    lista = repo.listaHls(grabacion, repo.info(grabacion), video.duracion.toDouble())
+                    huecos = lista?.huecos.orEmpty()
+                } catch (e: Exception) {
+                    falloServidor = true
+                    aviso = "No se ha podido conectar con el servidor de grabaciones. Suena el audio de Twitch."
+                }
+            }
+            hayServidor = lista != null && !falloServidor
+            val inicio = reanudarEn ?: if (desdeInicio) 0L else repo.posicion(video.id)
+            if (liberado) return
+
+            val audio = lista
+            val conServidor = hayServidor && usarServidor && audio != null && !enHueco(inicio)
+            val maestra = if (conServidor && !analisis.discontinuidades) repo.maestraConAudio(analisis.maestra, FuenteAvod.URI_AUDIO) else null
+            val parametros = player.trackSelectionParameters.buildUpon()
+                .clearOverridesOfType(C.TRACK_TYPE_AUDIO).clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+            when {
+                conServidor && maestra != null -> {
+                    modo = Modo.PISTA
+                    val fabrica = FuenteAvod.Fabrica(
+                        http,
+                        mapOf("maestra.m3u8" to maestra.toByteArray(), "audio.m3u8" to audio!!.texto.toByteArray()),
+                        repo.servidor,
+                        audio.marcas,
+                    )
+                    player.trackSelectionParameters = parametros.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false).build()
+                    player.setMediaSource(
+                        HlsMediaSource.Factory(fabrica).createMediaSource(
+                            MediaItem.Builder().setUri(FuenteAvod.URI_MAESTRA).setMimeType(MimeTypes.APPLICATION_M3U8).build()
+                        )
+                    )
+                }
+                conServidor -> {
+                    modo = Modo.COMBINADA
+                    val twitch = HlsMediaSource.Factory(http).createMediaSource(MediaItem.fromUri(url))
+                    val propio = HlsMediaSource.Factory(http).createMediaSource(
+                        MediaItem.Builder().setUri(audio!!.uriDatos).setMimeType(MimeTypes.APPLICATION_M3U8).build()
+                    )
+                    // El audio se activa en cuanto se conocen las pistas, ya con la del servidor elegida.
+                    player.trackSelectionParameters = parametros.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
+                    player.setMediaSource(MergingMediaSource(twitch, propio))
+                }
+                else -> {
+                    modo = Modo.TWITCH
+                    player.trackSelectionParameters = parametros.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false).build()
+                    player.setMediaSource(HlsMediaSource.Factory(http).createMediaSource(MediaItem.fromUri(url)))
+                }
+            }
+            suenaServidor = modo != Modo.TWITCH
+            Depuracion.modo = modo.name
+            Log.d("AudioVOD", "carga: modo=$modo inicio=${inicio / 1000}s tramos=${tramos.size} huecos=${huecos.size}")
+            player.prepare()
+            if (inicio > 0 && (duracion <= 0 || inicio < duracion - 15_000)) player.seekTo(inicio)
+            player.playWhenReady = true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AudioVOD", "no se pudo abrir el vídeo", e)
+            error = when (medio) {
+                is Medio.EnVivo -> "Este canal no está emitiendo ahora"
+                is Medio.Recorte -> "No se ha podido abrir el clip"
+                is Medio.Vod -> "No se ha podido abrir el vídeo en Twitch"
+            }
+            cargando = false
+        }
+    }
+
+    private fun aplicarPistas() {
+        val actual = player.trackSelectionParameters
+        val b = actual.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+            .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+            .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+        if (modo == Modo.COMBINADA) {
+            (grupoServidor ?: grupoTwitch)?.let { b.addOverride(TrackSelectionOverride(it, 0)) }
+        }
+        calidadFija?.let { c ->
+            calidades.firstOrNull { it.nombre == c.nombre }?.let { b.addOverride(TrackSelectionOverride(it.grupo, it.indice)) }
+        }
+        val nuevo = b.build()
+        if (nuevo != actual) {
+            player.trackSelectionParameters = nuevo
+            Log.d("AudioVOD", "pistas: modo=$modo calidad=${calidadFija?.nombre ?: "auto"} calidades=${calidades.joinToString { it.nombre + "/" + it.formato }}")
+        }
+    }
+
+    fun elegirCalidad(c: Calidad?) {
+        calidadFija = c
+        aplicarPistas()
+    }
+
+    fun elegirVelocidad(v: Float) {
+        velocidad = v
+        player.setPlaybackSpeed(v)
+        alCambiarVelocidad?.invoke(v)
+    }
+
+    fun elegirAudio(servidor: Boolean) {
+        if (usarServidor == servidor) return
+        usarServidor = servidor
+        recargar()
+    }
+
+    /** Se llama varias veces por segundo desde la pantalla. */
+    fun tic() {
+        if (liberado) return
+        if (objetivo == null) posicion = player.currentPosition
+        posicionChat = posicion
+        player.videoFormat?.let { f ->
+            calidadActual = "${f.height}p" + (if (f.frameRate > 31f) f.frameRate.roundToInt().toString() else "")
+        }
+        // Si la grabación tiene un hueco, se cruza con el audio de Twitch y se vuelve al nuestro al salir.
+        if (hayServidor && usarServidor && huecos.isNotEmpty() && trabajoCarga?.isActive != true && objetivo == null) {
+            val deberia = !enHueco(posicion)
+            if (deberia != suenaServidor) recargar()
+        }
+        val ahora = System.currentTimeMillis()
+        if (reproduciendo && ahora - ultimoGuardado > 10_000) guardar()
+    }
+
+    fun guardar() {
+        ultimoGuardado = System.currentTimeMillis()
+        // Al acabar el vídeo se guarda el principio, para que la próxima vez no «continúe» desde el final.
+        val video = vod?.video ?: return
+        val pos = if (terminado) 0L else player.currentPosition
+        if (pos <= 0 && !desdeInicio && !terminado) return
+        scope.launch { repo.guardarPosicion(video, pos) }
+    }
+
+    fun alternar() {
+        if (error != null) {
+            recargar()
+            return
+        }
+        if (player.playWhenReady) player.pause() else player.play()
+    }
+
+    fun pausar() {
+        player.pause()
+        guardar()
+    }
+
+    /** Salto relativo; las pulsaciones seguidas se acumulan y se aplican juntas. */
+    fun saltar(deltaMs: Long) {
+        irA((objetivo ?: player.currentPosition) + deltaMs, espera = 300)
+    }
+
+    fun irA(ms: Long, espera: Long = 0) {
+        val destino = ms.coerceIn(0, (duracion - 2000).coerceAtLeast(0))
+        objetivo = destino
+        posicion = destino
+        buscando = true
+        trabajoSalto?.cancel()
+        trabajoSalto = scope.launch {
+            if (espera > 0) delay(espera)
+            player.seekTo(destino)
+            objetivo = null
+            delay(700)
+            buscando = false
+        }
+    }
+
+    fun tramoActual(): Tramo? {
+        val s = posicion / 1000.0
+        return tramos.firstOrNull { s >= it.inicio && s < it.fin }
+    }
+
+    fun tramoSiguiente() {
+        val s = posicion / 1000.0
+        tramos.firstOrNull { it.inicio > s + 1 }?.let { irA((it.inicio * 1000).toLong()) }
+    }
+
+    fun tramoAnterior() {
+        val s = posicion / 1000.0
+        tramos.lastOrNull { it.inicio < s - 5 }?.let { irA((it.inicio * 1000).toLong()) }
+    }
+
+    fun liberar() {
+        if (liberado) return
+        guardar()
+        liberado = true
+        trabajoCarga?.cancel()
+        player.removeListener(escucha)
+        player.release()
+    }
+}
+

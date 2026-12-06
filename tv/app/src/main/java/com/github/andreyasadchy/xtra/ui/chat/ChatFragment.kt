@@ -790,8 +790,8 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                             channelLogin = channelLogin,
                             chatUrl = chatUrl,
                             createdAt = args.getString(KEY_CREATED_AT),
-                            getCurrentPosition = (parentFragment as PlayerFragment)::getCurrentPosition,
-                            getCurrentSpeed = (parentFragment as PlayerFragment)::getCurrentSpeed
+                            getCurrentPosition = posicionReproductor(),
+                            getCurrentSpeed = velocidadReproductor()
                         )
                     }
                 } else {
@@ -836,8 +836,8 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                         videoId = videoId,
                         createdAt = args.getString(KEY_CREATED_AT),
                         startTime = startTime,
-                        getCurrentPosition = (parentFragment as PlayerFragment)::getCurrentPosition,
-                        getCurrentSpeed = (parentFragment as PlayerFragment)::getCurrentSpeed
+                        getCurrentPosition = posicionReproductor(),
+                        getCurrentSpeed = velocidadReproductor()
                     )
                 }
             }
@@ -859,11 +859,21 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                 videoId = args.getString(KEY_VIDEO_ID),
                 createdAt = args.getString(KEY_CREATED_AT),
                 startTime = args.getInt(KEY_START_TIME),
-                getCurrentPosition = (parentFragment as PlayerFragment)::getCurrentPosition,
-                getCurrentSpeed = (parentFragment as PlayerFragment)::getCurrentSpeed
+                getCurrentPosition = posicionReproductor(),
+                getCurrentSpeed = velocidadReproductor()
             )
         }
     }
+
+    // AudioVOD: el chat de un VOD también se usa en la interfaz de tele, donde no hay PlayerFragment;
+    // allí la actividad anfitriona da la posición y la velocidad del reproductor.
+    private fun posicionReproductor(): () -> Long? =
+        (parentFragment as? PlayerFragment)?.let { it::getCurrentPosition }
+            ?: { (activity as? com.github.andreyasadchy.xtra.tv.AnfitrionChat)?.posicionChat() }
+
+    private fun velocidadReproductor(): () -> Float? =
+        (parentFragment as? PlayerFragment)?.let { it::getCurrentSpeed }
+            ?: { (activity as? com.github.andreyasadchy.xtra.tv.AnfitrionChat)?.velocidadChat() }
 
     fun isActive(): Boolean? {
         return viewModel.isActive()
@@ -1227,8 +1237,8 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                     videoId = args.getString(KEY_VIDEO_ID),
                     createdAt = args.getString(KEY_CREATED_AT),
                     startTime = args.getInt(KEY_START_TIME),
-                    getCurrentPosition = (parentFragment as PlayerFragment)::getCurrentPosition,
-                    getCurrentSpeed = (parentFragment as PlayerFragment)::getCurrentSpeed
+                    getCurrentPosition = posicionReproductor(),
+                    getCurrentSpeed = velocidadReproductor()
                 )
             }
         }

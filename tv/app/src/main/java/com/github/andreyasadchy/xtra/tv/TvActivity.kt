@@ -1,0 +1,316 @@
+package com.github.andreyasadchy.xtra.tv
+
+import android.app.Application
+import android.os.Bundle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+
+/** Lo que se puede reproducir. */
+sealed interface Medio {
+    data class Vod(val video: Video, val grabacion: Grabacion?, val desdeInicio: Boolean = false) : Medio
+    data class EnVivo(val directo: Directo) : Medio
+    data class Recorte(val clip: Clip) : Medio
+}
+
+sealed interface Pantalla {
+    data object Principal : Pantalla
+    data class PaginaCanal(val canal: Canal) : Pantalla
+    data class PaginaJuego(val juego: Juego) : Pantalla
+    data class Reproductor(val medio: Medio) : Pantalla
+    data object Sesion : Pantalla
+    data object Servidor : Pantalla
+}
+
+class Modelo(app: Application) : AndroidViewModel(app) {
+
+    val repo = Repositorio(app)
+
+    val pila = mutableStateListOf<Pantalla>(Pantalla.Principal)
+    var pestana by mutableIntStateOf(0)
+
+    var elementos by mutableStateOf<List<Elemento>>(emptyList())
+    var cargando by mutableStateOf(true)
+    var servidorOk by mutableStateOf<Boolean?>(null)
+
+    /** Hay dirección del servidor guardada en este dispositivo. */
+    var servidorConfigurado by mutableStateOf(repo.servidor.isNotBlank())
+
+    /** Versión nueva publicada en GitHub, si la hay, y progreso de su descarga (null = sin descargar). */
+    var actualizacion by mutableStateOf<Version?>(null)
+    var progresoActualizacion by mutableStateOf<Float?>(null)
+    var recientes by mutableStateOf(repo.recientes())
+    var usuario by mutableStateOf(repo.usuario)
+    var canales by mutableStateOf<List<Canal>>(emptyList())
+
+    // Contenido de Twitch más allá de las grabaciones
+    var directosSeguidos by mutableStateOf<List<Directo>>(emptyList())
+    var directosPopulares by mutableStateOf<List<Directo>>(emptyList())
+    var videosSeguidos by mutableStateOf<List<Video>>(emptyList())
+    var juegos by mutableStateOf<List<Juego>>(emptyList())
+
+    /** Lo llama la actividad al pasar a segundo plano, para pausar el vídeo. */
+    var alParar: (() -> Unit)? = null
+
+    /** Reproductor en pantalla, si lo hay: el chat de los VOD le pregunta por dónde va el vídeo. */
+    @Volatile
+    var reproductor: EstadoReproductor? = null
+
+    /** Por cada nivel de la pila de pantallas, la tarjeta que se abrió: al volver atrás recupera el foco. */
+    val retorno = HashMap<Int, String>()
+
+    init {
+        refrescar()
+        buscarActualizacion()
+    }
+
+    fun abrir(p: Pantalla) {
+        pila.add(p)
+    }
+
+    fun volver() {
+        if (pila.size > 1) pila.removeAt(pila.lastIndex)
+    }
+
+    fun grabacionDe(vodId: String): Grabacion? = elementos.firstOrNull { it.grabacion.vodId == vodId }?.grabacion
+
+    fun posicionDe(vodId: String): Long? = recientes.firstOrNull { it.video.id == vodId }?.posicion
+
+    fun reproducir(video: Video, desdeInicio: Boolean = false) {
+        abrir(Pantalla.Reproductor(Medio.Vod(video, grabacionDe(video.id), desdeInicio)))
+    }
+
+    fun reproducir(directo: Directo) {
+        abrir(Pantalla.Reproductor(Medio.EnVivo(directo)))
+    }
+
+    fun reproducir(clip: Clip) {
+        abrir(Pantalla.Reproductor(Medio.Recorte(clip)))
+    }
+
+    fun buscarActualizacion() {
+        viewModelScope.launch {
+            val v = Actualizador.ultima()
+            actualizacion = v?.takeIf { Actualizador.esMasNueva(it.numero, Actualizador.actual) }
+        }
+    }
+
+    fun instalarActualizacion() {
+        val v = actualizacion ?: return
+        if (progresoActualizacion != null) return
+        viewModelScope.launch {
+            progresoActualizacion = 0f
+            try {
+                Actualizador.instalar(getApplication(), v) { progresoActualizacion = it }
+            } catch (e: Exception) {
+                android.util.Log.w("AudioVOD", "descarga de la actualización fallida", e)
+                android.widget.Toast.makeText(getApplication(), "No se ha podido descargar la actualización", android.widget.Toast.LENGTH_LONG).show()
+            }
+            progresoActualizacion = null
+        }
+    }
+
+    fun refrescar() {
+        servidorConfigurado = repo.servidor.isNotBlank()
+        viewModelScope.launch {
+            cargando = true
+            try {
+                val indice = repo.indice()
+                servidorOk = true
+                val previos = elementos.associateBy { it.grabacion.carpeta }
+                elementos = indice.map { g ->
+                    Elemento(g, previos[g.carpeta]?.video, previos[g.carpeta]?.tramos ?: repo.tramosEnCache(g.vodId))
+                }
+                for (g in indice) {
+                    val id = g.vodId ?: continue
+                    launch {
+                        val v = try {
+                            repo.video(id)
+                        } catch (e: Exception) {
+                            null
+                        }
+                        if (v != null) {
+                            cambiar(g) { it.copy(video = v) }
+                            cargarCanales()
+                        }
+                        val t = try {
+                            repo.tramos(id)
+                        } catch (e: Exception) {
+                            null
+                        }
+                        if (t != null) cambiar(g) { it.copy(tramos = t) }
+                    }
+                }
+            } catch (e: Exception) {
+                servidorOk = false
+            }
+            cargando = false
+            cargarCanales()
+        }
+        cargarTwitch()
+    }
+
+    /** Directos y vídeos de Twitch: los de los canales seguidos si hay sesión, y los populares siempre. */
+    fun cargarTwitch() {
+        viewModelScope.launch {
+            directosPopulares = intento { repo.directosPopulares() } ?: directosPopulares
+        }
+        viewModelScope.launch {
+            juegos = intento { repo.juegosPopulares() } ?: juegos
+        }
+        if (usuario != null) {
+            viewModelScope.launch {
+                directosSeguidos = intento { repo.directosSeguidos() } ?: directosSeguidos
+            }
+            viewModelScope.launch {
+                videosSeguidos = intento { repo.videosSeguidos() } ?: videosSeguidos
+            }
+        } else {
+            directosSeguidos = emptyList()
+            videosSeguidos = emptyList()
+        }
+    }
+
+    private suspend fun <T> intento(f: suspend () -> T): T? = try {
+        f()
+    } catch (e: Exception) {
+        android.util.Log.w("AudioVOD", "consulta a Twitch fallida", e)
+        null
+    }
+
+    private fun cambiar(g: Grabacion, f: (Elemento) -> Elemento) {
+        elementos = elementos.map { if (it.grabacion.carpeta == g.carpeta && it.grabacion.canal == g.canal) f(it) else it }
+    }
+
+    fun cargarCanales() {
+        viewModelScope.launch {
+            val seguidos = if (usuario != null) intento { repo.seguidos() } ?: emptyList() else emptyList()
+            // Los canales con grabaciones van siempre, aunque no haya sesión iniciada.
+            val grabados = elementos.map { it.grabacion.canal }.distinct().map { login ->
+                val v = elementos.firstOrNull { it.grabacion.canal == login && it.video != null }?.video
+                seguidos.firstOrNull { it.login.equals(login, true) } ?: Canal(login, v?.canalNombre ?: login, v?.canalLogo, null)
+            }
+            canales = grabados + seguidos.filter { s -> grabados.none { it.login.equals(s.login, true) } }
+        }
+    }
+
+    fun sesionCambiada() {
+        usuario = repo.usuario
+        refrescar()
+    }
+
+    fun cerrarSesion() {
+        viewModelScope.launch {
+            repo.cerrarSesion()
+            sesionCambiada()
+        }
+    }
+
+    fun recargarRecientes() {
+        recientes = repo.recientes()
+    }
+}
+
+/** Lo implementa la actividad de tele para que el chat de Xtra sepa por dónde va el vídeo. */
+interface AnfitrionChat {
+    fun posicionChat(): Long?
+    fun velocidadChat(): Float?
+}
+
+/** Recuerda qué tarjeta se abrió en una pantalla para devolverle el foco al volver. */
+class Retorno(private val m: Modelo, private val nivel: Int) {
+    fun marcar(clave: String) {
+        m.retorno[nivel] = clave
+    }
+
+    fun pendiente(clave: String) = m.retorno[nivel] == clave
+    fun hayPendiente() = m.retorno.containsKey(nivel)
+    fun hecho() {
+        m.retorno.remove(nivel)
+    }
+}
+
+val LocalRetorno = staticCompositionLocalOf<Retorno?> { null }
+
+class TvActivity : AppCompatActivity(), AnfitrionChat {
+
+    private val modelo: Modelo by viewModels()
+
+    override fun posicionChat(): Long? = modelo.reproductor?.posicionChat
+
+    override fun velocidadChat(): Float? = modelo.reproductor?.velocidad
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // No se restaura el estado: el chat incrustado es un fragmento de Xtra que se vuelve a crear al entrar.
+        super.onCreate(null)
+        setContent {
+            Lienzo {
+                BackHandler(enabled = modelo.pila.size > 1) { modelo.volver() }
+                // Cada pantalla guarda su estado (desplazamientos) mientras siga en la pila, para encontrarla igual al volver.
+                val guardado = rememberSaveableStateHolder()
+                var maximo by remember { mutableIntStateOf(1) }
+                val tamano = modelo.pila.size
+                LaunchedEffect(tamano) {
+                    for (n in tamano until maximo) {
+                        guardado.removeState("nivel$n")
+                        modelo.retorno.remove(n)
+                    }
+                    maximo = tamano
+                }
+                AnimatedContent(
+                    targetState = modelo.pila.last(),
+                    transitionSpec = {
+                        // Al entrar en algo, la pantalla nueva llega desde la derecha; al volver, se va por ahí.
+                        val avanza = modelo.pila.contains(initialState)
+                        val sentido = if (avanza) 1 else -1
+                        (fadeIn(tween(260, delayMillis = 70)) + slideInHorizontally(tween(320)) { sentido * it / 12 } +
+                            scaleIn(tween(320), initialScale = 0.985f)) togetherWith
+                            (fadeOut(tween(150)) + slideOutHorizontally(tween(240)) { -sentido * it / 12 })
+                    },
+                    label = "pantalla",
+                ) { p ->
+                    val nivel = modelo.pila.lastIndexOf(p).let { if (it >= 0) it else modelo.pila.size }
+                    guardado.SaveableStateProvider("nivel$nivel") {
+                        CompositionLocalProvider(LocalRetorno provides remember(nivel) { Retorno(modelo, nivel) }) {
+                            when (p) {
+                                Pantalla.Principal -> PantallaPrincipal(modelo)
+                                is Pantalla.PaginaCanal -> PantallaCanal(modelo, p.canal)
+                                is Pantalla.PaginaJuego -> PantallaJuego(modelo, p.juego)
+                                is Pantalla.Reproductor -> PantallaReproductor(modelo, p)
+                                Pantalla.Sesion -> PantallaSesion(modelo)
+                                Pantalla.Servidor -> PantallaServidor(modelo)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        modelo.alParar?.invoke()
+        super.onStop()
+    }
+}

@@ -1,0 +1,132 @@
+package com.github.andreyasadchy.xtra.tv
+
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.os.Build
+import android.util.Log
+import android.widget.Toast
+import com.github.andreyasadchy.xtra.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+/** Una versión publicada en GitHub. */
+data class Version(val numero: String, val urlApk: String, val tamano: Long, val notas: String)
+
+/**
+ * Busca versiones nuevas en las «releases» del repositorio público de AudioVOD y las instala.
+ * La comprobación no necesita cuenta: el repositorio es público.
+ */
+object Actualizador {
+
+    const val REPOSITORIO = "Juaancu08/AudioVOD"
+    private const val ULTIMA = "https://api.github.com/repos/$REPOSITORIO/releases/latest"
+
+    /** Versión de esta app, la misma para la app y la extensión (archivo VERSION del repositorio). */
+    val actual: String get() = BuildConfig.AUDIOVOD_VERSION
+
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .build()
+
+    /** «1.10.2» > «1.9.9». Lo que no sea número cuenta como 0. */
+    fun esMasNueva(candidata: String, actual: String): Boolean {
+        val a = candidata.removePrefix("v").split('.', '-').map { it.toIntOrNull() ?: 0 }
+        val b = actual.removePrefix("v").split('.', '-').map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }
+            val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
+        }
+        return false
+    }
+
+    /** La última versión publicada, o null si no hay ninguna o no hay conexión. */
+    suspend fun ultima(): Version? = withContext(Dispatchers.IO) {
+        try {
+            val peticion = Request.Builder().url(ULTIMA).header("Accept", "application/vnd.github+json").build()
+            val j = http.newCall(peticion).execute().use { r ->
+                if (!r.isSuccessful) return@withContext null
+                JSONObject(r.body.string())
+            }
+            val activos = j.optJSONArray("assets") ?: return@withContext null
+            val apk = (0 until activos.length()).map { activos.getJSONObject(it) }
+                .firstOrNull { it.optString("name").endsWith(".apk") } ?: return@withContext null
+            Version(
+                numero = j.optString("tag_name").removePrefix("v"),
+                urlApk = apk.optString("browser_download_url"),
+                tamano = apk.optLong("size"),
+                notas = j.optString("body"),
+            )
+        } catch (e: Exception) {
+            Log.w("AudioVOD", "no se pudo comprobar si hay versión nueva", e)
+            null
+        }
+    }
+
+    /**
+     * Descarga el APK y lo entrega al instalador del sistema. Android pide confirmación al usuario
+     * (y, la primera vez, permiso para instalar apps de AudioVOD).
+     */
+    suspend fun instalar(context: Context, v: Version, progreso: (Float) -> Unit) = withContext(Dispatchers.IO) {
+        val instalador = context.packageManager.packageInstaller
+        val parametros = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
+        val id = instalador.createSession(parametros)
+        instalador.openSession(id).use { sesion ->
+            http.newCall(Request.Builder().url(v.urlApk).build()).execute().use { r ->
+                if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
+                val total = r.body.contentLength().takeIf { it > 0 } ?: v.tamano
+                sesion.openWrite("AudioVOD.apk", 0, total).use { salida ->
+                    r.body.byteStream().use { entrada ->
+                        val buf = ByteArray(64 * 1024)
+                        var leido = 0L
+                        while (true) {
+                            val n = entrada.read(buf)
+                            if (n < 0) break
+                            salida.write(buf, 0, n)
+                            leido += n
+                            if (total > 0) progreso((leido.toFloat() / total).coerceIn(0f, 1f))
+                        }
+                        sesion.fsync(salida)
+                    }
+                }
+            }
+            val aviso = PendingIntent.getBroadcast(
+                context, 0, Intent(context, ReceptorInstalacion::class.java),
+                PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            sesion.commit(aviso.intentSender)
+        }
+    }
+}
+
+/** Recibe el resultado de la instalación: si Android necesita que el usuario confirme, le enseña la pantalla. */
+class ReceptorInstalacion : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION")
+                val confirmar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                } else intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                confirmar?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+            PackageInstaller.STATUS_SUCCESS -> {}
+            else -> {
+                val motivo = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+                Log.w("AudioVOD", "instalación fallida: $motivo")
+                Toast.makeText(context, "No se ha podido instalar la actualización", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+}

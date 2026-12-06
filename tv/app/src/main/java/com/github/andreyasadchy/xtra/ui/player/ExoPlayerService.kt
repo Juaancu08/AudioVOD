@@ -685,6 +685,12 @@ class ExoPlayerService : BasePlaybackService() {
                 }
             }
             val player = ExoPlayer.Builder(this).apply {
+                // AudioVOD: la fuente por defecto también entiende las direcciones «avod://» (cambios de calidad).
+                setMediaSourceFactory(
+                    androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
+                        com.github.andreyasadchy.xtra.tv.AvodMovil.fabrica(DefaultDataSource.Factory(this@ExoPlayerService))
+                    )
+                )
                 setLoadControl(
                     DefaultLoadControl.Builder().apply {
                         setBufferDurationsMs(
@@ -1276,6 +1282,11 @@ class ExoPlayerService : BasePlaybackService() {
                 if (result != null) {
                     playlistUrl = result.first
                     backupQualities = result.second
+                    // AudioVOD: si el servidor tiene la grabación de este directo, se carga con el audio completo.
+                    com.github.andreyasadchy.xtra.tv.AvodMovil.preparar(this@ExoPlayerService, videoId, result.first)?.let {
+                        playlistUrl = it
+                        serviceListener?.toast("AudioVOD: audio completo", Toast.LENGTH_SHORT)
+                    }
                 }
             }
             val url = if (skipAccessToken) {
@@ -1288,7 +1299,7 @@ class ExoPlayerService : BasePlaybackService() {
                     val networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP)
                     player.setMediaSource(
                         HlsMediaSource.Factory(
-                            DefaultDataSource.Factory(
+                            com.github.andreyasadchy.xtra.tv.AvodMovil.fabrica(DefaultDataSource.Factory(
                                 this@ExoPlayerService,
                                 when {
                                     networkLibrary == C.HTTP_ENGINE && xtraModule.httpEngine.value != null -> @SuppressLint("NewApi") {
@@ -1301,7 +1312,7 @@ class ExoPlayerService : BasePlaybackService() {
                                         OkHttpDataSource.Factory(xtraModule.okHttpClient.value, null, null, null, null) { false }
                                     }
                                 }
-                            )
+                            ))
                         ).apply {
                             setPlaylistParserFactory(CustomHlsPlaylistParserFactory())
                         }.createMediaSource(
