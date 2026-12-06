@@ -13,8 +13,8 @@ usuario y de su hermano.
 1. **Grabador en un servidor propio** y extensión de Chrome. *Hecho.*
 2. **App de Android TV y móvil sobre Xtra**, con interfaz propia para el mando y el audio del servidor como pista de la
    lista de Twitch. *Hecha; falta probar varias cosas en la tele de verdad.*
-3. **Repositorio público y actualizaciones desde GitHub** (1.3.0). *Publicada; falta llevarla a la tele y el Chromecast
-   y ver una actualización de verdad.*
+3. **Repositorio público y actualizaciones desde GitHub** (0.1.0). *Falta publicarla, llevarla a la tele, el Chromecast
+   y el móvil y ver una actualización de verdad con la 0.1.1.*
 4. **Lo siguiente lo decide el usuario:** las funciones de Xtra que faltan en la tele, los detalles de la interfaz y las
    pruebas automáticas. Orden pendiente en `docs/TAREAS.md` («Espera por ti»).
 
@@ -32,12 +32,16 @@ usuario y de su hermano.
 - **Un solo repositorio público** (2026-12-06, `github.com/Juaancu08/AudioVOD`), para que la app, la interfaz de móvil y
   la extensión se actualicen solas desde las releases de GitHub. El antiguo `AudioVOD-tv` se borró. Los commits van con
   el correo anónimo de GitHub. La historia se rehízo limpia ese día, sin datos privados.
-- **La dirección del servidor no va en el APK** (1.3.0): cada aparato la pide una vez y la guarda.
+- **La dirección del servidor no va en el APK:** cada aparato la pide una vez y la guarda.
 - **La firma de la app es la de pruebas de Xtra** (`debug-keystore.jks`, pública), la misma que tenían los aparatos: así
   se instala encima.
 - **La extensión no va a la Chrome Web Store:** se instala en modo desarrollador con `instalar-extension.cmd`, que baja la
   última release.
 - **Una versión común** para la app y la extensión, en el archivo `VERSION`.
+- **La numeración vuelve a empezar en la 0.1.0 (2026-12-06).** Se borran la release v1.3.0 y su etiqueta, y la primera
+  versión publicada es la 0.1.0; la versión de prueba de «Actualizaciones solas» es la 0.1.1. La app solo la tiene el
+  usuario (móvil, tele y Chromecast) y la extensión, su Chrome: él los desinstala y los vuelve a configurar, sin
+  mantener nada de las versiones viejas. Es la única vez que el número baja.
 - **La clave de sesión de Twitch no pasa por Claude.** `vod_1440.py` la pide con `getpass`; no se cambia a leerla del
   portapapeles.
 - **Uso personal:** las grabaciones y la dirección con su clave son solo para el usuario y su hermano.

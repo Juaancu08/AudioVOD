@@ -18,13 +18,17 @@ lo de largo plazo está en `docs/PLAN.md`.
 ## Ahora
 
 **Método montado (2026-12-06).** AudioVOD trabaja como Nexus y AceFlow: reglas en `CLAUDE.md`, la lista aquí, el plano
-en `docs/ARQUITECTURA.md` y una comprobación de un solo comando (`tools/check.ps1`, hoy en `CHECK: BIEN`). La 1.3.0
-está publicada en GitHub; la tele y el Chromecast siguen con la versión vieja, que no sabe actualizarse sola.
+en `docs/ARQUITECTURA.md` y una comprobación de un solo comando (`tools/check.ps1`, hoy en `CHECK: BIEN`).
+
+**Vuelta a la 0.1.0 (decidido por ti el 2026-12-06, `docs/PLAN.md`).** La numeración empieza de nuevo: la release
+v1.3.0 y su etiqueta se borran y la primera versión publicada será la 0.1.0. Tú desinstalas la vieja de la tele, el
+Chromecast, el móvil y Chrome y pones la 0.1.0.
 
 **En curso: «Actualizaciones solas»** (orden decidido por ti el 2026-12-06). La tele, el móvil y la extensión ya se
-probaron contra la 1.3.0 publicada, con copias que se hacían pasar por la 1.2.9 (`docs/HERRAMIENTAS.md`, «Probar una
-actualización»). Falta la prueba de verdad: publicar la 1.3.1 (con tu sí) y ver que la tele virtual con la 1.3.0, el
-móvil y la extensión la encuentran. Después, propuesta de Claude: «En la tele de verdad» y «Audio».
+probaron contra una release publicada, con copias que se hacían pasar por más viejas (`docs/HERRAMIENTAS.md`, «Probar
+una actualización»). Falta la prueba de verdad: publicar la 0.1.0 y después la 0.1.1 de prueba (cada una con tu sí) y
+ver que la tele virtual con la 0.1.0, el móvil y la extensión encuentran la 0.1.1. Después, propuesta de Claude: «En la
+tele de verdad» y «Audio».
 
 **Espera por ti.**
 
@@ -37,6 +41,8 @@ móvil y la extensión la encuentran. Después, propuesta de Claude: «En la tel
 5. Conectar al servidor sin tener que recordar la dirección larga (objetivo «Conectar fácil»): la propuesta es una
    clave de cuatro palabras y escribir solo «nombre/palabras». ¿Te vale así, o prefieres otra forma? ¿Y en qué puesto
    va: justo después de «Actualizaciones solas»?
+6. Que el punto donde te quedas en un VOD sea el mismo en todas partes, también en la web de Twitch (objetivo «Seguir
+   donde lo dejé»): ¿en qué puesto lo quieres?
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`. Todavía no hay pruebas automáticas: el check
 compila y mira la sintaxis (objetivo «Pruebas»).
@@ -45,26 +51,26 @@ compila y mira la sintaxis (objetivo «Pruebas»).
 
 > Que la tele, el Chromecast, los móviles y Chrome tengan siempre la última versión sin hacer nada.
 
-- [ ] Tele · La 1.3.0 instalada en la tele TCL y en el Chromecast, con el servidor puesto (cuando puedas)
-  > Las versiones viejas no saben actualizarse: esta vez es a mano, y lo haces tú (decidido el 2026-12-06), con la
-  > dirección en Ajustes → Servidor de grabaciones. Hecho cuando los dos abren AudioVOD 1.3.0 con las grabaciones
-  > cargadas.
+- [ ] Tele · La 0.1.0 instalada en la tele TCL, el Chromecast y el móvil, con el servidor puesto (cuando puedas)
+  > Lo haces tú (decidido el 2026-12-06): primero desinstalar la versión vieja (la 1.x no deja instalar la 0.1.0
+  > encima), después instalar `AudioVOD-tv.apk` de la release y poner la dirección en Ajustes → Servidor de grabaciones.
+  > En Chrome, quitar la extensión y abrir `instalar-extension.cmd`. Hecho cuando todos abren AudioVOD 0.1.0 con las
+  > grabaciones cargadas.
 - [>] Tele · Una versión nueva llega sola a la app de tele
-  > Hecho cuando, con la 1.3.0 en la tele virtual y una versión de prueba publicada, la app avisa en Ajustes, la
-  > instala y sigue con el servidor puesto y la sesión de Twitch.
+  > Hecho cuando, con la 0.1.0 en la tele virtual y la 0.1.1 de prueba publicada, la app avisa en Ajustes, la instala y
+  > sigue con el servidor puesto y la sesión de Twitch.
 - [>] Móvil · Una versión nueva llega sola a la interfaz de móvil (Xtra)
-  > Hecho cuando la interfaz de Xtra encuentra la versión de prueba en la release y la instala.
+  > Hecho cuando la interfaz de Xtra encuentra la 0.1.1 de prueba en la release y la instala.
 - [~] PC · El instalador de la extensión baja la última versión de GitHub (cuando puedas)
   > Solo se probó con un archivo local. Para ti: en el otro Windows, al abrir `instalar-extension.cmd` la extensión queda
   > cargada en Chrome con la versión de la última release.
 - [>] Chrome · La extensión avisa de una versión nueva
-  > Hecho cuando, con la 1.3.0 cargada y una versión de prueba publicada, su ventana lo avisa.
+  > Hecho cuando, con la 0.1.0 cargada y la 0.1.1 de prueba publicada, su ventana lo avisa.
 - [~] Tele · La primera actualización en cada aparato no se corta al dar el permiso de instalar
   > Para ti: sin el permiso, «Actualizar» abre el ajuste de Android con el aviso «Para actualizarse, AudioVOD necesita
-  > permiso para instalar apps»; al activarlo y volver atrás, la instalación sigue sola. Llega con la 1.3.1: el paso de
-  > la 1.3.0 a la 1.3.1 todavía se corta y hay que pulsar «Actualizar» otra vez.
+  > permiso para instalar apps»; al activarlo y volver atrás, la instalación sigue sola (al pasar a la 0.1.1).
 - [~] Tele · Los avisos de Android al actualizar dicen «AudioVOD», no «Xtra»
-  > Para ti: el ajuste del permiso y la pregunta «¿Actualizar esta app?» nombran AudioVOD (desde la 1.3.1).
+  > Para ti: el ajuste del permiso y la pregunta «¿Actualizar esta app?» nombran AudioVOD (al pasar a la 0.1.1).
 - [~] Tele · Mientras descarga una versión nueva, Ajustes avisa de que AudioVOD se cerrará al instalarse
   > Volver a abrirse sola no se puede: Android no deja que una app se abra desde segundo plano (probado en la tele
   > virtual de dos formas). Para ti: al pulsar «Actualizar», debajo sale «Al instalarse, AudioVOD se cerrará: vuelve a
@@ -87,6 +93,19 @@ compila y mira la sintaxis (objetivo «Pruebas»).
 - [ ] Tele · Pasar el servidor de un aparato a otro sin escribirlo
   > Hecho cuando un aparato que ya lo tiene puesto enseña un código QR, y al leerlo con la cámara del móvil la app del
   > móvil queda conectada.
+
+## Seguir donde lo dejé
+
+> Que el punto donde te quedas en un VOD sea el mismo en todas partes, también en la web de Twitch. Hoy la app guarda la
+> posición solo en cada aparato (como Xtra) y Twitch guarda la suya en tu cuenta. Lo pidió el usuario el 2026-12-06.
+> Puesto por decidir (Espera por ti, 6).
+
+- [ ] Interno · Comprobar si Twitch deja leer y guardar desde la app el punto donde te quedaste en un VOD
+  > Hecho cuando se sabe si se puede y cómo, probado con una cuenta con sesión iniciada. Si no se puede, se te dice antes
+  > de seguir con este objetivo.
+- [ ] Tele · El punto donde te quedas en un VOD es el mismo en Chrome, la tele y el móvil
+  > Hecho cuando dejas un VOD en la hora 2 en Chrome y la tele lo abre en la hora 2, y al revés (y lo mismo con el
+  > móvil).
 
 ## En la tele de verdad
 

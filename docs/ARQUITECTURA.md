@@ -118,7 +118,9 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
 - **Firma de la app:** `tv/app/debug-keystore.jks` (la de pruebas de Xtra, pública). Con otra, Android no deja instalar
   encima y los aparatos no se actualizan.
 - **Número de versión:** el archivo `VERSION` (X.Y.Z) es el de la app y la extensión. La app lo lee al compilar:
-  `versionCode = 200000 + X·10000 + Y·100 + Z` y `BuildConfig.AUDIOVOD_VERSION`. Nunca baja.
+  `versionCode = 200000 + X·10000 + Y·100 + Z` y `BuildConfig.AUDIOVOD_VERSION`. Nunca baja. Se bajó una vez, a
+  propósito, el 2026-12-06 (de la 1.3.0 a la 0.1.0, decisión del usuario en `docs/PLAN.md`): los aparatos con la 1.x
+  se desinstalaron a mano. No se repite.
 - **Nombres fijos en la release:** `AudioVOD-tv.apk`, `AudioVOD-extension.zip`, `instalar-extension.cmd`, sin número,
   para que `latest/download/…` funcione. La app, la interfaz de móvil (`UPDATE_URL` de Xtra) y la extensión buscan
   versiones en `api.github.com/repos/Juaancu08/AudioVOD/releases/latest`: cambiar el repositorio de nombre las deja sin

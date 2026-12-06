@@ -28,10 +28,11 @@ la misma marca de tiempo interna, así que cada trozo se coloca en su segundo si
 Todo está en la [última versión](https://github.com/Juaancu08/AudioVOD/releases/latest). Hace falta
 tener ya un servidor grabando (más abajo) y su dirección con la clave.
 
-**Tele, Chromecast o móvil Android:** descarga `AudioVOD-tv.apk` e instálalo. Si ya tienes AudioVOD,
-se instala encima sin perder nada. La primera vez pide la dirección de tu servidor (Ajustes →
-Servidor de grabaciones); en el móvil también puedes copiarla y compartirla con «AudioVOD: servidor».
-Desde la 1.3.0 la app avisa de las versiones nuevas y se actualiza sola.
+**Tele, Chromecast o móvil Android:** descarga `AudioVOD-tv.apk` e instálalo. La primera vez pide la
+dirección de tu servidor (Ajustes → Servidor de grabaciones); en el móvil también puedes copiarla y
+compartirla con «AudioVOD: servidor». Después la app avisa de las versiones nuevas y se actualiza sola,
+sin perder nada. Si tienes una AudioVOD 1.x (anterior a la 0.1.0), desinstálala primero: no deja
+instalar encima.
 
 **Chrome en Windows:** descarga `instalar-extension.cmd` y ábrelo. La primera vez en cada equipo:
 

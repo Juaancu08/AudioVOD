@@ -81,7 +81,8 @@ adb -s <aparato> shell cmd package compile -m speed -f com.audiovod.tv
 La segunda la deja compilada por adelantado para que vaya fluida (se pierde con cada instalación). La primera vez en
 cada aparato hay que poner la dirección del servidor: en Ajustes → Servidor de grabaciones, o por adb sin enseñarla:
 `adb -s <aparato> shell am start -a android.intent.action.VIEW -d "audiovod://servidor?url=<dirección>"`.
-Las versiones anteriores a la 1.3.0 no saben actualizarse solas: se instalan a mano una vez.
+La numeración empezó de nuevo en la 0.1.0 (2026-12-06): un aparato con una AudioVOD 1.x no deja instalar la 0.1.0
+encima; hay que desinstalarla antes (se pierden el servidor y la sesión de Twitch, que se vuelven a poner).
 
 ## Probar la app
 
@@ -102,7 +103,7 @@ Las versiones anteriores a la 1.3.0 no saben actualizarse solas: se instalan a m
 Publicar una versión de prueba le llegaría a todos los aparatos, así que se prueba con copias que se hacen pasar por
 viejas. Nada de esto va a git: se compila, se copia el APK fuera y se deja todo como estaba (`git diff` vacío).
 
-- **Contra la última release de verdad:** compilar con `VERSION` en un número menor (p. ej. `1.2.9`), desinstalar de la
+- **Contra la última release de verdad:** compilar con `VERSION` en un número menor (p. ej. `0.0.9`), desinstalar de la
   tele virtual e instalar esa copia. La tele avisa de la versión publicada y se puede actualizar desde Ajustes.
 - **Contra una versión nueva que aún no existe:** compilar la nueva con su número y servirla desde el PC con un
   `latest.json` como el de la API de GitHub (`tag_name` y un `assets` con el APK y su `browser_download_url` en

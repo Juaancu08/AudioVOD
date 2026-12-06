@@ -7,8 +7,21 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 0.1.0 · 2026-12-06 · Primera versión
+
+- **La numeración empieza de nuevo en la 0.1.0.** Si tienes una AudioVOD 1.x, desinstálala antes: no deja instalar
+  esta encima. Después hay que volver a poner la dirección del servidor y, si la usas, la sesión de Twitch.
+- **La app no lleva dentro la dirección del servidor.** La primera vez la pide (Ajustes → Servidor de grabaciones). En
+  el móvil también puedes copiarla y compartirla con «AudioVOD: servidor».
+- **Actualizaciones desde GitHub.** La app de tele avisa en Ajustes cuando hay una versión nueva y la instala. La primera
+  vez pide permiso para instalar apps: actívalo y vuelve atrás, y sigue sola. Al instalarse se cierra: vuelve a abrirla
+  desde el inicio de la tele. La interfaz de móvil (Xtra) busca versiones nuevas una vez al día.
+- **Extensión de Chrome:** avisa de las versiones nuevas en su ventana. Corrige el eco al minimizar Chrome.
+
 ## 2026-12-06 · Actualizaciones solas
 
+- La numeración vuelve a empezar en la 0.1.0 (decisión del usuario): la release v1.3.0 y su etiqueta, borradas; sus
+  notas pasan a la 0.1.0.
 - Probado en la tele virtual, contra la 1.3.0 publicada, que la app de tele, la interfaz de móvil y la extensión
   encuentran la versión nueva, y que la tele la instala conservando el servidor y los ajustes.
 - App de tele: pide antes el permiso de instalar (antes la primera actualización se cortaba al darlo), Android la llama
@@ -22,18 +35,10 @@ la instala.
 - `ESTADO.md` y `NOVEDADES.md`, repartidos en `docs/` y borrados. Las notas de cada release salen ahora de este archivo;
   cómo instalar, del `LEEME.md`.
 
-## 1.3.0 · 2026-12-06 · Actualizaciones desde GitHub
-
-- **La app ya no lleva dentro la dirección del servidor.** La primera vez pide la dirección de tu servidor de
-  grabaciones (Ajustes → Servidor de grabaciones). En el móvil también puedes copiarla y compartirla con «AudioVOD:
-  servidor».
-- **Actualizaciones desde GitHub.** La app de tele avisa en Ajustes cuando hay una versión nueva y la instala sola. La
-  interfaz de móvil (Xtra) también la busca aquí.
-- **Extensión de Chrome:** avisa de las versiones nuevas en su ventana. Corrige el eco al minimizar Chrome (de la 1.2.1).
-- **Si ya tienes AudioVOD,** esta versión se instala encima sin perder nada, salvo la dirección del servidor, que hay que
-  poner una vez. Las versiones anteriores no saben actualizarse solas: esta se instala a mano.
-
 ## Hasta 2026-12-06
+
+- **1.3.0 (6/12):** la primera release en GitHub, con las actualizaciones desde GitHub y sin la dirección del servidor
+  dentro del APK. Se borró ese mismo día al volver a empezar en la 0.1.0.
 
 - **Repositorio único y público (6/12):** el grabador, la extensión y la app en `github.com/Juaancu08/AudioVOD`, con la
   historia rehecha sin datos privados y el correo anónimo. Publicar es subir una etiqueta: GitHub compila y crea la

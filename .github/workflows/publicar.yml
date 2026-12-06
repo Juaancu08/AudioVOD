@@ -1,6 +1,6 @@
 # Publica una versión nueva de AudioVOD.
 #
-# Se lanza al subir una etiqueta vX.Y.Z (por ejemplo: git tag v1.3.0 && git push origin v1.3.0).
+# Se lanza al subir una etiqueta vX.Y.Z (por ejemplo: git tag v0.1.0 && git push origin v0.1.0).
 # Compila la app de tele y móvil, empaqueta la extensión y crea una «release» con:
 #   - AudioVOD-tv.apk           (la app; la app y Xtra la encuentran solas para actualizarse)
 #   - AudioVOD-extension.zip    (la extensión de Chrome)
