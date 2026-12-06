@@ -18,6 +18,20 @@ AGPL-3.0 (por Xtra). Uso personal: las grabaciones tienen música con derechos. 
 - **Una sugerencia del usuario no es una orden.** Si hay una forma mejor, decirlo antes de hacer nada, con el porqué.
 - **Una pregunta no es un encargo.** A «¿cómo funciona esto?» se contesta cómo funciona y se para. No se ofrece programarlo.
 
+## Constructor y ayudante
+
+Decidido por el usuario el 2026-12-06.
+
+- El usuario habla con el chat del ayudante. El constructor trabaja con los mensajes del ayudante y le contesta con
+  `SendMessage`, no al usuario. Le escribe al acabar un lote o una instalación, cuando necesita algo del usuario (un
+  «hecho cuando…», una decisión, un permiso, una prueba) y cuando algo no cuadra.
+- Lo que el ayudante pida de método o de corrección dentro del lote se hace.
+- Instalar, cualquier commit fuera del cierre del lote y las decisiones de producto, solo si el ayudante cita las
+  palabras del usuario que lo aprueban. `push`, nunca, salvo que el usuario lo pida él mismo.
+- Cambiar `CLAUDE.md`, permisos o configuración, solo si lo pide el usuario en el chat del constructor.
+- Si el usuario escribe directamente en el chat del constructor, es el usuario y manda él.
+- Cada lote va en un chat nuevo, y lo abre el ayudante.
+
 ## Al empezar una sesión
 
 1. Leer `docs/TAREAS.md` (arriba, «Ahora») y `docs/ARQUITECTURA.md`, y mirar `git status` y `git log -5`.
@@ -90,7 +104,7 @@ Un lote son de 3 a 6 tareas de un mismo objetivo: lo que cabe en una sesión.
 2. Una revisión con contexto limpio: un ayudante que lee solo el cambio y estas reglas, y dice qué no las cumple.
 3. Documentos al día: `docs/TAREAS.md` («Ahora» y las marcas), una línea en `docs/HISTORIAL.md` y, si cambió algo de
    fondo, `docs/ARQUITECTURA.md` o `tv/AUDIOVOD.md`. Repasar que lo decidido en el chat está apuntado (debería estarlo ya).
-4. Commit (sin preguntar) y `push` según «Reglas fijas». Si el lote cambia algo que el usuario usa, preguntar
+4. Commit (sin preguntar); `push`, solo si lo pide el usuario él mismo («Constructor y ayudante»). Si el lote cambia algo que el usuario usa, preguntar
    «¿Publico la versión X.Y.Z?»: al publicarla, la tele, los móviles y la extensión de los dos hermanos la ven y se
    actualizan. Si cambia el grabador, preguntar también «¿Lo pongo en el servidor?», y nunca durante un directo.
 5. Decirle al usuario **qué tiene que probar**: lo que está en `[~]`, con su objetivo y su número. Y parar.
@@ -127,7 +141,7 @@ descartado.
 - **El repositorio es público** (`github.com/Juaancu08/AudioVOD`). Antes de cada commit, mirar que no entra nada de
   `privado/`, ni la dirección del servidor, su clave, su IP o su dominio, ni el usuario de SSH, ni direcciones de casa,
   nombres de equipos o rutas de este PC. Eso vive solo en `privado/PRIVADO.md`.
-- **`push`** a `origin`, rama `main`, solo al cerrar cada lote. Nunca `--force` ni borrar ramas o etiquetas sin el sí del
+- **`push`** a `origin`, rama `main`, solo cuando lo pide el usuario él mismo («Constructor y ayudante»). Nunca `--force` ni borrar ramas o etiquetas sin el sí del
   usuario. **Nunca se sube nada a Xtra** (el remoto `xtra` es solo para traer novedades).
 - **Una versión se publica solo con el sí del usuario**, con la etiqueta (`docs/HERRAMIENTAS.md`, «Publicar una
   versión»): es lo que actualiza sola la app en la tele, el Chromecast y los móviles.
