@@ -21,7 +21,7 @@ jobs:
   publicar:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Comprobar que la etiqueta coincide con el archivo VERSION
         if: startsWith(github.ref, 'refs/tags/')
@@ -33,15 +33,19 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: android-actions/setup-android@v3
-
+      # Los servidores de GitHub ya traen el SDK de Android; solo se añaden la plataforma y las
+      # herramientas que usa la app (si fallara, Gradle las descarga por su cuenta).
       - name: Componentes del SDK de Android
-        run: yes | sdkmanager "platforms;android-37.0" "build-tools;37.0.0" > /dev/null || true
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > tv/local.properties
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null || echo "::warning::sdkmanager no pudo instalar los componentes"
 
       - uses: gradle/actions/setup-gradle@v4
 
