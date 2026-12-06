@@ -22,15 +22,17 @@ AGPL-3.0 (por Xtra). Uso personal: las grabaciones tienen música con derechos. 
 
 Decidido por el usuario el 2026-12-06.
 
-- El usuario habla con el chat del ayudante. El constructor trabaja con los mensajes del ayudante y le contesta con
-  `SendMessage`, no al usuario. Le escribe al acabar un lote o una instalación, cuando necesita algo del usuario (un
-  «hecho cuando…», una decisión, un permiso, una prueba) y cuando algo no cuadra.
+- El usuario habla con el chat del ayudante (el revisor). El constructor contesta al ayudante con `SendMessage`, no al
+  usuario.
+- Lo que el constructor quiera decirle al usuario (cómo ha ido un lote, preguntas, qué probar, permisos) se lo manda
+  completo al ayudante.
+- Lo que el usuario le dice al ayudante vale como si se lo dijera al constructor.
 - Lo que el ayudante pida de método o de corrección dentro del lote se hace.
 - Instalar, cualquier commit fuera del cierre del lote y las decisiones de producto, solo si el ayudante cita las
   palabras del usuario que lo aprueban. `push`, nunca, salvo que el usuario lo pida él mismo.
 - Cambiar `CLAUDE.md`, permisos o configuración, solo si lo pide el usuario en el chat del constructor.
 - Si el usuario escribe directamente en el chat del constructor, es el usuario y manda él.
-- Cada lote va en un chat nuevo, y lo abre el ayudante.
+- Cada lote empieza con el chat del constructor vacío: al cerrar el lote, el ayudante lo limpia o abre uno nuevo.
 
 ## Al empezar una sesión
 
