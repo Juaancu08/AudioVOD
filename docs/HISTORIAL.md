@@ -7,6 +7,12 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 0.1.1 · 2026-12-06 · Prueba de actualización
+
+- **Versión de prueba:** sirve para comprobar que las actualizaciones llegan solas. No cambia nada respecto a la 0.1.0.
+- En la tele, Ajustes avisa de la versión nueva y la instala. Al instalarse, AudioVOD se cierra: vuelve a abrirla desde
+  el inicio de la tele. Sigue con el servidor y la sesión de Twitch puestos.
+
 ## 0.1.0 · 2026-12-06 · Primera versión
 
 - **La numeración empieza de nuevo en la 0.1.0.** Si tienes una AudioVOD 1.x, desinstálala antes: no deja instalar

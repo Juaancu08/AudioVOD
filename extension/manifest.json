@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Audio VOD – audio recuperado para Twitch",
   "short_name": "Audio VOD",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Sustituye el audio silenciado de los VODs de Twitch por el audio del directo que grabó tu propio servidor.",
   "permissions": ["storage"],
   "icons": {
