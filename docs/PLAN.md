@@ -12,9 +12,9 @@ usuario y de su hermano.
 
 1. **Grabador en un servidor propio** y extensión de Chrome. *Hecho.*
 2. **App de Android TV y móvil sobre Xtra**, con interfaz propia para el mando y el audio del servidor como pista de la
-   lista de Twitch. *Hecha; falta probar varias cosas en la tele de verdad.*
-3. **Repositorio público y actualizaciones desde GitHub** (0.1.0). *Falta publicarla, llevarla a la tele, el Chromecast
-   y el móvil y ver una actualización de verdad con la 0.1.1.*
+   lista de Twitch. *Hecha; falta probar varias cosas en el Chromecast.*
+3. **Repositorio público y actualizaciones desde GitHub** (0.1.0). *Publicada y en el Chromecast; falta el móvil y ver
+   una actualización de verdad con la 0.1.1.*
 4. **Lo siguiente lo decide el usuario:** las funciones de Xtra que faltan en la tele, los detalles de la interfaz y las
    pruebas automáticas. Orden pendiente en `docs/TAREAS.md` («Espera por ti»).
 
@@ -38,6 +38,8 @@ usuario y de su hermano.
 - **La extensión no va a la Chrome Web Store:** se instala en modo desarrollador con `instalar-extension.cmd`, que baja la
   última release.
 - **Una versión común** para la app y la extensión, en el archivo `VERSION`.
+- **La tele TCL queda fuera del proyecto** (2026-12-06): está formateada, en modo sencillo y sin wifi, y solo hace de
+  pantalla del Chromecast. La app de tele se usa y se prueba en el Chromecast.
 - **La numeración vuelve a empezar en la 0.1.0 (2026-12-06).** Se borran la release v1.3.0 y su etiqueta, y la primera
   versión publicada es la 0.1.0; la versión de prueba de «Actualizaciones solas» es la 0.1.1. La app solo la tiene el
   usuario (móvil, tele y Chromecast) y la extensión, su Chrome: él los desinstala y los vuelve a configurar, sin

@@ -95,8 +95,9 @@ encima; hay que desinstalarla antes (se pierden el servidor y la sesión de Twit
 - **Medir la sincronía:** `adb shell setprop log.tag.AudioVODsync DEBUG` y leer `logcat` (`Depuracion.kt`).
 - **En 1440p:** hace falta sesión de Twitch iniciada (con un código en twitch.tv/activate) y el ajuste «Vídeo en 1440p
   (HEVC y AV1)».
-- **La tele de verdad** (TCL, Android TV 14, armeabi-v7a, HEVC y AV1 por hardware) y **el Chromecast**: solo instalar en
-  segundo plano; abrir o capturar, preguntando (`CLAUDE.md`). La otra tele de casa (LG, webOS) no admite la app.
+- **La tele de verdad es el Chromecast con Google TV** (Android 14, armeabi-v7a, HEVC y AV1), conectado al PC por USB:
+  solo instalar en segundo plano; abrir o capturar, preguntando (`CLAUDE.md`). La tele TCL de casa ya no se usa con la
+  app (solo hace de pantalla del Chromecast) y la LG (webOS) no la admite.
 
 ## Probar una actualización sin publicar nada
 

@@ -21,14 +21,15 @@ lo de largo plazo está en `docs/PLAN.md`.
 en `docs/ARQUITECTURA.md` y una comprobación de un solo comando (`tools/check.ps1`, hoy en `CHECK: BIEN`).
 
 **Vuelta a la 0.1.0 (decidido por ti el 2026-12-06, `docs/PLAN.md`).** La numeración empieza de nuevo: la release
-v1.3.0 y su etiqueta se borran y la primera versión publicada será la 0.1.0. Tú desinstalas la vieja de la tele, el
-Chromecast, el móvil y Chrome y pones la 0.1.0.
+v1.3.0 y su etiqueta se borran y la primera versión publicada será la 0.1.0. Tú desinstalas la vieja del móvil y
+Chrome y pones la 0.1.0; en el Chromecast la puso Claude. La tele TCL queda fuera (decidido por ti el 2026-12-06,
+`docs/PLAN.md`): solo hace de pantalla del Chromecast.
 
 **En curso: «Actualizaciones solas»** (orden decidido por ti el 2026-12-06). La tele, el móvil y la extensión ya se
 probaron contra una release publicada, con copias que se hacían pasar por más viejas (`docs/HERRAMIENTAS.md`, «Probar
-una actualización»). Falta la prueba de verdad: publicar la 0.1.0 y después la 0.1.1 de prueba (cada una con tu sí) y
-ver que la tele virtual con la 0.1.0, el móvil y la extensión encuentran la 0.1.1. Después, propuesta de Claude: «En la
-tele de verdad» y «Audio».
+una actualización»). La 0.1.0 y la 0.1.1 de prueba están publicadas (con tu sí); la prueba de verdad es que el
+Chromecast, el móvil y la extensión con la 0.1.0 encuentren la 0.1.1. Después, propuesta de Claude: «En el Chromecast»
+y «Audio».
 
 **Espera por ti.**
 
@@ -51,14 +52,15 @@ compila y mira la sintaxis (objetivo «Pruebas»).
 
 > Que la tele, el Chromecast, los móviles y Chrome tengan siempre la última versión sin hacer nada.
 
-- [ ] Tele · La 0.1.0 instalada en la tele TCL, el Chromecast y el móvil, con el servidor puesto (cuando puedas)
-  > Lo haces tú (decidido el 2026-12-06): primero desinstalar la versión vieja (la 1.x no deja instalar la 0.1.0
-  > encima), después instalar `AudioVOD-tv.apk` de la release y poner la dirección en Ajustes → Servidor de grabaciones.
-  > En Chrome, quitar la extensión y abrir `instalar-extension.cmd`. Hecho cuando todos abren AudioVOD 0.1.0 con las
-  > grabaciones cargadas.
+- [>] Tele · La 0.1.0 instalada en el Chromecast y el móvil, y la extensión en Chrome, con el servidor puesto (cuando puedas)
+  > Chromecast: comprobado el 2026-12-06 (la instaló Claude por cable con tu sí, con el servidor guardado; dijiste
+  > «salen» las grabaciones). La tele TCL queda fuera: según dijiste, en ella ya no se puede instalar la app.
+  > Falta el móvil (desinstalar la vieja, instalar `AudioVOD-tv.apk` de la release y poner la dirección en Ajustes →
+  > Servidor de grabaciones) y Chrome (quitar la extensión y abrir `instalar-extension.cmd`). Hecho cuando los dos
+  > abren AudioVOD 0.1.0 con las grabaciones cargadas.
 - [>] Tele · Una versión nueva llega sola a la app de tele
-  > Hecho cuando, con la 0.1.0 en la tele virtual y la 0.1.1 de prueba publicada, la app avisa en Ajustes, la instala y
-  > sigue con el servidor puesto y la sesión de Twitch.
+  > Hecho cuando el Chromecast con la 0.1.0 avisa en Ajustes, instala la 0.1.1 y sigue con el servidor puesto y la
+  > sesión de Twitch.
 - [>] Móvil · Una versión nueva llega sola a la interfaz de móvil (Xtra)
   > Hecho cuando la interfaz de Xtra encuentra la 0.1.1 de prueba en la release y la instala.
 - [~] PC · El instalador de la extensión baja la última versión de GitHub (cuando puedas)
@@ -107,9 +109,9 @@ compila y mira la sintaxis (objetivo «Pruebas»).
   > Hecho cuando dejas un VOD en la hora 2 en Chrome y la tele lo abre en la hora 2, y al revés (y lo mismo con el
   > móvil).
 
-## En la tele de verdad
+## En el Chromecast
 
-> Probado en la tele virtual, no en la TCL.
+> Probado en la tele virtual, no en el Chromecast (la tele de verdad; la TCL queda fuera).
 
 - [~] Tele · El chat de los VOD, sincronizado con el vídeo (cuando puedas)
   > Para ti: en un VOD con chat, los mensajes salen a la vez que en el vídeo, también tras saltar.
