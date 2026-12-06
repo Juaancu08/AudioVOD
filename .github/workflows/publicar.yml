@@ -33,6 +33,18 @@ jobs:
             exit 1
           fi
 
+      # El texto de la release es la sección «## X.Y.Z · fecha · título» de docs/HISTORIAL.md
+      - name: Notas de la versión
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          VER="$(tr -d '[:space:]' < VERSION)"
+          awk -v cab="## $VER " 'index($0, cab) == 1 {dentro = 1; next} dentro && /^## / {exit} dentro' docs/HISTORIAL.md > notas.md
+          if ! grep -q '[^[:space:]]' notas.md; then
+            echo "::error::docs/HISTORIAL.md no tiene la sección «## $VER · fecha · título»"
+            exit 1
+          fi
+          printf '\n**Cómo instalarla:** https://github.com/%s/blob/main/LEEME.md\n' "$GITHUB_REPOSITORY" >> notas.md
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -73,7 +85,7 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" salida/* \
             --title "AudioVOD $GITHUB_REF_NAME" \
-            --notes-file NOVEDADES.md
+            --notes-file notas.md
 
       - name: Guardar los archivos (lanzamiento manual)
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}

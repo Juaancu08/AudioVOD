@@ -1,0 +1,128 @@
+# Arquitectura de AudioVOD
+
+El plano: qué partes hay, qué hace cada una, dónde va lo nuevo y qué existe ya. Se reescribe cuando cambia algo de
+fondo; lo que se ha hecho va a `docs/HISTORIAL.md`. Los datos concretos de la instalación (dirección, equipos) no van
+aquí porque el repositorio es público: están en `privado/PRIVADO.md`.
+
+## La idea
+
+Twitch silencia en los VOD los tramos con música con derechos. Un servidor propio graba **solo el audio** de cada
+directo mientras se emite y lo sirve por HTTPS con una clave. Al ver el VOD, la extensión de Chrome o la app de Android
+lo vuelven a poner en su segundo exacto. Solo se recupera lo que se grabó: el grabador tiene que estar encendido durante
+el directo.
+
+```
+ Twitch (directo) ──► servidor: grabador.py ──► trozos .aac + info.json + indice.json
+                       (Google Cloud, Caddy)          │  https://<dominio>/<clave>/…
+                                                      ▼
+ Twitch (VOD) ──────────────────────────────► Chrome: extensión      (pone su <audio> y silencia el vídeo)
+                                            └► tele y móvil: app     (añade la grabación como pista de audio)
+ GitHub (releases) ──► actualizaciones de la app, de la interfaz de móvil y de la extensión
+```
+
+## Las partes
+
+| Parte | Carpeta | Qué hace |
+|---|---|---|
+| Grabador | `servidor/grabador.py` | Vigila los canales de `config.json`, pide el directo con `streamlink` y guarda el audio en trozos de unos 30 s, con su marca de tiempo original. Al acabar busca el VOD y guarda el ancla. Mantiene `indice.json`, borra lo más viejo (`dias_retencion`) y deja de guardar si el disco se llena. Sirve los archivos él mismo solo en pruebas (`--servir`). |
+| Instalador del servidor | `servidor/instalar.sh` | Monta el grabador en un Ubuntu: entorno de Python con `streamlink`, servicio `audio-vod`, clave de acceso y Caddy con HTTPS. Se puede repetir sin perder nada. |
+| Extensión de Chrome | `extension/` | `content.js`, en las páginas de twitch.tv: si el VOD tiene grabación, reproduce un `<audio>` propio igualado al vídeo y silencia el del vídeo (Web Audio). `popup.js`: dirección del servidor, grabaciones, ajuste fino y aviso de versión nueva. Manifest V3. |
+| App de tele y móvil | `tv/` | Xtra (subárbol de git) con lo propio en `tv/app/src/main/java/com/github/andreyasadchy/xtra/tv/`. En la tele abre una interfaz propia para el mando (`TvActivity`); en el móvil, la de Xtra con el audio del servidor enganchado. Detalle archivo por archivo en `tv/AUDIOVOD.md`. |
+| Herramientas | `herramientas/` | `vod_1440.py` (+ `descargar_1440.cmd`): descarga un VOD en 1440p con el audio completo; `servir_video.js`: sirve ese vídeo por la red de casa para VLC o Kodi. |
+| Publicación | `.github/workflows/publicar.yml`, `instalar-extension.cmd`, `VERSION` | Al subir una etiqueta, GitHub compila y crea la release. `instalar-extension.cmd` baja la extensión de la última release. |
+| Comprobación | `tools/check.ps1` | Ver `docs/HERRAMIENTAS.md`. |
+
+## Cómo cuadra el audio (lo esencial)
+
+- Las tramas AAC del directo y del VOD son las mismas, con la misma marca de tiempo interna. **Tiempo del VOD = marca del
+  trozo − ancla.** El ancla (unos 62–64 s) se lee del primer trozo de audio del VOD y se guarda en `info.json`
+  (`ancla`, `ancla_exacta`).
+- Cada trozo dura unos 32 s (1500 tramas de 1024/48000 s).
+- Twitch marca los segmentos silenciados con `muted` en su nombre dentro de la lista del VOD: de ahí salen los «tramos
+  silenciados» que se pintan en la barra.
+- **Extensión:** un `<audio>` propio, el del vídeo a ganancia 0 con Web Audio, y se mantiene igualado al vídeo.
+- **App:** mete la grabación como pista de audio de la propia lista HLS de Twitch (`avod://lista/maestra.m3u8`) y
+  antepone a cada trozo `.aac` una etiqueta ID3 PRIV `com.apple.streaming.transportStreamTimestamp` con su marca
+  (`FuenteAvod.kt`). Así comparte reloj con el vídeo. Medido en el emulador: menos de 0,5 ms respecto al audio de Twitch.
+
+## Los datos
+
+**En el servidor** (rutas genéricas; la máquina, en `privado/PRIVADO.md`):
+
+| Qué | Dónde |
+|---|---|
+| Código y entorno | `/opt/audio-vod/grabador.py`, `/opt/audio-vod/venv` |
+| Configuración y clave de acceso | `/etc/audio-vod/config.json`, `/etc/audio-vod/clave` |
+| Grabaciones | `/var/lib/audio-vod/datos`: `indice.json` y `<canal>/<fecha>/info.json` con sus trozos `.aac` |
+| Servicio y registro | systemd `audio-vod` (`journalctl -u audio-vod`); Caddy sirve `https://<dominio>/<clave>/…` |
+
+Formato de `info.json`: `{v, canal, inicio, vod_id, ancla, ancla_exacta, dt, trozos: [[nombre, marca_en_segundos,
+n_tramas]], en_directo, actualizado}`.
+
+**En cada aparato Android:** preferencias `audiovod_tv`: `servidor` (dirección con su clave), `recientes` (seguir
+viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es la de Xtra.
+
+**En Chrome:** `chrome.storage.local` de la extensión: `servidor`, `activo`, `ajusteMs`, `indicador`, `ultimaVersion`.
+
+## Por dónde pasa un VOD en la app
+
+1. `Modelo.refrescar()` pide `indice.json` al servidor (`Repositorio.indice()`) y lo cruza con los vídeos de Twitch.
+2. Al reproducir, `Repositorio.analizarVod()` lee la lista del VOD (calidades y tramos `muted`), `info()` el
+   `info.json`, y `listaHls()` arma la lista de audio con los huecos donde no hay grabación.
+3. `maestraConAudio()` añade esa pista a la lista maestra de Twitch y `FuenteAvod` sirve las listas `avod://` y los
+   trozos con su etiqueta ID3.
+4. `EstadoReproductor` (`Reproductor.kt`) lleva calidades, velocidad, saltos, tramos y la posición guardada; la
+   interfaz está en `PantallaReproductor.kt`.
+5. En el móvil, `AvodMovil.preparar()` hace lo mismo dentro del reproductor de Xtra (`ExoPlayerService.kt`).
+
+## Dónde va lo nuevo
+
+| Si es… | Va en… |
+|---|---|
+| Una pantalla o pieza de la tele | Su archivo en la carpeta propia de `tv/`; piezas comunes en `Componentes.kt`, colores, letras y formatos en `Tema.kt`, iconos en `Iconos.kt`. Pantalla grande nueva, archivo nuevo (no más líneas en `Pantallas.kt`). |
+| Datos de Twitch o del servidor para la app | Un método de `Repositorio` (`Datos.kt`); lo de Twitch, a través de los repositorios de Xtra. |
+| Estado que comparten las pantallas de la tele | `Modelo` (`TvActivity.kt`). |
+| Algo del reproductor | La lógica en `EstadoReproductor` (`Reproductor.kt`), lo que se ve en `PantallaReproductor.kt`. |
+| Algo de la interfaz de móvil | Lo mínimo en el archivo de Xtra que toque, llamando a código propio (como `AvodMovil`); apuntado en `tv/AUDIOVOD.md`. |
+| Algo de la extensión | En la página del VOD, `content.js`; en su ventana, `popup.js` y `popup.html`. |
+| Algo del grabador | `grabador.py`, y si cambia la instalación, `instalar.sh` (que debe poder repetirse sin perder nada). |
+| Un dato privado de la instalación | `privado/PRIVADO.md`. Nunca en git. |
+
+## Ya existe (no repetirlo)
+
+- **Dirección del servidor:** `Repositorio.servidor` y `Repositorio.normalizarServidor()`; se pone en
+  `PantallaServidor.kt` (Ajustes) o con `GuardarServidorActivity` (compartir texto o `audiovod://servidor?url=`).
+- **Actualizaciones:** `Actualizador.ultima()`, `esMasNueva()`, `instalar()` con `PackageInstaller` y
+  `ReceptorInstalacion`; en la extensión, `buscarVersion()` y `masNueva()` (`popup.js`, cada 6 horas).
+- **Tramos silenciados:** `Repositorio.analizarVod()`, `tramos()`, con caché `tramosEnCache()` / `guardarTramos()`;
+  resumen en texto `resumenTramos()` (`Tema.kt`).
+- **Seguir viendo y posición:** `Repositorio.recientes()`, `posicion()`, `guardarPosicion()`.
+- **Twitch:** canales seguidos, directos (seguidos, populares, por juego), búsqueda, clips, vídeos de un canal, inicio de
+  sesión con código (`pedirCodigo()`, `comprobarCodigo()`), todo en `Repositorio`.
+- **Piezas de la tele:** `Boton`, `BotonIcono`, `TarjetaVideo`, `TarjetaCanal`, `TarjetaJuego`, `Miniatura`,
+  `InsigniaAudio`, `InsigniaDirecto`, `BarraProgreso`, `Entrada` (aparición animada), `Estado`; foco con
+  `anilloFoco`, `escalaFoco`, `focoDeRetorno` y `Retorno` (volver a la tarjeta de la que se salió); `Texto`, `Col`,
+  `Grotesk`, `Inter`, `reloj()`, `duracionLarga()`, `diaCorto()`, `cifra()`.
+- **Chat de Xtra dentro de la tele:** `ChatXtra` (`PantallaReproductor.kt`) con `AnfitrionChat` para la posición del VOD.
+- **Medir la sincronía:** `Depuracion.kt` (por adb, ver `docs/HERRAMIENTAS.md`).
+- **Grabador:** escritura atómica `escribir_atomico()`, índice `Indice` (con limpieza por días y por espacio), lectura
+  de tramas TS y fMP4, `resolver_vod()` para el ancla.
+
+## Reglas que conviene no romper
+
+- **La dirección del servidor no va en el APK ni en la extensión publicada:** la pone cada aparato. El repositorio es
+  público.
+- **Firma de la app:** `tv/app/debug-keystore.jks` (la de pruebas de Xtra, pública). Con otra, Android no deja instalar
+  encima y los aparatos no se actualizan.
+- **Número de versión:** el archivo `VERSION` (X.Y.Z) es el de la app y la extensión. La app lo lee al compilar:
+  `versionCode = 200000 + X·10000 + Y·100 + Z` y `BuildConfig.AUDIOVOD_VERSION`. Nunca baja.
+- **Nombres fijos en la release:** `AudioVOD-tv.apk`, `AudioVOD-extension.zip`, `instalar-extension.cmd`, sin número,
+  para que `latest/download/…` funcione. La app, la interfaz de móvil (`UPDATE_URL` de Xtra) y la extensión buscan
+  versiones en `api.github.com/repos/Juaancu08/AudioVOD/releases/latest`: cambiar el repositorio de nombre las deja sin
+  actualizaciones.
+- **Compose:** BOM `2026.09.00`. Las más nuevas exigen compileSdk 37.1 y Xtra usa 37. Java 21 para compilar.
+- **Xtra:** directos populares con `StreamSort.VIEWER_COUNT`; con orden nulo vuelven vacíos.
+- **Versión final:** la app se prueba compilada en `release`, con R8 (`isMinifyEnabled`), que rompe lo que en depuración
+  funciona.
+- **`tv/` es un subárbol de Xtra:** se trae con `git subtree pull --squash`; los archivos de Xtra tocados están en
+  `tv/AUDIOVOD.md` y son donde saldrán los conflictos.

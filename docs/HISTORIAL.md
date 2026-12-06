@@ -1,0 +1,44 @@
+# Historial
+
+Lo que se ha hecho, de lo más nuevo a lo más viejo. Una sección por lote, con una línea por cosa. Lo anterior al
+2026-12-06 sale de `ESTADO.md` y `NOVEDADES.md` (borrados ese día).
+
+Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · fecha · título`. **Su texto es el de la
+release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
+la instala.
+
+## 2026-12-06 · Método
+
+- AudioVOD trabaja con el método de Nexus y AceFlow: `CLAUDE.md` con las reglas, `docs/` con la lista, el plano, el
+  plan, las herramientas, la revisión y este historial, y una comprobación de un solo comando (`tools/check.ps1`).
+- `ESTADO.md` y `NOVEDADES.md`, repartidos en `docs/` y borrados. Las notas de cada release salen ahora de este archivo;
+  cómo instalar, del `LEEME.md`.
+
+## 1.3.0 · 2026-12-06 · Actualizaciones desde GitHub
+
+- **La app ya no lleva dentro la dirección del servidor.** La primera vez pide la dirección de tu servidor de
+  grabaciones (Ajustes → Servidor de grabaciones). En el móvil también puedes copiarla y compartirla con «AudioVOD:
+  servidor».
+- **Actualizaciones desde GitHub.** La app de tele avisa en Ajustes cuando hay una versión nueva y la instala sola. La
+  interfaz de móvil (Xtra) también la busca aquí.
+- **Extensión de Chrome:** avisa de las versiones nuevas en su ventana. Corrige el eco al minimizar Chrome (de la 1.2.1).
+- **Si ya tienes AudioVOD,** esta versión se instala encima sin perder nada, salvo la dirección del servidor, que hay que
+  poner una vez. Las versiones anteriores no saben actualizarse solas: esta se instala a mano.
+
+## Hasta 2026-12-06
+
+- **Repositorio único y público (6/12):** el grabador, la extensión y la app en `github.com/Juaancu08/AudioVOD`, con la
+  historia rehecha sin datos privados y el correo anónimo. Publicar es subir una etiqueta: GitHub compila y crea la
+  release. `instalar-extension.cmd` instala o actualiza la extensión desde la última release.
+- **Mudanza (6/12):** el proyecto pasa al Windows nuevo; los datos de la instalación, a `privado/`.
+- **Extensión 1.2.1:** el eco al minimizar Chrome, corregido leyendo el código (no se pudo reproducir).
+- **App de tele, interfaz «A · Cartelera»:** pestañas Inicio, Siguiendo, Explorar, Buscar y Ajustes; página de canal con
+  directos anteriores y clips; categorías; directos en vivo con el chat de Xtra; reproductor con controles flotantes,
+  tramos silenciados en la barra, miniaturas de vista previa, saltos que aceleran al mantener pulsado, chat sincronizado
+  en los VOD y panel de calidad, audio y velocidad. Vídeo en 1440p (HEVC y AV1) con sesión de Twitch iniciada.
+- **El mismo APK en el móvil (23/11)** abre la interfaz normal de Xtra y usa el audio del servidor si hay grabación.
+- **App de tele sobre Xtra (22–23/11):** el audio del servidor como pista de la lista HLS de Twitch, con la marca de
+  tiempo de cada trozo; desfase medido en el emulador, menos de 0,5 ms. Instalada en la tele TCL.
+- **Servidor y extensión (21–22/11):** grabador en una máquina de Google Cloud (el montaje en Oracle no se llegó a
+  usar), grabando desde el segundo 0 y sin huecos en las grabaciones revisadas; extensión de Chrome que pone el audio en
+  la página del VOD.

@@ -1,18 +1,19 @@
 # Audio recuperado para VODs de Twitch
 
-> **Estado actual del proyecto:** lee primero [`ESTADO.md`](ESTADO.md). Ahí está dónde nos quedamos,
-> qué falta y qué hace falta para seguir en otro ordenador. Este LEEME aún describe el montaje en
-> Oracle Cloud; el servidor real está en Google Cloud y además existe una app de tele en `tv/`.
+> **Aviso:** el montaje del servidor que explica este LEEME (Oracle Cloud) no es el que se usa; el
+> servidor real está en Google Cloud y está pendiente actualizarlo. Lo de instalar la app y la
+> extensión sí está al día. Quien trabaje en el proyecto: [`CLAUDE.md`](CLAUDE.md) y la carpeta `docs/`.
 
 Twitch silencia en los VODs los tramos con música con derechos. Este proyecto guarda el audio
 del directo en tu propio servidor y lo vuelve a poner en el VOD cuando lo ves.
 
-Tiene dos partes:
+Tiene tres partes:
 
 | Carpeta | Qué es |
 |---|---|
 | `servidor/` | El grabador. Vigila el canal y guarda solo el audio del directo (70–100 MB por hora). |
 | `extension/` | La extensión de Chrome. En la página de un VOD pone tu audio grabado en lugar del de Twitch. |
+| `tv/` | La app de Android TV y móvil, hecha sobre [Xtra](https://github.com/crackededed/Xtra). En la tele tiene su propia interfaz para el mando. |
 
 La sincronía es exacta y automática: el audio del directo y el del VOD son los mismos datos con
 la misma marca de tiempo interna, así que cada trozo se coloca en su segundo sin ajustar nada.
@@ -21,6 +22,26 @@ la misma marca de tiempo interna, así que cada trozo se coloca en su segundo si
 *antes* de que empiece el directo (o al menos mientras dura). No sirve para VODs antiguos.
 
 ---
+
+## Instalar la versión publicada
+
+Todo está en la [última versión](https://github.com/Juaancu08/AudioVOD/releases/latest). Hace falta
+tener ya un servidor grabando (más abajo) y su dirección con la clave.
+
+**Tele, Chromecast o móvil Android:** descarga `AudioVOD-tv.apk` e instálalo. Si ya tienes AudioVOD,
+se instala encima sin perder nada. La primera vez pide la dirección de tu servidor (Ajustes →
+Servidor de grabaciones); en el móvil también puedes copiarla y compartirla con «AudioVOD: servidor».
+Desde la 1.3.0 la app avisa de las versiones nuevas y se actualiza sola.
+
+**Chrome en Windows:** descarga `instalar-extension.cmd` y ábrelo. La primera vez en cada equipo:
+
+1. En la página `chrome://extensions` que se abre, activa «Modo de desarrollador».
+2. Pulsa «Cargar descomprimida» y pega la ruta, que ya está copiada.
+3. Abre la extensión y pon la dirección de tu servidor.
+
+La extensión avisa cuando hay una versión nueva. Para actualizarla basta con volver a abrir
+`instalar-extension.cmd` y pulsar el botón de recargar de la tarjeta de AudioVOD.
+
 
 ## 1. Probarlo primero en tu PC (opcional, 5 minutos)
 

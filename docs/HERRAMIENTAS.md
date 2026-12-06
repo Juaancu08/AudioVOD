@@ -1,0 +1,148 @@
+# Herramientas
+
+Cómo se compila, se comprueba, se publica una versión, se instala y se prueba AudioVOD. Las direcciones y rutas
+concretas de esta instalación están en `privado/PRIVADO.md`.
+
+## Lo que hace falta en el PC
+
+- **Java 21** (el 17 no vale). El check lo busca en `%USERPROFILE%\.jdks\ms-21` si no hay `JAVA_HOME`.
+- **SDK de Android** en `%LOCALAPPDATA%\Android\Sdk` (o `ANDROID_HOME`), con la plataforma `android-37.0` y build-tools
+  36 y 37. Para compilar a mano, `tv/local.properties` hecho a partir de `tv/local.properties.ejemplo` (solo la ruta del
+  SDK). Gradle lo trae `tv/gradlew`.
+- **Python 3** (el check lee el grabador) y **Node** (el check lee la extensión). Bash, si está (Git Bash), para mirar
+  `instalar.sh`.
+- **Para las herramientas de 1440p:** un entorno de Python en `herramientas/.venv`:
+  `python -m venv herramientas\.venv` y `herramientas\.venv\Scripts\pip install -r herramientas\requisitos.txt`.
+
+## Comprobar
+
+```powershell
+powershell -File tools/check.ps1
+```
+
+Mira que nada privado está en git, que `VERSION` y la versión de la extensión coinciden, que el grabador, las
+herramientas y la extensión no tienen errores de sintaxis, y compila la versión final de la app (con R8). Acaba en
+`CHECK: BIEN` o `CHECK: MAL` con lo que ha fallado. `-SinApp` se salta la app (unos segundos). La app, con lo compilado
+ya hecho, tarda poco; desde cero, varios minutos. Desde Bash:
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/check.ps1`.
+
+**Todavía no hay pruebas automáticas** en ninguna parte: está en `docs/TAREAS.md` («Pruebas»). Cuando las haya, entran
+en el check.
+
+## Compilar la app a mano
+
+```powershell
+cd tv
+$env:JAVA_HOME = "$env:USERPROFILE\.jdks\ms-21"; .\gradlew.bat :app:assembleRelease
+```
+
+El APK queda en `tv/app/build/outputs/apk/release/app-release.apk`, firmado con `tv/app/debug-keystore.jks`. No lleva
+ningún dato privado. Los `*.apk` no van a git.
+
+## Publicar una versión
+
+Solo con el sí del usuario: al publicarla, todos los aparatos la ven y se actualizan.
+
+1. Subir el número en `VERSION` y en `extension/manifest.json` (el check falla si no coinciden).
+2. En `docs/HISTORIAL.md`, una sección `## X.Y.Z · fecha · título` con lo que cambia para quien la instala. **Es el
+   texto de la release:** el flujo la copia tal cual y falla si no la encuentra.
+3. Commit y `git push`.
+4. `git tag vX.Y.Z` y `git push origin vX.Y.Z`.
+
+GitHub compila solo (`.github/workflows/publicar.yml`): comprueba que la etiqueta coincide con `VERSION`, compila la
+app, empaqueta la extensión con ese número y crea la release con `AudioVOD-tv.apk`, `AudioVOD-extension.zip` e
+`instalar-extension.cmd`, y las notas de `docs/HISTORIAL.md` más un enlace a `LEEME.md`. Lanzado a mano (sin etiqueta)
+no publica: deja los archivos como artefacto. Si falla, los registros solo se ven con sesión en GitHub; las anotaciones
+de error sí se leen sin sesión (`/check-runs/{id}/annotations` de la API).
+
+Después:
+
+- **App de tele:** avisa en Ajustes y en la barra de arriba, y se instala sola desde ahí.
+- **Interfaz de móvil (Xtra):** busca versiones nuevas en la misma release.
+- **Extensión:** avisa en su ventana; se actualiza abriendo `instalar-extension.cmd` y pulsando recargar en
+  `chrome://extensions`.
+
+## Instalar en la tele y el Chromecast
+
+Por adb, con la dirección de cada uno de `privado/PRIVADO.md`. **Antes de abrir nada o pulsar teclas, preguntar y mirar
+qué hay en primer plano** (`adb -s <aparato> shell dumpsys activity activities | findstr topResumedActivity`).
+
+```powershell
+adb -s <aparato> install -r AudioVOD-tv.apk
+```
+
+```powershell
+adb -s <aparato> shell cmd package compile -m speed -f com.audiovod.tv
+```
+
+La segunda la deja compilada por adelantado para que vaya fluida (se pierde con cada instalación). La primera vez en
+cada aparato hay que poner la dirección del servidor: en Ajustes → Servidor de grabaciones, o por adb sin enseñarla:
+`adb -s <aparato> shell am start -a android.intent.action.VIEW -d "audiovod://servidor?url=<dirección>"`.
+Las versiones anteriores a la 1.3.0 no saben actualizarse solas: se instalan a mano una vez.
+
+## Probar la app
+
+- **Tele virtual:** AVD `audiovod_tv` (Android TV 14, x86), sin ventana:
+  `emulator -avd audiovod_tv -no-window -no-audio -gpu swiftshader_indirect`. Sale como `emulator-5554` o `5556`
+  según lo que haya abierto: **identificarla siempre** con `adb -s <serie> emu avd name` (los de AceFlow no se tocan).
+- **Capturas:** `adb -s <serie> exec-out screencap -p > captura.png`. Si adb dice «unauthorized», la consola del
+  emulador sirve igual: `adb -s <serie> emu screenrecord screenshot <carpeta>`. Si no se arregla, arrancar una vez con
+  `-wipe-data` (acepta la clave de adb nueva; borra lo instalado).
+- **Medir la sincronía:** `adb shell setprop log.tag.AudioVODsync DEBUG` y leer `logcat` (`Depuracion.kt`).
+- **En 1440p:** hace falta sesión de Twitch iniciada (con un código en twitch.tv/activate) y el ajuste «Vídeo en 1440p
+  (HEVC y AV1)».
+- **La tele de verdad** (TCL, Android TV 14, armeabi-v7a, HEVC y AV1 por hardware) y **el Chromecast**: solo instalar en
+  segundo plano; abrir o capturar, preguntando (`CLAUDE.md`). La otra tele de casa (LG, webOS) no admite la app.
+
+## Probar la extensión
+
+En `chrome://extensions`, «Cargar descomprimida» con la carpeta `extension/`. El Chrome del usuario es suyo: para
+probar, otro perfil de Chrome. Sin servidor a mano, el grabador sirve en local para pruebas:
+`python servidor\grabador.py --canal <canal> --carpeta datos --servir 8787` y en la extensión `http://localhost:8787`.
+
+## El servidor
+
+Una máquina pequeña de Google Cloud con Ubuntu; dirección, usuario y clave SSH en `privado/PRIVADO.md`. **Está grabando
+de verdad:** nada se cambia sin el sí del usuario y nunca durante un directo.
+
+| Para | Orden (en el servidor) |
+|---|---|
+| Ver qué hace | `sudo journalctl -u audio-vod -f` |
+| Cambiar canales u opciones | `sudo nano /etc/audio-vod/config.json` y `sudo systemctl restart audio-vod` |
+| Poner un grabador nuevo | Copiar `servidor/` y repetir `sudo bash instalar.sh <canal> <dominio>`: conserva clave, configuración y grabaciones |
+
+Opciones de `config.json`: `canales`, `carpeta`, `dias_retencion` (30; 0 = no borrar), `segundos_por_trozo`,
+`segundos_entre_comprobaciones`, `streamlink` y `oauth_token` (opcional: la sesión de Twitch, para grabar sin cortes por
+anuncios con una cuenta suscrita o con Turbo; la pone el usuario, nunca Claude).
+
+## Traer novedades de Xtra
+
+Desde la raíz del repositorio (no desde `tv/`). En un clon nuevo, primero el remoto, con la subida anulada para que
+nunca se suba nada a Xtra:
+
+```powershell
+git remote add xtra https://github.com/crackededed/Xtra.git; git remote set-url --push xtra NO_SUBIR
+```
+
+```powershell
+git fetch xtra; git subtree pull --prefix=tv xtra master --squash
+```
+ Los conflictos saldrán
+en los archivos de Xtra tocados (`tv/AUDIOVOD.md`).
+
+## Llevar AudioVOD a otro equipo
+
+Clonar `https://github.com/Juaancu08/AudioVOD` y copiar o rehacer lo que no está en git:
+
+| Qué | Qué hacer |
+|---|---|
+| `privado/` | Copiar: datos de la instalación y capturas personales. |
+| Clave SSH del servidor | Copiar (ruta en `privado/PRIVADO.md`). Sin ella no se entra al servidor. |
+| `tv/local.properties` | Rehacer desde `tv/local.properties.ejemplo`. |
+| Java 21, SDK de Android, Python, Node | Instalar según «Lo que hace falta en el PC». |
+| `%USERPROFILE%\.android` | Copiar: el AVD `audiovod_tv` y la clave de adb (con la misma, la tele no vuelve a pedir permiso). |
+| `herramientas/.venv`, `importar/` | Se rehacen (`requisitos.txt`); `importar/` son datos pesados que no hacen falta. |
+| Memoria de Claude | `%USERPROFILE%\.claude\projects\…AudioVOD\memory` y `%USERPROFILE%\.claude\CLAUDE.md`. |
+| Generados | `tv/app/build`, `tv/build`, `tv/.gradle`: se rehacen compilando. |
+
+En cada aparato y en la extensión, la dirección del servidor ya está guardada: no depende del PC.

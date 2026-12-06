@@ -8,7 +8,8 @@ Esta carpeta es [Xtra](https://github.com/crackededed/Xtra) (AGPL-3.0) con dos a
 
 Vive dentro del repositorio de AudioVOD como subárbol de git. Nunca se sube nada a Xtra.
 
-El estado del proyecto, lo pendiente y cómo instalar en la tele están en `../ESTADO.md`.
+El método de trabajo está en `../CLAUDE.md`; lo pendiente, en `../docs/TAREAS.md`; cómo instalar en la tele, en
+`../docs/HERRAMIENTAS.md`.
 
 ## Dónde está cada cosa
 
@@ -42,7 +43,7 @@ Archivos de Xtra tocados, a propósito pocos:
 
 Hace falta Java 21, el SDK de Android con la plataforma `android-37.0` y un `local.properties`
 hecho a partir de `local.properties.ejemplo` (solo la ruta del SDK). Las versiones que se publican las
-compila GitHub al subir una etiqueta: ver `../ESTADO.md`.
+compila GitHub al subir una etiqueta: ver `../docs/HERRAMIENTAS.md`.
 
 ```powershell
 $env:JAVA_HOME = "<carpeta de Java 21>"; .\gradlew.bat :app:assembleRelease

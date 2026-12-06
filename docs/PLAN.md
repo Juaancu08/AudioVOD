@@ -1,0 +1,49 @@
+# Plan de AudioVOD
+
+Hacia dónde va y lo que ya está decidido. Lo pendiente concreto está en `docs/TAREAS.md`.
+
+## El objetivo
+
+Ver los VOD de Twitch con el audio completo, sin los tramos silenciados, en Chrome, en la tele y en el móvil, sin hacer
+nada a mano: el servidor graba solo, la sincronía es automática y las apps se actualizan solas. Para uso personal del
+usuario y de su hermano.
+
+## Hoja de ruta
+
+1. **Grabador en un servidor propio** y extensión de Chrome. *Hecho.*
+2. **App de Android TV y móvil sobre Xtra**, con interfaz propia para el mando y el audio del servidor como pista de la
+   lista de Twitch. *Hecha; falta probar varias cosas en la tele de verdad.*
+3. **Repositorio público y actualizaciones desde GitHub** (1.3.0). *Publicada; falta llevarla a la tele y el Chromecast
+   y ver una actualización de verdad.*
+4. **Lo siguiente lo decide el usuario:** las funciones de Xtra que faltan en la tele, los detalles de la interfaz y las
+   pruebas automáticas. Orden pendiente en `docs/TAREAS.md` («Espera por ti»).
+
+## Decisiones tomadas
+
+- **Sincronía por la marca de tiempo interna del audio**, no a ojo: las tramas del directo y del VOD son las mismas, y
+  solo hay que guardar el ancla. El ajuste fino de la extensión queda para casos raros.
+- **El servidor, en Google Cloud** (una máquina pequeña con Ubuntu), con un nombre de DuckDNS, HTTPS con Caddy y la clave
+  en la dirección. El montaje en Oracle que explica el `LEEME.md` no se llegó a usar.
+- **Solo se graba el audio** (70–100 MB por hora) y lo viejo se borra solo (`dias_retencion`, 30 en la configuración
+  de ejemplo).
+- **La app, sobre Xtra** (AGPL-3.0), metida como subárbol de git. En la tele, interfaz propia («A · Cartelera»: Inicio,
+  Siguiendo, Explorar, Buscar y Ajustes); en el móvil, la de Xtra con el audio del servidor. **Nunca se sube nada a
+  Xtra.**
+- **Un solo repositorio público** (2026-12-06, `github.com/Juaancu08/AudioVOD`), para que la app, la interfaz de móvil y
+  la extensión se actualicen solas desde las releases de GitHub. El antiguo `AudioVOD-tv` se borró. Los commits van con
+  el correo anónimo de GitHub. La historia se rehízo limpia ese día, sin datos privados.
+- **La dirección del servidor no va en el APK** (1.3.0): cada aparato la pide una vez y la guarda.
+- **La firma de la app es la de pruebas de Xtra** (`debug-keystore.jks`, pública), la misma que tenían los aparatos: así
+  se instala encima.
+- **La extensión no va a la Chrome Web Store:** se instala en modo desarrollador con `instalar-extension.cmd`, que baja la
+  última release.
+- **Una versión común** para la app y la extensión, en el archivo `VERSION`.
+- **La clave de sesión de Twitch no pasa por Claude.** `vod_1440.py` la pide con `getpass`; no se cambia a leerla del
+  portapapeles.
+- **Uso personal:** las grabaciones y la dirección con su clave son solo para el usuario y su hermano.
+- **Método de trabajo (2026-12-06):** el de Nexus y AceFlow: lotes por objetivos, documentos en `docs/` y dos chats,
+  constructor y revisor (`CLAUDE.md`).
+
+## Más adelante
+
+Nada decidido todavía más allá de `docs/TAREAS.md`.
