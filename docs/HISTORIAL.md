@@ -7,6 +7,14 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-06 · Actualizaciones solas
+
+- Probado en la tele virtual, contra la 1.3.0 publicada, que la app de tele, la interfaz de móvil y la extensión
+  encuentran la versión nueva, y que la tele la instala conservando el servidor y los ajustes.
+- App de tele: pide antes el permiso de instalar (antes la primera actualización se cortaba al darlo), Android la llama
+  «AudioVOD» y no «Xtra», y Ajustes avisa de que se cerrará al instalarse (volver a abrirse sola no lo deja Android).
+- Interfaz de móvil: busca versión nueva cada día, no cada siete.
+
 ## 2026-12-06 · Método
 
 - AudioVOD trabaja con el método de Nexus y AceFlow: `CLAUDE.md` con las reglas, `docs/` con la lista, el plano, el

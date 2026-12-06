@@ -92,8 +92,11 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
 
 - **Dirección del servidor:** `Repositorio.servidor` y `Repositorio.normalizarServidor()`; se pone en
   `PantallaServidor.kt` (Ajustes) o con `GuardarServidorActivity` (compartir texto o `audiovod://servidor?url=`).
-- **Actualizaciones:** `Actualizador.ultima()`, `esMasNueva()`, `instalar()` con `PackageInstaller` y
-  `ReceptorInstalacion`; en la extensión, `buscarVersion()` y `masNueva()` (`popup.js`, cada 6 horas).
+- **Actualizaciones:** `Actualizador.ultima()`, `esMasNueva()`, `puedeInstalar()` y `pedirPermiso()` (el permiso de
+  instalar, antes de descargar), `instalar()` con `PackageInstaller` y `ReceptorInstalacion`; la tele busca al abrir la
+  app. En el móvil, el actualizador de Xtra (`MainActivity`, compara la fecha del APK, cada día). En la extensión,
+  `buscarVersion()` y `masNueva()` (`popup.js`, cada 6 horas). Android no deja que la app se vuelva a abrir sola tras
+  actualizarse.
 - **Tramos silenciados:** `Repositorio.analizarVod()`, `tramos()`, con caché `tramosEnCache()` / `guardarTramos()`;
   resumen en texto `resumenTramos()` (`Tema.kt`).
 - **Seguir viendo y posición:** `Repositorio.recientes()`, `posicion()`, `guardarPosicion()`.

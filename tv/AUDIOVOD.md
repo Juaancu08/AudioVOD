@@ -33,11 +33,12 @@ Archivos de Xtra tocados, a propósito pocos:
 
 - `app/build.gradle.kts` y `gradle/libs.versions.toml`: Compose, identificador `com.audiovod.tv` y
   versión leída del archivo `VERSION` de la raíz.
-- `app/src/main/AndroidManifest.xml`: `TvActivity` como entrada desde el inicio de Android TV.
+- `app/src/main/AndroidManifest.xml`: `TvActivity` como entrada desde el inicio de Android TV, el nombre de la app
+  («AudioVOD», el que enseña Android al instalar y en el inicio del móvil) y las actividades y receptores propios.
 - `ui/player/ExoPlayerService.kt`: carga del VOD con la pista de audio del servidor.
 - `ui/chat/ChatFragment.kt`: el chat de un VOD puede pedir la posición a la actividad de tele.
 - `ui/main/MainActivity.kt`, `ui/settings/SettingsActivity.kt` y `res/xml/update_preferences.xml`:
-  el actualizador de Xtra busca en las releases de AudioVOD y viene activado.
+  el actualizador de Xtra busca en las releases de AudioVOD, viene activado y mira cada día (Xtra, cada siete).
 
 ## Compilar
 

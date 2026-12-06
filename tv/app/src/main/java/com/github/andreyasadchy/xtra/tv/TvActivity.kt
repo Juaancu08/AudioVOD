@@ -117,9 +117,20 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Se ha abierto el ajuste de Android para dejar instalar a AudioVOD; al volver, la actualización sigue sola. */
+    private var esperandoPermiso = false
+
     fun instalarActualizacion() {
         val v = actualizacion ?: return
         if (progresoActualizacion != null) return
+        val app = getApplication<Application>()
+        if (!Actualizador.puedeInstalar(app)) {
+            esperandoPermiso = Actualizador.pedirPermiso(app)
+            val aviso = if (esperandoPermiso) "Para actualizarse, AudioVOD necesita permiso para instalar apps: actívalo y vuelve atrás."
+            else "Para actualizarse, AudioVOD necesita permiso para instalar apps. Dáselo en los ajustes de la tele (Apps → Acceso especial)."
+            android.widget.Toast.makeText(app, aviso, android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
         viewModelScope.launch {
             progresoActualizacion = 0f
             try {
@@ -130,6 +141,13 @@ class Modelo(app: Application) : AndroidViewModel(app) {
             }
             progresoActualizacion = null
         }
+    }
+
+    /** Lo llama la actividad al volver a primer plano. */
+    fun alVolver() {
+        if (!esperandoPermiso) return
+        esperandoPermiso = false
+        if (Actualizador.puedeInstalar(getApplication())) instalarActualizacion()
     }
 
     fun refrescar() {
@@ -307,6 +325,11 @@ class TvActivity : AppCompatActivity(), AnfitrionChat {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        modelo.alVolver()
     }
 
     override fun onStop() {

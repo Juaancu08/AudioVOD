@@ -787,7 +787,8 @@ private fun Ajustes(m: Modelo) {
         FilaAjuste(
             "Actualizaciones",
             when {
-                progreso != null -> "Descargando la versión ${v?.numero}… ${(progreso * 100).toInt()} %"
+                progreso != null -> "Descargando la versión ${v?.numero}… ${(progreso * 100).toInt()} %. " +
+                    "Al instalarse, AudioVOD se cerrará: vuelve a abrirla desde el inicio de la tele."
                 v != null -> "Hay una versión nueva: ${v.numero} (tienes la ${Actualizador.actual})."
                 else -> "Tienes la versión ${Actualizador.actual}, la última publicada."
             },

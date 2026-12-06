@@ -21,21 +21,22 @@ lo de largo plazo está en `docs/PLAN.md`.
 en `docs/ARQUITECTURA.md` y una comprobación de un solo comando (`tools/check.ps1`, hoy en `CHECK: BIEN`). La 1.3.0
 está publicada en GitHub; la tele y el Chromecast siguen con la versión vieja, que no sabe actualizarse sola.
 
-**Siguiente (propuesta de Claude, a falta de tu sí).** «Actualizaciones solas»: llevar la 1.3.0 a la tele y al
-Chromecast y comprobar con una versión de prueba que, a partir de ahí, todo se actualiza solo. Es lo que hace que
-cualquier arreglo posterior llegue a todos los aparatos sin tocarlos.
+**En curso: «Actualizaciones solas»** (orden decidido por ti el 2026-12-06). La tele, el móvil y la extensión ya se
+probaron contra la 1.3.0 publicada, con copias que se hacían pasar por la 1.2.9 (`docs/HERRAMIENTAS.md`, «Probar una
+actualización»). Falta la prueba de verdad: publicar la 1.3.1 (con tu sí) y ver que la tele virtual con la 1.3.0, el
+móvil y la extensión la encuentran. Después, propuesta de Claude: «En la tele de verdad» y «Audio».
 
 **Espera por ti.**
 
-1. ¿Qué objetivo va primero? La propuesta es «Actualizaciones solas»; después, «En la tele de verdad» y «Audio».
-2. La 1.3.0 en la tele y el Chromecast: ¿la instalo yo en segundo plano (sin abrir nada) o lo haces tú? La dirección del
-   servidor hay que ponerla una vez en cada uno: tú en Ajustes, o yo por adb sin enseñarla.
-3. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
+1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
    orden? ¿Alguna sobra?
-4. De los detalles de la interfaz (objetivo «Detalles de la interfaz»), ¿cuáles quieres? ¿Alguna idea más?
-5. El `LEEME.md` explica montar el servidor en Oracle, que no se usó. ¿Lo reescribo para Google Cloud (por si tu hermano
+2. De los detalles de la interfaz (objetivo «Detalles de la interfaz»), ¿cuáles quieres? ¿Alguna idea más?
+3. El `LEEME.md` explica montar el servidor en Oracle, que no se usó. ¿Lo reescribo para Google Cloud (por si tu hermano
    o alguien monta el suyo) o basta con instalar la app y la extensión?
-6. ¿Hacemos una revisión del código entera, como en AceFlow, antes de seguir añadiendo cosas? (objetivo «Revisión»).
+4. ¿Hacemos una revisión del código entera, como en AceFlow, antes de seguir añadiendo cosas? (objetivo «Revisión»).
+5. Conectar al servidor sin tener que recordar la dirección larga (objetivo «Conectar fácil»): la propuesta es una
+   clave de cuatro palabras y escribir solo «nombre/palabras». ¿Te vale así, o prefieres otra forma? ¿Y en qué puesto
+   va: justo después de «Actualizaciones solas»?
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`. Todavía no hay pruebas automáticas: el check
 compila y mira la sintaxis (objetivo «Pruebas»).
@@ -45,18 +46,47 @@ compila y mira la sintaxis (objetivo «Pruebas»).
 > Que la tele, el Chromecast, los móviles y Chrome tengan siempre la última versión sin hacer nada.
 
 - [ ] Tele · La 1.3.0 instalada en la tele TCL y en el Chromecast, con el servidor puesto (cuando puedas)
-  > Las versiones viejas no saben actualizarse: esta vez es a mano (Espera por ti, 2). Hecho cuando los dos abren
-  > AudioVOD 1.3.0 con las grabaciones cargadas.
-- [ ] Tele · Una versión nueva llega sola a la app de tele
+  > Las versiones viejas no saben actualizarse: esta vez es a mano, y lo haces tú (decidido el 2026-12-06), con la
+  > dirección en Ajustes → Servidor de grabaciones. Hecho cuando los dos abren AudioVOD 1.3.0 con las grabaciones
+  > cargadas.
+- [>] Tele · Una versión nueva llega sola a la app de tele
   > Hecho cuando, con la 1.3.0 en la tele virtual y una versión de prueba publicada, la app avisa en Ajustes, la
   > instala y sigue con el servidor puesto y la sesión de Twitch.
-- [ ] Móvil · Una versión nueva llega sola a la interfaz de móvil (Xtra)
+- [>] Móvil · Una versión nueva llega sola a la interfaz de móvil (Xtra)
   > Hecho cuando la interfaz de Xtra encuentra la versión de prueba en la release y la instala.
 - [~] PC · El instalador de la extensión baja la última versión de GitHub (cuando puedas)
   > Solo se probó con un archivo local. Para ti: en el otro Windows, al abrir `instalar-extension.cmd` la extensión queda
   > cargada en Chrome con la versión de la última release.
-- [ ] Chrome · La extensión avisa de una versión nueva
+- [>] Chrome · La extensión avisa de una versión nueva
   > Hecho cuando, con la 1.3.0 cargada y una versión de prueba publicada, su ventana lo avisa.
+- [~] Tele · La primera actualización en cada aparato no se corta al dar el permiso de instalar
+  > Para ti: sin el permiso, «Actualizar» abre el ajuste de Android con el aviso «Para actualizarse, AudioVOD necesita
+  > permiso para instalar apps»; al activarlo y volver atrás, la instalación sigue sola. Llega con la 1.3.1: el paso de
+  > la 1.3.0 a la 1.3.1 todavía se corta y hay que pulsar «Actualizar» otra vez.
+- [~] Tele · Los avisos de Android al actualizar dicen «AudioVOD», no «Xtra»
+  > Para ti: el ajuste del permiso y la pregunta «¿Actualizar esta app?» nombran AudioVOD (desde la 1.3.1).
+- [~] Tele · Mientras descarga una versión nueva, Ajustes avisa de que AudioVOD se cerrará al instalarse
+  > Volver a abrirse sola no se puede: Android no deja que una app se abra desde segundo plano (probado en la tele
+  > virtual de dos formas). Para ti: al pulsar «Actualizar», debajo sale «Al instalarse, AudioVOD se cerrará: vuelve a
+  > abrirla desde el inicio de la tele».
+- [~] Móvil · La interfaz de móvil busca versión nueva cada día, no cada siete (cuando puedas)
+  > Para ti: en un móvil con la app, una versión publicada ayer se ofrece hoy al abrirla.
+
+## Conectar fácil
+
+> Que poner el servidor en un aparato o en Chrome no obligue a recordar una dirección de 32 letras y números. Lo pidió
+> el usuario el 2026-12-06. Forma y puesto por decidir (Espera por ti, 5).
+
+- [ ] Servidor · Una clave fácil de recordar (cuatro palabras) en lugar de la de 32 letras y números
+  > Hecho cuando el servidor acepta la clave nueva, la vieja sigue valiendo hasta que todos los aparatos (también los
+  > de tu hermano) tienen la nueva, y muchos intentos fallidos seguidos se bloquean. Se toca el servidor: con tu sí y
+  > nunca durante un directo.
+- [ ] Tele · Basta escribir «nombre/palabras», sin `https://` ni `.duckdns.org`
+  > Hecho cuando en Ajustes de la app (tele y móvil) y en la extensión escribir solo eso conecta. Hoy la app ya acepta
+  > la dirección sin `https://`; la extensión no.
+- [ ] Tele · Pasar el servidor de un aparato a otro sin escribirlo
+  > Hecho cuando un aparato que ya lo tiene puesto enseña un código QR, y al leerlo con la cámara del móvil la app del
+  > móvil queda conectada.
 
 ## En la tele de verdad
 
@@ -108,11 +138,11 @@ compila y mira la sintaxis (objetivo «Pruebas»).
 ## Revisión
 
 - [ ] Interno · Revisar el código entero y apuntar lo encontrado en `docs/REVISION.md`, con su arreglo y su tarea
-  > Espera por ti, 6.
+  > Espera por ti, 4.
 
 ## Funciones de Xtra en la tele
 
-> Hoy solo están en «Xtra clásico». Orden por decidir (Espera por ti, 3).
+> Hoy solo están en «Xtra clásico». Orden por decidir (Espera por ti, 1).
 
 - [ ] Tele · Escribir en el chat
 - [ ] Tele · Descargas
@@ -124,15 +154,16 @@ compila y mira la sintaxis (objetivo «Pruebas»).
 
 ## Detalles de la interfaz
 
-> Cuáles se hacen, por decidir (Espera por ti, 4).
+> Cuáles se hacen, por decidir (Espera por ti, 2).
 
 - [ ] Tele · Chat de los directos más pequeño o translúcido
 - [ ] Tele · Una fila «Seguir viendo» con varios vídeos
 - [ ] Tele · Icono del inicio de la tele con el nombre
+- [ ] Tele · Sin conexión con el servidor, Inicio enseña el aviso dos veces (uno arriba y otro encima de «Populares»)
 
 ## Documentación
 
-- [ ] PC · El `LEEME.md` explica el montaje real en Google Cloud (Espera por ti, 5)
+- [ ] PC · El `LEEME.md` explica el montaje real en Google Cloud (Espera por ti, 3)
 
 ## Más adelante
 

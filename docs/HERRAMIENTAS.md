@@ -57,8 +57,11 @@ de error sí se leen sin sesión (`/check-runs/{id}/annotations` de la API).
 
 Después:
 
-- **App de tele:** avisa en Ajustes y en la barra de arriba, y se instala sola desde ahí.
-- **Interfaz de móvil (Xtra):** busca versiones nuevas en la misma release.
+- **App de tele:** al abrirse, avisa en Ajustes y en la barra de arriba; «Actualizar» la descarga e instala. La primera
+  vez en cada aparato pide el permiso de instalar apps. Al instalarse se cierra y hay que volver a abrirla (Android no
+  deja que se abra sola).
+- **Interfaz de móvil (Xtra):** busca versiones nuevas en la misma release, una vez al día; compara la fecha del APK,
+  no el número.
 - **Extensión:** avisa en su ventana; se actualiza abriendo `instalar-extension.cmd` y pulsando recargar en
   `chrome://extensions`.
 
@@ -93,6 +96,29 @@ Las versiones anteriores a la 1.3.0 no saben actualizarse solas: se instalan a m
   (HEVC y AV1)».
 - **La tele de verdad** (TCL, Android TV 14, armeabi-v7a, HEVC y AV1 por hardware) y **el Chromecast**: solo instalar en
   segundo plano; abrir o capturar, preguntando (`CLAUDE.md`). La otra tele de casa (LG, webOS) no admite la app.
+
+## Probar una actualización sin publicar nada
+
+Publicar una versión de prueba le llegaría a todos los aparatos, así que se prueba con copias que se hacen pasar por
+viejas. Nada de esto va a git: se compila, se copia el APK fuera y se deja todo como estaba (`git diff` vacío).
+
+- **Contra la última release de verdad:** compilar con `VERSION` en un número menor (p. ej. `1.2.9`), desinstalar de la
+  tele virtual e instalar esa copia. La tele avisa de la versión publicada y se puede actualizar desde Ajustes.
+- **Contra una versión nueva que aún no existe:** compilar la nueva con su número y servirla desde el PC con un
+  `latest.json` como el de la API de GitHub (`tag_name` y un `assets` con el APK y su `browser_download_url` en
+  `http://10.0.2.2:<puerto>/…`). La copia vieja se compila apuntando `Actualizador.ULTIMA` a ese `latest.json` y con
+  `cleartextTrafficPermitted="true"` en `network_security_config.xml`. El servidor de Python (`http.server`) corta las
+  descargas grandes hacia el emulador; uno de Node con `createReadStream(...).pipe(res)` va bien.
+- **Interfaz de móvil:** compara la fecha del APK con la de su última comprobación. Para que ofrezca una release ya
+  publicada: con `adb shell settings put global auto_time 0` y `adb shell cmd alarm set-time <ms>`, atrasar el reloj de
+  la tele virtual a antes de la release (y más de un día), instalar la copia y abrir «Xtra clásico» una vez; devolver la
+  hora (`auto_time 1`) y abrirla otra vez.
+- **Extensión:** en un Chrome sin ventana y con perfil propio (`--headless=new --remote-debugging-pipe
+  --enable-unsafe-extension-debugging --user-data-dir=<carpeta>`), cargar una copia de `extension/` con la versión
+  bajada (`Extensions.loadUnpacked` por el protocolo de depuración), abrir su `popup.html` y leer `#nueva`. Chrome ya no
+  admite `--load-extension`.
+- **El permiso de instalar:** una instalación nueva por adb no lo tiene; `adb shell appops set com.audiovod.tv
+  REQUEST_INSTALL_PACKAGES allow` lo da sin pasar por la pantalla.
 
 ## Probar la extensión
 

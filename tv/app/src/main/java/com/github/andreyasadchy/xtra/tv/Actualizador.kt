@@ -1,11 +1,14 @@
 package com.github.andreyasadchy.xtra.tv
 
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import com.github.andreyasadchy.xtra.BuildConfig
@@ -72,9 +75,35 @@ object Actualizador {
         }
     }
 
+    /** Android deja a AudioVOD instalar apps. Si no, la instalación se corta al pedir el permiso a mitad. */
+    fun puedeInstalar(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
+
     /**
-     * Descarga el APK y lo entrega al instalador del sistema. Android pide confirmación al usuario
-     * (y, la primera vez, permiso para instalar apps de AudioVOD).
+     * Abre el ajuste de Android que deja a AudioVOD instalar apps. Algunas teles no tienen esa pantalla: se prueba la
+     * general y, si tampoco, devuelve false.
+     */
+    fun pedirPermiso(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        val intentos = listOf(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")),
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES),
+            Intent(Settings.ACTION_SECURITY_SETTINGS),
+        )
+        for (intent in intentos) {
+            try {
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (e: ActivityNotFoundException) {
+                Log.w("AudioVOD", "esta tele no tiene el ajuste ${intent.action}")
+            }
+        }
+        return false
+    }
+
+    /**
+     * Descarga el APK y lo entrega al instalador del sistema. Android puede pedir confirmación al usuario.
+     * Antes hace falta [puedeInstalar].
      */
     suspend fun instalar(context: Context, v: Version, progreso: (Float) -> Unit) = withContext(Dispatchers.IO) {
         val instalador = context.packageManager.packageInstaller
@@ -110,7 +139,10 @@ object Actualizador {
     }
 }
 
-/** Recibe el resultado de la instalación: si Android necesita que el usuario confirme, le enseña la pantalla. */
+/**
+ * Recibe el resultado de la instalación: si Android necesita que el usuario confirme, le enseña la pantalla.
+ * Al acabar bien no se puede volver a abrir la app: Android no deja abrir pantallas desde segundo plano.
+ */
 class ReceptorInstalacion : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
