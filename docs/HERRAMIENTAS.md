@@ -21,9 +21,11 @@ powershell -File tools/check.ps1
 ```
 
 Mira que nada privado está en git, que `VERSION` y la versión de la extensión coinciden, que el grabador, las
-herramientas y la extensión no tienen errores de sintaxis, pasa las pruebas automáticas y compila la versión final de
-la app (con R8). Acaba en `CHECK: BIEN` o `CHECK: MAL` con lo que ha fallado. `-SinApp` se salta la app y sus pruebas
-(unos segundos). La app, con lo compilado ya hecho, tarda poco; desde cero, varios minutos. Desde Bash:
+herramientas y la extensión no tienen errores de sintaxis y que los iconos son los que genera
+`tools/iconos/GenerarIconos.java`; pasa las pruebas automáticas y compila la versión final de la app (con R8). Acaba
+en `CHECK: BIEN` o `CHECK: MAL` con lo que ha fallado. `-SinApp` se salta la app y sus pruebas (unos segundos; los
+iconos sí, así que también necesita Java 21). La app, con lo compilado ya hecho, tarda poco; desde cero, varios
+minutos. Desde Bash:
 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/check.ps1`.
 
 **Pruebas automáticas** (las lanza el check):
@@ -118,6 +120,13 @@ encima; hay que desinstalarla antes (se pierden el servidor y la sesión de Twit
 - **La tele de verdad es el Chromecast con Google TV** (Android 14, armeabi-v7a, HEVC y AV1), conectado al PC por USB:
   solo instalar en segundo plano; abrir o capturar, preguntando (`CLAUDE.md`). La tele TCL de casa ya no se usa con la
   app (solo hace de pantalla del Chromecast) y la LG (webOS) no la admite.
+
+## Cambiar el icono
+
+El dibujo vive solo en `tools/iconos/GenerarIconos.java` (colores y medidas en la rejilla de 108 del icono de Android).
+Se cambia ahí y se lanza desde la raíz con el Java 21: `java tools/iconos/GenerarIconos.java` reescribe los iconos de la
+app y de la extensión, y `java tools/iconos/GenerarIconos.java <carpeta>` solo deja en esa carpeta una hoja con todos a
+tamaño real, para verlos antes. A mano no se tocan: el check lo vigila.
 
 ## Probar una actualización sin publicar nada
 

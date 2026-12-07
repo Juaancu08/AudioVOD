@@ -37,8 +37,11 @@ vídeo.
 **Lote «Audio 11», publicado en la 0.2.3 (2026-12-07):** el reproductor del móvil ya no se queda en «Error del
 reproductor» al volver a abrir la app tras cerrarla a la fuerza (Audio 11, para probar).
 
-**Decidido el 2026-12-07 (`docs/PLAN.md`):** nombre propuesto Reswitch y un logo nuevo (objetivo «Nombre e icono»), y
-un móvil con carrocería propia al estilo Material 3 Expressive, con la tele del mismo aspecto oscuro (objetivo «Móvil
+**Lote «Nombre e icono» (2026-12-08):** la app y la extensión se llaman Reswitch y llevan el icono C (Nombre e icono
+1 y 2). Lo que se ve llega a los aparatos al publicar la versión.
+
+**Decidido el 2026-12-07 y el 2026-12-08 (`docs/PLAN.md`):** el nombre Reswitch y el logo C (objetivo «Nombre e
+icono»), un móvil con carrocería propia al estilo Material 3 Expressive, con la tele del mismo aspecto oscuro (objetivo «Móvil
 nuevo»). Van después de «Audio», en ese orden.
 
 **Espera por ti.**
@@ -181,7 +184,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > prueba: con el servidor, vuelve el audio completo (también cerrando en un hueco); sin él, sigue con el de Twitch y
   > lo avisa. La interfaz de la tele no restaura
   > el reproductor, así que no le pasa; «Xtra clásico» lleva el mismo arreglo que el móvil. Para ti: con un VOD con
-  > audio completo sonando en el móvil, cerrar la app a la fuerza (Ajustes de Android → Apps → AudioVOD → Forzar
+  > audio completo sonando en el móvil, cerrar la app a la fuerza (Ajustes de Android → Apps → Reswitch → Forzar
   > detención) y volver a abrirla: el vídeo sigue donde estaba con el audio completo; y si ese día el servidor no
   > responde, sigue con el audio de Twitch y sale «Sin conexión con tu servidor: suena el audio de Twitch».
 - [ ] Móvil · Si el servidor se cae a mitad de vídeo y luego eliges «Solo audio» (o el audio sigue en segundo plano), el reproductor se queda en «Error del reproductor»
@@ -190,14 +193,16 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 
 ## Nombre e icono
 
-> Un nombre propio sin la marca de Twitch (propuesto: Reswitch) y un logo con más detalle (`docs/PLAN.md`). El paquete
+> Un nombre propio sin la marca de Twitch (Reswitch) y un logo con más detalle (`docs/PLAN.md`). El paquete
 > de la app no cambia.
 
-- [ ] Tele · Tres versiones detalladas del logo en Design, vistas a tamaño real
-  > Hecho cuando las ves en la tele, el móvil, la barra de Chrome y en pequeño, eliges una y queda decidido el nombre.
-- [ ] Tele · El nombre y el icono nuevos en la app (tele y móvil), la extensión y los documentos
-  > Hecho cuando salen en el inicio de la tele, el móvil y Chrome, y la app se sigue actualizando sola (sin cambiar el
-  > paquete).
+- [~] Tele · Tres versiones detalladas del logo en Design, vistas a tamaño real
+  > Elegida la C (el interruptor con la onda). Para ti: el icono, visto ya en tus aparatos con la tarea 2.
+- [~] Tele · El nombre y el icono nuevos en la app (tele y móvil), la extensión y los documentos
+  > Probado en la tele y el móvil virtuales y en un Chrome aparte, también la actualización desde la 0.2.3. Para ti,
+  > al publicar la versión: en la tele, el cartel «Reswitch» en el menú de apps y la cabecera de la app; en el móvil,
+  > el icono y el nombre bajo él y el icono pequeño de las notificaciones; en Chrome, tras recargar la tarjeta, el
+  > nombre y el icono en la barra.
 
 ## Móvil nuevo
 
@@ -220,6 +225,13 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [ ] Móvil · El interruptor de audio (servidor o Twitch) en el menú del reproductor del móvil
 - [ ] Móvil · Los tramos silenciados marcados en la barra del reproductor
 - [ ] Móvil · Las demás pantallas del móvil, en el orden que digas
+- [ ] Tele · Mudanza: nombre interno propio y firma propia
+  > Es una sola vez y obliga a reinstalar a mano en cada aparato (tele, Chromecast, móviles de los dos hermanos): antes,
+  > una última versión de la app de ahora que lo avise y ayude a pasar la dirección del servidor y lo que se pueda. La
+  > clave nueva vive solo fuera de git (`privado/`) y con copia de seguridad: perderla impide actualizar para siempre.
+  > Se registran el paquete y la clave en la verificación de Google (cuenta gratis de particular) y se cambia la regla
+  > de `CLAUDE.md` que prohíbe cambiar la firma (`docs/PLAN.md`, 2026-12-08). Hecho cuando todos los aparatos tienen la
+  > app nueva con su servidor y la vieja está desinstalada.
 
 ## Servidor
 

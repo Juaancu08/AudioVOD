@@ -85,6 +85,37 @@ if (-not (Invoke-Paso 'Extensión: JavaScript sin errores de sintaxis' $root {
 
 if (-not (Invoke-Paso 'Extensión: pruebas' $root { node --test 'tools/pruebas/*.test.js' })) { $fallos += 'Extensión: pruebas' }
 
+# --- Iconos: los de la app y la extensión salen de tools/iconos/GenerarIconos.java, nunca a mano
+if (-not (Invoke-Paso 'Iconos: iguales a los que genera GenerarIconos.java' $root {
+    # Se generan en una carpeta aparte y se comparan con los del repositorio, sin tocarlos. Los de texto, sin contar los
+    # saltos de línea (git los cambia al sacar los archivos).
+    $java = Join-Path $env:JAVA_HOME 'bin\java.exe'
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('iconos-' + [guid]::NewGuid())
+    try {
+        & $java tools\iconos\GenerarIconos.java --salida $tmp | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            $distintos = @()
+            foreach ($f in Get-ChildItem $tmp -Recurse -File) {
+                $ruta = $f.FullName.Substring($tmp.Length + 1)
+                $suyo = Join-Path $root $ruta
+                if (-not (Test-Path $suyo)) { $distintos += $ruta; continue }
+                if ($f.Extension -in '.xml', '.svg') {
+                    $igual = ((Get-Content -Raw $f.FullName) -replace "`r", '') -eq ((Get-Content -Raw $suyo) -replace "`r", '')
+                } else {
+                    $igual = (Get-FileHash $f.FullName).Hash -eq (Get-FileHash $suyo).Hash
+                }
+                if (-not $igual) { $distintos += $ruta }
+            }
+            if ($distintos) {
+                Write-Host ('   No son los que genera (cambia el dibujo en GenerarIconos.java y lánzalo): ' + ($distintos -join ', ')) -ForegroundColor Red
+                $global:LASTEXITCODE = 1
+            }
+        }
+    } finally {
+        Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+    }
+})) { $fallos += 'Iconos' }
+
 # --- App de tele y móvil: la versión final, con R8, que es la que rompe lo que en depuración funciona
 if (-not $SinApp) {
     if (-not (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {

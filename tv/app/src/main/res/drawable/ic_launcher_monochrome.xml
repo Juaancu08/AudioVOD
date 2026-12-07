@@ -1,19 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado por tools/iconos/GenerarIconos.java: no se edita a mano. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="128dp"
-    android:height="128dp"
-    android:viewportWidth="128"
-    android:viewportHeight="128">
-    <group
-        android:scaleX="0.12"
-        android:scaleY="0.12"
-        android:translateX="33"
-        android:translateY="33">
-        <path
-            android:fillColor="#000000"
-            android:pathData="m162 18l118 103l193 0l19 37l-162 7l173 154l-61 112l-213 -262l-216 9l25 -56l151 0l-66 -83l39 -21z" />
-        <path
-            android:pathData="m10,255a245,245 0,1 1,490 0a245,245 0,1 1,-490 0"
-            android:strokeWidth="25"
-            android:strokeColor="#000000" />
-    </group>
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#000000"
+        android:pathData="M69.2,42C75.83,42 81.2,47.37 81.2,54C81.2,60.63 75.83,66 69.2,66L38.8,66C32.17,66 26.8,60.63 26.8,54C26.8,47.37 32.17,42 38.8,42ZM38.8,38.8C30.41,38.8 23.6,45.61 23.6,54C23.6,62.39 30.41,69.2 38.8,69.2L69.2,69.2C77.59,69.2 84.4,62.39 84.4,54C84.4,45.61 77.59,38.8 69.2,38.8Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M32.4,52.4L32.4,55.6C32.4,56.48 33.12,57.2 34,57.2L34,57.2C34.88,57.2 35.6,56.48 35.6,55.6L35.6,52.4C35.6,51.52 34.88,50.8 34,50.8L34,50.8C33.12,50.8 32.4,51.52 32.4,52.4Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M38,48.4L38,59.6C38,60.48 38.72,61.2 39.6,61.2L39.6,61.2C40.48,61.2 41.2,60.48 41.2,59.6L41.2,48.4C41.2,47.52 40.48,46.8 39.6,46.8L39.6,46.8C38.72,46.8 38,47.52 38,48.4Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M43.6,46L43.6,62C43.6,62.88 44.32,63.6 45.2,63.6L45.2,63.6C46.08,63.6 46.8,62.88 46.8,62L46.8,46C46.8,45.12 46.08,44.4 45.2,44.4L45.2,44.4C44.32,44.4 43.6,45.12 43.6,46Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M49.2,50L49.2,58C49.2,58.88 49.92,59.6 50.8,59.6L50.8,59.6C51.68,59.6 52.4,58.88 52.4,58L52.4,50C52.4,49.12 51.68,48.4 50.8,48.4L50.8,48.4C49.92,48.4 49.2,49.12 49.2,50Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M54.8,53.2L54.8,54.8C54.8,55.68 55.52,56.4 56.4,56.4L56.4,56.4C57.28,56.4 58,55.68 58,54.8L58,53.2C58,52.32 57.28,51.6 56.4,51.6L56.4,51.6C55.52,51.6 54.8,52.32 54.8,53.2Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M80.4,54C80.4,60.19 75.39,65.2 69.2,65.2C63.01,65.2 58,60.19 58,54C58,47.81 63.01,42.8 69.2,42.8C75.39,42.8 80.4,47.81 80.4,54Z" />
 </vector>

@@ -1,11 +1,12 @@
-# Audio recuperado para VODs de Twitch
+# Reswitch: audio recuperado para VODs de Twitch
 
 > **Aviso:** el montaje del servidor que explica este LEEME (Oracle Cloud) no es el que se usa; el
 > servidor real está en Google Cloud y está pendiente actualizarlo. Lo de instalar la app y la
 > extensión sí está al día. Quien trabaje en el proyecto: [`CLAUDE.md`](CLAUDE.md) y la carpeta `docs/`.
 
-Twitch silencia en los VODs los tramos con música con derechos. Este proyecto guarda el audio
-del directo en tu propio servidor y lo vuelve a poner en el VOD cuando lo ves.
+Twitch silencia en los VODs los tramos con música con derechos. Reswitch guarda el audio del
+directo en tu propio servidor y lo vuelve a poner en el VOD cuando lo ves. (El repositorio y los
+archivos de cada versión se siguen llamando AudioVOD, el nombre de antes.)
 
 Tiene tres partes:
 
@@ -30,7 +31,7 @@ tener ya un servidor grabando (más abajo) y su dirección con la clave.
 
 **Tele, Chromecast o móvil Android:** descarga `AudioVOD-tv.apk` e instálalo. La primera vez pide la
 dirección de tu servidor (Ajustes → Servidor de grabaciones); en el móvil también puedes copiarla y
-compartirla con «AudioVOD: servidor». Después la app avisa de las versiones nuevas y se actualiza sola,
+compartirla con «Reswitch: servidor». Después la app avisa de las versiones nuevas y se actualiza sola,
 sin perder nada. Si tienes una AudioVOD 1.x (anterior a la 0.1.0), desinstálala primero: no deja
 instalar encima.
 
@@ -41,7 +42,7 @@ instalar encima.
 3. Abre la extensión y pon la dirección de tu servidor.
 
 La extensión avisa cuando hay una versión nueva. Para actualizarla basta con volver a abrir
-`instalar-extension.cmd` y pulsar el botón de recargar de la tarjeta de AudioVOD.
+`instalar-extension.cmd` y pulsar el botón de recargar de la tarjeta de Reswitch (antes, Audio VOD).
 
 
 ## 1. Probarlo primero en tu PC (opcional, 5 minutos)

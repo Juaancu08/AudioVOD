@@ -84,7 +84,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" salida/* \
-            --title "AudioVOD $GITHUB_REF_NAME" \
+            --title "Reswitch $GITHUB_REF_NAME" \
             --notes-file notas.md
 
       - name: Guardar los archivos (lanzamiento manual)

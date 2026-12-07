@@ -91,7 +91,7 @@ object ListasHls {
             when {
                 l.startsWith("#EXTM3U") -> {
                     salida.appendLine(l)
-                    salida.append("#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"avod\",NAME=\"AudioVOD\",DEFAULT=YES,AUTOSELECT=YES,CHANNELS=\"2\",URI=\"")
+                    salida.append("#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"avod\",NAME=\"Reswitch\",DEFAULT=YES,AUTOSELECT=YES,CHANNELS=\"2\",URI=\"")
                         .append(uriAudio).appendLine("\"")
                 }
                 l.startsWith("#EXT-X-MEDIA:") && l.contains("TYPE=AUDIO") -> return null // Twitch ya declara pistas de audio: no tocamos

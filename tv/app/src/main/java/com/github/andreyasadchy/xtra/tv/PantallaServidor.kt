@@ -104,7 +104,7 @@ fun PantallaServidor(m: Modelo) {
             )
         }
         Texto(
-            estado ?: "En el móvil también puedes copiar la dirección y compartirla con «AudioVOD: servidor».",
+            estado ?: "En el móvil también puedes copiar la dirección y compartirla con «Reswitch: servidor».",
             tam = 15, color = if (estado != null && !probando) Col.Rojo else Col.Texto3,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {

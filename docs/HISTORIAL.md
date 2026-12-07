@@ -7,6 +7,14 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «Nombre e icono» · 2026-12-08 · Ahora se llama Reswitch
+
+- **Nombre e icono nuevos:** la app y la extensión se llaman Reswitch y llevan el icono nuevo, un interruptor encendido
+  con una onda dentro: bajo el icono del móvil, en el cartel del menú de apps de la tele, en la cabecera de la app, en
+  las notificaciones del móvil, en el icono temático de Android 13 o posterior y en Chrome. Se actualiza encima de la
+  versión que tienes, sin perder nada. En Chrome, la tarjeta de la extensión dice «Audio VOD» hasta que pulsas
+  recargar.
+
 ## 0.2.3 · 2026-12-07 · El móvil tras cerrar la app a la fuerza
 
 - **Móvil:** al volver a abrir la app tras cerrarla a la fuerza, el VOD que sonaba con el audio completo sigue con él (o

@@ -57,6 +57,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.res.painterResource
+import com.github.andreyasadchy.xtra.R
 import java.util.Locale
 
 // ---------- Foco ----------
@@ -158,10 +162,21 @@ fun focoDeRetorno(clave: String?, foco: FocusRequester?): Pair<FocusRequester, (
     return fr to { if (clave != null) retorno?.marcar(clave) }
 }
 
-// ---------- Logo ----------
+// ---------- Marca y onda ----------
 
+/** La marca de Reswitch (el interruptor con la onda y el nombre), la misma del cartel de la tele. */
 @Composable
-fun IconoLogo(tam: Int = 28, lados: Color = Col.Texto, centro: Color = Col.Acento) {
+fun Marca(alto: Int = 26) {
+    val marca = painterResource(R.drawable.marca_reswitch)
+    Image(
+        marca, "Reswitch",
+        Modifier.height(alto.dp).aspectRatio(marca.intrinsicSize.width / marca.intrinsicSize.height),
+    )
+}
+
+/** Tres barras de sonido: el símbolo de «Audio completo». */
+@Composable
+fun IconoOnda(tam: Int = 28, lados: Color = Col.Texto, centro: Color = Col.Acento) {
     Canvas(Modifier.size(tam.dp)) {
         val u = size.width / 24f
         val r = CornerRadius(2 * u)
@@ -276,7 +291,7 @@ fun InsigniaAudio(texto: String = "Audio completo", grande: Boolean = false) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconoLogo(16, Col.AcentoTexto, Col.AcentoTexto)
+        IconoOnda(16, Col.AcentoTexto, Col.AcentoTexto)
         Texto(texto, tam = 14, peso = 600, color = Col.AcentoTexto, lineas = 1)
     }
 }
@@ -363,7 +378,7 @@ fun TarjetaVideo(
                         .background(Col.AcentoFondo, RoundedCornerShape(6.dp))
                         .border(1.dp, Col.AcentoBorde, RoundedCornerShape(6.dp))
                         .padding(horizontal = 7.dp, vertical = 4.dp)
-                ) { IconoLogo(14, Col.AcentoTexto, Col.AcentoTexto) }
+                ) { IconoOnda(14, Col.AcentoTexto, Col.AcentoTexto) }
             }
             val esquina = pie ?: if (duracion > 0) reloj(duracion) else null
             if (esquina != null) {

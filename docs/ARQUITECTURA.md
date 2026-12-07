@@ -135,6 +135,8 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
 - **Chat de Xtra dentro de la tele:** `ChatXtra` (`PantallaReproductor.kt`) con `AnfitrionChat` para la posición del VOD.
 - **Medir la sincronía:** `Depuracion.kt` (tele y móvil, por adb) y `tools/medir-sincronia.js`, que la calcula contra
   el vídeo (ver `docs/HERRAMIENTAS.md`).
+- **Iconos:** todos (app, cartel de la tele, marca de la cabecera, notificación, icono temático y extensión) salen de
+  `tools/iconos/GenerarIconos.java`; el check avisa si alguno no coincide con lo que genera.
 - **Pruebas automáticas:** `tools/pruebas` (la extensión, en un navegador simulado, `navegador-simulado.js`) y `tv/app/src/test` (la app, en el
   PC); las lanza el check. **Grabación de prueba con un hueco:** `tools/grabacion_con_hueco.py`.
 - **Grabador:** escritura atómica `escribir_atomico()`, índice `Indice` (con limpieza por días y por espacio), lectura
@@ -150,6 +152,10 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
   `versionCode = 200000 + X·10000 + Y·100 + Z` y `BuildConfig.AUDIOVOD_VERSION`. Nunca baja. Se bajó una vez, a
   propósito, el 2026-12-06 (de la 1.3.0 a la 0.1.0, decisión del usuario en `docs/PLAN.md`): los aparatos con la 1.x
   se desinstalaron a mano. No se repite.
+- **El nombre:** el producto se llama Reswitch (lo que ve el usuario). El repositorio, el paquete `com.audiovod.tv`,
+  los archivos de la release, la carpeta donde `instalar-extension.cmd` deja la extensión (`%LOCALAPPDATA%\AudioVOD`)
+  y lo interno (registros, preferencias `audiovod_tv`, enlaces `audiovod://`) siguen como AudioVOD: cambiarlos rompe
+  las actualizaciones o deja a Chrome con otra extensión sin sus ajustes.
 - **Nombres fijos en la release:** `AudioVOD-tv.apk`, `AudioVOD-extension.zip`, `instalar-extension.cmd`, sin número,
   para que `latest/download/…` funcione. La app, la interfaz de móvil (`UPDATE_URL` de Xtra) y la extensión buscan
   versiones en `api.github.com/repos/Juaancu08/AudioVOD/releases/latest`: cambiar el repositorio de nombre las deja sin

@@ -7,7 +7,7 @@ set "DESTINO=%LOCALAPPDATA%\AudioVOD\extension"
 set "URL=https://github.com/Juaancu08/AudioVOD/releases/latest/download/AudioVOD-extension.zip"
 
 echo.
-echo  AudioVOD - instalar o actualizar la extension de Chrome
+echo  Reswitch - instalar o actualizar la extension de Chrome
 echo  -------------------------------------------------------
 echo  Descargando la ultima version...
 
@@ -38,7 +38,7 @@ echo       2. Pulsa "Cargar descomprimida".
 echo       3. Pega la ruta (ya esta copiada) y acepta.
 echo       4. Abre la extension y pon la direccion de tu servidor.
 echo.
-echo   - Si ya la tenias: pulsa el boton de recargar de la tarjeta de AudioVOD.
+echo   - Si ya la tenias: pulsa el boton de recargar de la tarjeta de Reswitch (antes, Audio VOD).
 echo.
 start "" chrome "chrome://extensions"
 pause

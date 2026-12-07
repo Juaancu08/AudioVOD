@@ -126,8 +126,8 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         val app = getApplication<Application>()
         if (!Actualizador.puedeInstalar(app)) {
             esperandoPermiso = Actualizador.pedirPermiso(app)
-            val aviso = if (esperandoPermiso) "Para actualizarse, AudioVOD necesita permiso para instalar apps: actívalo y vuelve atrás."
-            else "Para actualizarse, AudioVOD necesita permiso para instalar apps. Dáselo en los ajustes de la tele (Apps → Acceso especial)."
+            val aviso = if (esperandoPermiso) "Para actualizarse, Reswitch necesita permiso para instalar apps: actívalo y vuelve atrás."
+            else "Para actualizarse, Reswitch necesita permiso para instalar apps. Dáselo en los ajustes de la tele (Apps → Acceso especial)."
             android.widget.Toast.makeText(app, aviso, android.widget.Toast.LENGTH_LONG).show()
             return
         }

@@ -135,9 +135,7 @@ fun PantallaPrincipal(m: Modelo) {
             Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 64.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconoLogo(28)
-            Spacer(Modifier.width(10.dp))
-            Texto("AudioVOD", tam = 22, peso = 700, fuente = Grotesk)
+            Marca()
             Spacer(Modifier.width(26.dp))
             Row(
                 Modifier.weight(1f).focusRestorer(focosPestana[m.pestana]).focusGroup(),
@@ -404,7 +402,7 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 when {
                     !m.servidorConfigurado -> {
-                        Texto("Bienvenido a AudioVOD", tam = 26, peso = 700, fuente = Grotesk)
+                        Texto("Bienvenido a Reswitch", tam = 26, peso = 700, fuente = Grotesk)
                         Texto("Pon la dirección de tu servidor para recuperar el audio silenciado de los VOD.", tam = 17, color = Col.Texto3)
                         Boton("Poner servidor", { m.abrir(Pantalla.Servidor) }, foco = foco, icono = Ico.Tuerca)
                     }
@@ -783,7 +781,7 @@ private fun Ajustes(m: Modelo) {
             "Actualizaciones",
             when {
                 progreso != null -> "Descargando la versión ${v?.numero}… ${(progreso * 100).toInt()} %. " +
-                    "Al instalarse, AudioVOD se cerrará: vuelve a abrirla desde el inicio de la tele."
+                    "Al instalarse, Reswitch se cerrará: vuelve a abrirla desde el inicio de la tele."
                 v != null -> "Hay una versión nueva: ${v.numero} (tienes la ${Actualizador.actual})."
                 else -> "Tienes la versión ${Actualizador.actual}, la última publicada."
             },
@@ -813,7 +811,7 @@ private fun Ajustes(m: Modelo) {
             "Abrir",
         ) { context.startActivity(Intent(context, MainActivity::class.java)) }
         Texto(
-            "AudioVOD ${Actualizador.actual} · basada en Xtra (AGPL-3.0) · código en github.com/${Actualizador.REPOSITORIO}",
+            "Reswitch ${Actualizador.actual} · basada en Xtra (AGPL-3.0) · código en github.com/${Actualizador.REPOSITORIO}",
             Modifier.padding(top = 6.dp), tam = 13, color = Col.Texto3,
         )
     }

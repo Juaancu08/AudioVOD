@@ -31,8 +31,9 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub y las instala |
 | `PantallaServidor.kt`, `GuardarServidorActivity.kt` | Poner la dirección del servidor en el dispositivo |
 
-Recursos propios (fuera de esa carpeta): `res/values/audiovod.xml` (estilo de la etiqueta del móvil) y
-`res/drawable/audiovod_insignia.xml` (su fondo).
+Recursos propios (fuera de esa carpeta): `res/values/audiovod.xml` (estilo de la etiqueta del móvil),
+`res/drawable/audiovod_insignia.xml` (su fondo), y `res/drawable/tv_banner.xml` (el cartel de la tele) y
+`res/drawable/marca_reswitch.xml` (la marca de la cabecera), que salen de `../tools/iconos/GenerarIconos.java`.
 
 Archivos de Xtra tocados, a propósito pocos:
 
@@ -40,7 +41,7 @@ Archivos de Xtra tocados, a propósito pocos:
   versión leída del archivo `VERSION` de la raíz y lo de las pruebas del PC (JUnit, `org.json` y
   `isReturnDefaultValues`).
 - `app/src/main/AndroidManifest.xml`: `TvActivity` como entrada desde el inicio de Android TV, el nombre de la app
-  («AudioVOD», el que enseña Android al instalar y en el inicio del móvil) y las actividades y receptores propios.
+  («Reswitch», el que enseña Android al instalar y en el inicio del móvil) y las actividades y receptores propios.
 - `ui/player/ExoPlayerService.kt`: carga del VOD con la pista de audio del servidor y, si falla, sigue con la de
   Twitch en el mismo punto (`avodCambiar`). Si al restaurar el reproductor la lista o las calidades guardadas son las
   nuestras y ya no están en memoria (`AvodMovil.perdida`), `loadVideo` lo prepara otra vez, como al abrir el vídeo.
@@ -57,6 +58,11 @@ Archivos de Xtra tocados, a propósito pocos:
   tarjetas de VOD.
 - `ui/settings/SettingsActivity.kt` y `res/xml/root_preferences.xml`: «Servidor de grabaciones», lo primero de Ajustes.
 - `ui/chat/ChatFragment.kt`: el chat de un VOD puede pedir la posición a la actividad de tele.
+- El icono, sustituido por el de Reswitch con `../tools/iconos/GenerarIconos.java` (nunca a mano):
+  `res/drawable/ic_launcher_foreground.xml` y `ic_launcher_monochrome.xml`, `res/drawable/notification_icon.xml`
+  (el de las notificaciones), `res/mipmap-*/ic_launcher.png` (Android 7), el color `ic_launcher_background` y
+  `res/mipmap-anydpi-v26/ic_launcher.xml`, que toma el primer plano de `drawable`. Los PNG de Xtra
+  `ic_launcher_foreground` y `notification_icon` se borraron: al traer novedades de Xtra, si vuelven, se borran.
 - `ui/main/MainActivity.kt`, `ui/settings/SettingsActivity.kt` y `res/xml/update_preferences.xml`:
   el actualizador de Xtra busca en las releases de AudioVOD, viene activado y mira cada día (Xtra, cada siete).
 
