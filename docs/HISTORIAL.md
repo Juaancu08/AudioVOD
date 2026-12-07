@@ -7,7 +7,7 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
-## 2026-12-07 · Audio en el móvil
+## 0.2.0 · 2026-12-07 · Audio en el móvil
 
 - **El móvil dice qué audio suena:** en el reproductor, «Audio completo» (tu servidor) o «Audio de Twitch»; en las
   listas, los VOD con grabación llevan la etiqueta «Audio completo»; en Ajustes, «Servidor de grabaciones» dice si está
