@@ -34,8 +34,8 @@ de sincronía de este lote encontró Audio 9.
 audio recuperado ya no se corta (Audio 1, para probar). Audio 9 era un error de la medida: la grabación cuadra con el
 vídeo.
 
-**Lote «Audio 11» (2026-12-07), sin publicar:** el reproductor del móvil ya no se queda en «Error del reproductor» al
-volver a abrir la app tras cerrarla a la fuerza (Audio 11, para probar).
+**Lote «Audio 11», publicado en la 0.2.3 (2026-12-07):** el reproductor del móvil ya no se queda en «Error del
+reproductor» al volver a abrir la app tras cerrarla a la fuerza (Audio 11, para probar).
 
 **Decidido el 2026-12-07 (`docs/PLAN.md`):** nombre propuesto Reswitch y un logo nuevo (objetivo «Nombre e icono»), y
 un móvil con carrocería propia al estilo Material 3 Expressive, con la tele del mismo aspecto oscuro (objetivo «Móvil

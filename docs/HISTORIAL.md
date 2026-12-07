@@ -7,7 +7,7 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
-## Lote «Audio 11» · 2026-12-07 · El móvil tras cerrar la app a la fuerza
+## 0.2.3 · 2026-12-07 · El móvil tras cerrar la app a la fuerza
 
 - **Móvil:** al volver a abrir la app tras cerrarla a la fuerza, el VOD que sonaba con el audio completo sigue con él (o
   con el de Twitch y el aviso, si el servidor no responde), en vez de quedarse en «Error del reproductor. Reintentando».
