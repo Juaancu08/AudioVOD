@@ -51,6 +51,11 @@ object AvodMovil {
     private val _suena = MutableStateFlow<Pair<String, Suena>?>(null)
     val suena: StateFlow<Pair<String, Suena>?> = _suena
 
+    private fun cambiarSuena(valor: Pair<String, Suena>?) {
+        _suena.value = valor
+        Depuracion.modo = valor?.second?.name.orEmpty()
+    }
+
     @Volatile
     private var actual: FuenteAvod.Contenido? = null
 
@@ -127,7 +132,7 @@ object AvodMovil {
      * ([urlTwitch]), o null si no hay grabación.
      */
     suspend fun preparar(context: Context, videoId: String, urlTwitch: String): String? {
-        _suena.value = null
+        cambiarSuena(null)
         actual = null
         preparado = null
         val grabacion = try {
@@ -137,7 +142,7 @@ object AvodMovil {
             null
         }
         if (grabacion == null) {
-            _suena.value = videoId to Suena.TWITCH
+            cambiarSuena(videoId to Suena.TWITCH)
             return null
         }
         val (huecos, soloAudioTwitch) = grabacion
@@ -173,7 +178,7 @@ object AvodMovil {
         urlTwitch: String, soloAudioTwitch: String?,
     ): String {
         preparado = Preparado(videoId, huecos, Listas(urlServidor, soloAudioServidor), Listas(urlTwitch, soloAudioTwitch))
-        _suena.value = videoId to Suena.SERVIDOR
+        cambiarSuena(videoId to Suena.SERVIDOR)
         return urlServidor
     }
 
@@ -189,7 +194,7 @@ object AvodMovil {
         val toca = if (ListasHls.enHueco(p.huecos, posicionMs / 1000.0)) Suena.TWITCH else Suena.SERVIDOR
         if (toca == suena) return null
         Log.i("AudioVOD", "${if (toca == Suena.SERVIDOR) "fin del hueco" else "hueco"} en el segundo ${posicionMs / 1000}: suena ${if (toca == Suena.SERVIDOR) "la grabación" else "Twitch"}")
-        _suena.value = video to toca
+        cambiarSuena(video to toca)
         val destino = if (toca == Suena.SERVIDOR) p.servidor else p.twitch
         val soloAudio = cargada != null && (cargada == p.servidor.soloAudio || cargada == p.twitch.soloAudio)
         return Cambio(if (soloAudio) destino.soloAudio ?: destino.completa else destino.completa, destino.completa)
@@ -225,7 +230,7 @@ object AvodMovil {
         if (suena != Suena.SERVIDOR || video != videoId) return null
         Log.w("AudioVOD", "el audio del servidor ha fallado en el vídeo $video: se sigue con el de Twitch")
         preparado = null
-        _suena.value = video to Suena.TWITCH
+        cambiarSuena(video to Suena.TWITCH)
         return p.twitch.completa
     }
 

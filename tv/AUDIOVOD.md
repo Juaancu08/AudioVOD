@@ -27,7 +27,7 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `AvodMovil.kt` | Interfaz de móvil: audio del servidor en el reproductor de Xtra, el de Twitch en los huecos de la grabación (y hasta el final si el servidor se cae), señal de qué audio suena y etiqueta «Audio completo» en las listas |
 | `AjustesMovil.kt` | Interfaz de móvil: «Servidor de grabaciones» en Ajustes, con su estado y la dirección; esconde los ajustes de intermediarios, que no se usan |
 | `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Botones, tarjetas, iconos, colores, tipografías y formatos |
-| `Depuracion.kt` | Medición de sincronía, desactivada salvo que se pida por adb |
+| `Depuracion.kt` | Medición de sincronía en la tele y el móvil (sonido y fotogramas), desactivada salvo que se pida por adb |
 | `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub y las instala |
 | `PantallaServidor.kt`, `GuardarServidorActivity.kt` | Poner la dirección del servidor en el dispositivo |
 
@@ -42,7 +42,8 @@ Archivos de Xtra tocados, a propósito pocos:
 - `app/src/main/AndroidManifest.xml`: `TvActivity` como entrada desde el inicio de Android TV, el nombre de la app
   («AudioVOD», el que enseña Android al instalar y en el inicio del móvil) y las actividades y receptores propios.
 - `ui/player/ExoPlayerService.kt`: carga del VOD con la pista de audio del servidor y, si falla, sigue con la de
-  Twitch en el mismo punto (`avodCambiar`). Tras cargar un VOD, una línea arranca `AvodMovil.vigilar`, que cambia
+  Twitch en el mismo punto (`avodCambiar`). Al construir el reproductor, `Depuracion.preparar` y `Depuracion.vigilar`
+  enganchan la medida de sincronía (solo hace algo si se activa por adb). Tras cargar un VOD, una línea arranca `AvodMovil.vigilar`, que cambia
   de lista en el mismo punto al entrar y al salir de cada hueco de la grabación. Las listas del VOD y del directo se
   piden con `Repositorio.listaVod` y `urlDirecto`,
   como en la tele, y sin los intermediarios contra anuncios de Xtra: piden la lista sin la sesión y Twitch entonces no

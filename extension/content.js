@@ -45,24 +45,38 @@
     return document.querySelector('[data-a-target="video-player"] video') || document.querySelector('video');
   }
 
+  // El contexto de sonido por el que pasa el vídeo. Lleva siempre una señal constante mínima (una millonésima,
+  // inaudible): si su salida quedara en silencio absoluto (el vídeo a volumen 0), Chrome la pasaría a un reloj de
+  // ahorro que, con la ventana minimizada, va al 65 % y frena el vídeo; el audio propio se recolocaría cada 2 s.
+  let ctx = null;
+  function contexto() {
+    if (!ctx) {
+      ctx = new AudioContext();
+      const senal = ctx.createConstantSource();
+      senal.offset.value = 1e-6;
+      senal.connect(ctx.destination);
+      senal.start();
+    }
+    return ctx;
+  }
+
   // Silencia (o no) el sonido propio del vídeo sin cambiar el volumen que ve Twitch.
   // Devuelve false mientras no sea posible (así nunca se deja el vídeo mudo por error).
-  let ctx = null;
   function silenciarVideo(video, silenciar) {
     let r = rutas.get(video);
     if (!r) {
       if (!silenciar) return false;
       try {
-        if (!ctx) ctx = new AudioContext();
-        if (ctx.state !== 'running') {
+        const c = contexto();
+        if (c.state !== 'running') {
           // El navegador aún no deja sonar audio nuevo (falta un clic en la página): no se toca el vídeo.
-          ctx.resume().catch(() => {});
+          c.resume().catch(() => {});
           return false;
         }
-        const origen = ctx.createMediaElementSource(video);
-        const ganancia = ctx.createGain();
-        origen.connect(ganancia).connect(ctx.destination);
-        r = { ctx, ganancia };
+        const origen = c.createMediaElementSource(video);
+        const ganancia = c.createGain();
+        origen.connect(ganancia).connect(c.destination);
+        r = { ctx: c, ganancia };
       } catch (e) {
         console.warn(PRE, 'No se pudo enrutar el sonido del vídeo:', e);
         r = { ctx: null, ganancia: null };
@@ -461,24 +475,12 @@
       }
       const d = a.currentTime - t;      // positivo = el audio va adelantado
       this.derivaMs = Math.round(d * 1000);
-      // Con la ventana minimizada o la pestaña en segundo plano no hay imagen que acompañar y el navegador
-      // entrega estas medidas con retraso: se es más tolerante y no se retoca la velocidad (retocarla con
-      // medidas malas es lo que hacía sonar la voz doblada, como con eco).
-      const oculto = document.hidden;
-      const fuera = Math.abs(d) > (oculto ? 0.6 : 0.3);
-      this.fueraSeguidas = fuera ? (this.fueraSeguidas || 0) + 1 : 0;
-      if (a.paused || (fuera && (!oculto || this.fueraSeguidas >= 2))) {
+      if (a.paused || Math.abs(d) > 0.3) {
         a.currentTime = t;
         this.corrigiendo = false;
-        this.fueraSeguidas = 0;
         if (!a.paused) this.saltos = (this.saltos || 0) + 1;
         a.playbackRate = v.playbackRate;
         if (a.paused) a.play().catch(() => {});
-        return;
-      }
-      if (oculto) {
-        this.corrigiendo = false;
-        if (a.playbackRate !== v.playbackRate) a.playbackRate = v.playbackRate;
         return;
       }
       // Corrección suave: pequeñas diferencias se absorben variando un pelín la velocidad.
@@ -595,9 +597,6 @@
     if (sesion) { sesion.cerrar(); sesion = null; }
     revisar();
   }
-
-  // Al minimizar o volver a la ventana se recalcula enseguida, sin esperar al siguiente temporizador.
-  document.addEventListener('visibilitychange', () => { if (sesion) sesion.tick(); });
 
   chrome.storage.local.get(cfg, guardado => {
     cfg = guardado;

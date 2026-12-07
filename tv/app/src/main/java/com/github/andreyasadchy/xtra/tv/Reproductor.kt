@@ -197,7 +197,7 @@ class EstadoReproductor(
             .setReadTimeoutMs(20000),
     )
 
-    val player: ExoPlayer = (if (Depuracion.medirSincronia) ExoPlayer.Builder(context, Depuracion.renderizadores(context)) else ExoPlayer.Builder(context))
+    val player: ExoPlayer = Depuracion.preparar(context, ExoPlayer.Builder(context))
         .setAudioAttributes(
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
             true,
@@ -214,6 +214,7 @@ class EstadoReproductor(
             }
         )
         .build()
+        .let(Depuracion::vigilar)
 
     private val escucha = object : Player.Listener {
         override fun onTracksChanged(tracks: Tracks) {

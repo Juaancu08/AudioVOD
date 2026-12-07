@@ -694,6 +694,8 @@ class ExoPlayerService : BasePlaybackService() {
                 }
             }
             val player = ExoPlayer.Builder(this).apply {
+                // AudioVOD: la medida de sincronía, si se activa a mano (Depuracion.kt).
+                com.github.andreyasadchy.xtra.tv.Depuracion.preparar(this@ExoPlayerService, this)
                 // AudioVOD: la fuente por defecto también entiende las direcciones «avod://» (cambios de calidad).
                 setMediaSourceFactory(
                     androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
@@ -714,7 +716,7 @@ class ExoPlayerService : BasePlaybackService() {
                 setHandleAudioBecomingNoisy(prefs().getBoolean(C.PLAYER_HANDLE_AUDIO_BECOMING_NOISY, true))
                 setSeekBackIncrementMs((prefs().getString(C.PLAYER_REWIND, "10")?.toLongOrNull() ?: 10) * 1000)
                 setSeekForwardIncrementMs((prefs().getString(C.PLAYER_FORWARD, "10")?.toLongOrNull() ?: 10) * 1000)
-            }.build()
+            }.build().let(com.github.andreyasadchy.xtra.tv.Depuracion::vigilar)
             this.player = player
             player.addListener(playerListener)
             val session = MediaSession(this, "ExoPlayerService")

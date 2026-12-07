@@ -28,8 +28,10 @@ la app (con R8). Acaba en `CHECK: BIEN` o `CHECK: MAL` con lo que ha fallado. `-
 
 **Pruebas automáticas** (las lanza el check):
 
-- **Extensión:** `node --test "tools/pruebas/*.test.js"` carga el `content.js` de verdad en un navegador simulado (vídeo, audio y
-  servidor de mentira): huecos de la grabación y cada trozo en su segundo del VOD.
+- **Extensión y herramientas:** `node --test "tools/pruebas/*.test.js"` carga el `content.js` de verdad en un navegador
+  simulado (`navegador-simulado.js`: vídeo, audio, Web Audio y servidor de mentira): huecos de la grabación, cada trozo
+  en su segundo del VOD y la ventana minimizada (la salida de sonido nunca en silencio absoluto). También prueba
+  `tools/medir-sincronia.js` con registros de mentira.
 - **App:** `tv/app/src/test` (JUnit, en el PC, sin aparatos): la lista de audio con sus huecos, la lista maestra, la
   etiqueta de tiempo de cada trozo (`ListasHls`, `FuenteAvod`) y el cambio de audio en los huecos del móvil
   (`AvodMovil`). A mano: `cd tv; .\gradlew.bat :app:testDebugUnitTest` (la variante final no tiene tarea de pruebas).
@@ -103,7 +105,14 @@ encima; hay que desinstalarla antes (se pierden el servidor y la sesión de Twit
 - **Capturas:** `adb -s <serie> exec-out screencap -p > captura.png`. Si adb dice «unauthorized», la consola del
   emulador sirve igual: `adb -s <serie> emu screenrecord screenshot <carpeta>`. Si no se arregla, arrancar una vez con
   `-wipe-data` (acepta la clave de adb nueva; borra lo instalado).
-- **Medir la sincronía:** `adb shell setprop log.tag.AudioVODsync DEBUG` y leer `logcat` (`Depuracion.kt`).
+- **Medir la sincronía** (tele y móvil, `Depuracion.kt`): con una copia compilada sin las líneas que quitan `Log.d`
+  en `proguard-rules.pro`, `adb shell setprop log.tag.AudioVODsync DEBUG` y guardar
+  `adb logcat -v epoch -s AudioVODsync:D > sync.log`. Hacer sonar el mismo tramo del VOD, unos 20 s, con el audio del
+  servidor y con el de Twitch (en la tele, engranaje → Audio → Twitch y volver atrás; en el móvil, quitando el servidor
+  en Ajustes). `node tools/medir-sincronia.js sync.log` da el desfase, que debe quedar por debajo de 1 ms. No vale
+  comparar el mismo sonido en dos cargas sin más: en los VOD en fMP4 cada carga cuenta el tiempo desde una base que
+  cambia entre 16 y 32 ms según el trozo por el que empieza (eso eran los «30 ms» del lote «Audio 3»); la herramienta
+  mide el sonido contra los fotogramas de su propia carga.
 - **En 1440p:** hace falta sesión de Twitch iniciada (con un código en twitch.tv/activate) y el ajuste «Vídeo en 1440p
   (HEVC y AV1)».
 - **La tele de verdad es el Chromecast con Google TV** (Android 14, armeabi-v7a, HEVC y AV1), conectado al PC por USB:

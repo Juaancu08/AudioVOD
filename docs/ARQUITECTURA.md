@@ -43,7 +43,13 @@ el directo.
 - **Extensión:** un `<audio>` propio, el del vídeo a ganancia 0 con Web Audio, y se mantiene igualado al vídeo.
 - **App:** mete la grabación como pista de audio de la propia lista HLS de Twitch (`avod://lista/maestra.m3u8`) y
   antepone a cada trozo `.aac` una etiqueta ID3 PRIV `com.apple.streaming.transportStreamTimestamp` con su marca
-  (`FuenteAvod.kt`). Así comparte reloj con el vídeo. Medido en el emulador: menos de 0,5 ms respecto al audio de Twitch.
+  (`FuenteAvod.kt`). Así comparte reloj con el vídeo. Medido en el emulador contra el vídeo (`tools/medir-sincronia.js`):
+  menos de 1 ms. En los VOD en fMP4, el audio de cada trozo de Twitch empieza entre 16 y 32 ms después de lo que dice
+  la lista, y el reproductor toma la base de cada carga de su primera muestra: dos cargas del mismo VOD cuentan el
+  tiempo distinto (vídeo y audio a la vez), y al cambiar de audio en un hueco la posición se mueve esos ms.
+- **Extensión en segundo plano:** la salida de Web Audio lleva una señal constante mínima (una millonésima). Si quedara
+  en silencio absoluto, Chrome la pasaría a un reloj de ahorro que, con la ventana minimizada, va al 65 % y frena el
+  vídeo.
 
 ## Los datos
 
@@ -122,8 +128,9 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
   `anilloFoco`, `escalaFoco`, `focoDeRetorno` y `Retorno` (volver a la tarjeta de la que se salió); `Texto`, `Col`,
   `Grotesk`, `Inter`, `reloj()`, `duracionLarga()`, `diaCorto()`, `cifra()`.
 - **Chat de Xtra dentro de la tele:** `ChatXtra` (`PantallaReproductor.kt`) con `AnfitrionChat` para la posición del VOD.
-- **Medir la sincronía:** `Depuracion.kt` (por adb, ver `docs/HERRAMIENTAS.md`).
-- **Pruebas automáticas:** `tools/pruebas` (la extensión, en un navegador simulado) y `tv/app/src/test` (la app, en el
+- **Medir la sincronía:** `Depuracion.kt` (tele y móvil, por adb) y `tools/medir-sincronia.js`, que la calcula contra
+  el vídeo (ver `docs/HERRAMIENTAS.md`).
+- **Pruebas automáticas:** `tools/pruebas` (la extensión, en un navegador simulado, `navegador-simulado.js`) y `tv/app/src/test` (la app, en el
   PC); las lanza el check. **Grabación de prueba con un hueco:** `tools/grabacion_con_hueco.py`.
 - **Grabador:** escritura atómica `escribir_atomico()`, índice `Indice` (con limpieza por días y por espacio), lectura
   de tramas TS y fMP4, `resolver_vod()` para el ancla.

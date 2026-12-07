@@ -30,6 +30,10 @@ v1.3.0 y su etiqueta se borraron y la primera versión publicada es la 0.1.0. La
 nuevo que se oye está en el móvil: en un hueco suena Twitch y después vuelve la grabación, como en la tele. La medida
 de sincronía de este lote encontró Audio 9.
 
+**Lote «Audio 4» (Audio 1 y Audio 9), sin publicar (2026-12-07).** Lo que se oye es nuevo en Chrome: minimizado, el
+audio recuperado ya no se corta (Audio 1, para probar). Audio 9 era un error de la medida: la grabación cuadra con el
+vídeo. Para el siguiente lote: el lip sync que notas (Audio 10) y el reproductor restaurado del móvil (Audio 11).
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -43,6 +47,8 @@ de sincronía de este lote encontró Audio 9.
    va: justo después de «Actualizaciones solas»?
 6. Que el punto donde te quedas en un VOD sea el mismo en todas partes, también en la web de Twitch (objetivo «Seguir
    donde lo dejé»): ¿en qué puesto lo quieres?
+7. La boca y la voz que no van del todo a la par (Audio 10): ¿dónde lo ves, en la tele, el móvil o Chrome? ¿Pasa
+   también con el audio de Twitch (sin grabación)?
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -121,11 +127,15 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 
 > Que el audio recuperado suene en todos los sitios y no falle con grabaciones raras.
 
-- [~] Chrome · Sin eco al minimizar Chrome (cuando puedas)
-  > Se arregló leyendo el código, sin poder reproducirlo. Para ti: con un VOD con audio recuperado, minimizar Chrome y
-  > volver no hace que el audio suene dos veces.
-- [~] Móvil · El audio del servidor en un móvil de verdad (cuando puedas)
-  > Probado solo en el emulador. Para ti: en un VOD silenciado, en la interfaz de móvil, se oye la música.
+- [~] Chrome · Al minimizar Chrome, el audio recuperado se corta y vuelve (cuando puedas)
+  > Reproducido en un Chrome aparte: a los 15 s de minimizar, Chrome daba por muda la salida de sonido de la extensión
+  > (el vídeo a volumen 0), la pasaba a un reloj de ahorro que iba al 65 % y frenaba el vídeo; el audio se recolocaba
+  > cada 2 s. Ahora la salida lleva una señal mínima inaudible: 35 s minimizado sin un corte, con la grabación de
+  > prueba. Para ti, con la versión nueva en tu Chrome: con un VOD con audio recuperado, minimizar Chrome un minuto o
+  > más y volver: el audio no se corta en ningún momento ni suena doble o con eco (el arreglo anterior contra el eco
+  > se ha quitado porque no era la causa).
+- [x] Móvil · El audio del servidor en un móvil de verdad
+  > Comprobado por ti en un móvil de verdad: en un VOD silenciado, en la interfaz de móvil, se oye la música.
 - [~] Móvil · Una grabación con huecos: en el hueco suena Twitch y después vuelve la grabación (cuando puedas)
   > Comprobado con una grabación de prueba con un hueco del segundo 100 al 140 en la tele y el móvil virtuales y en
   > Chrome, y vigilado por las pruebas del check. Para ti, cuando una grabación de verdad tenga un hueco (el servidor
@@ -149,12 +159,21 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Ahora pide directos y VOD como la tele (en los directos salen anuncios, decidido por ti, `docs/PLAN.md`). Para ti,
   > con la versión nueva: en un directo y en un VOD de un canal que emita en 1440p, el engranaje del reproductor ofrece «1440p60» y, al
   > elegirlo, se ve.
-- [ ] Interno · En la tele y el móvil, la grabación suena unos 30 ms por detrás del audio de Twitch en un VOD de ahora
-  > Medido en el lote «Audio 3» con `Depuracion.kt`, con la grabación de prueba (VOD 2928044231): 31,6 ms antes del hueco
-  > y 26,4 ms después, en la tele y el móvil virtuales. No lo causa el hueco. Las tramas y marcas del audio son las
-  > mismas en la pista de solo audio y en la de vídeo, y sin listas de edición. Los VOD de ahora vienen en fMP4: la
-  > medida de menos de 0,5 ms se hizo con otros VOD. Treinta ms casi no se notan. Hecho cuando se sabe la causa, se
-  > mide con una grabación de verdad y queda por debajo de 5 ms.
+- [x] Interno · En la tele y el móvil, la grabación suena unos 30 ms por detrás del audio de Twitch en un VOD de ahora
+  > No había desfase: fallaba la forma de medir. En los VOD en fMP4, el audio de cada trozo de Twitch empieza entre 16
+  > y 32 ms después de lo que dice la lista y el reproductor toma la base de cada carga de su primera muestra; comparar
+  > el mismo sonido en dos cargas daba ese cambio de base. Ahora `Depuracion.kt` anota también el vídeo y
+  > `tools/medir-sincronia.js` mide contra él: −0,07 y −0,26 ms en la tele virtual y −0,11 ms en el móvil virtual (la
+  > forma vieja daba 15,9 y 26,6), con la grabación de prueba: hecha con el propio grabador a partir de un VOD de
+  > verdad, con las mismas tramas y marcas que una del servidor.
+- [ ] Tele, móvil o Chrome · A veces la boca y la voz no van del todo a la par (lip sync)
+  > Lo dijiste el 2026-12-07: «muchas veces lo veo que no está del todo fino». Dónde pasa, por saber (Espera por ti,
+  > 7). Causa sin decidir. Dato de Audio 9: en la tele y el móvil
+  > virtuales la grabación cuadra con el vídeo a menos de 1 ms, y en las calidades bajas el vídeo se presenta en el
+  > mismo instante que en la original.
+- [ ] Móvil · Tras cerrar la app a la fuerza, si el servidor no responde, el reproductor restaurado se queda en «Error del reproductor. Reintentando»
+  > Visto por Claude el 2026-12-07 en el móvil virtual, con el servidor de prueba apagado; con el servidor encendido se
+  > restaura bien. Sin investigar. Hecho cuando en ese caso sigue con el audio de Twitch, como a mitad de vídeo.
 
 ## Servidor
 
