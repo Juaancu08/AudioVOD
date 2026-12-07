@@ -32,7 +32,14 @@ de sincronía de este lote encontró Audio 9.
 
 **Lote «Audio 4» (Audio 1 y Audio 9), publicado en la 0.2.2 (2026-12-07).** Lo que se oye es nuevo en Chrome: minimizado, el
 audio recuperado ya no se corta (Audio 1, para probar). Audio 9 era un error de la medida: la grabación cuadra con el
-vídeo. Para el siguiente lote: el lip sync que notas (Audio 10) y el reproductor restaurado del móvil (Audio 11).
+vídeo.
+
+**Lote «Audio 11» (2026-12-07), sin publicar:** el reproductor del móvil ya no se queda en «Error del reproductor» al
+volver a abrir la app tras cerrarla a la fuerza (Audio 11, para probar).
+
+**Decidido el 2026-12-07 (`docs/PLAN.md`):** nombre propuesto Reswitch y un logo nuevo (objetivo «Nombre e icono»), y
+un móvil con carrocería propia al estilo Material 3 Expressive, con la tele del mismo aspecto oscuro (objetivo «Móvil
+nuevo»). Van después de «Audio», en ese orden.
 
 **Espera por ti.**
 
@@ -47,8 +54,6 @@ vídeo. Para el siguiente lote: el lip sync que notas (Audio 10) y el reproducto
    va: justo después de «Actualizaciones solas»?
 6. Que el punto donde te quedas en un VOD sea el mismo en todas partes, también en la web de Twitch (objetivo «Seguir
    donde lo dejé»): ¿en qué puesto lo quieres?
-7. La boca y la voz que no van del todo a la par (Audio 10): ¿dónde lo ves, en la tele, el móvil o Chrome? ¿Pasa
-   también con el audio de Twitch (sin grabación)?
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -127,7 +132,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 
 > Que el audio recuperado suene en todos los sitios y no falle con grabaciones raras.
 
-- [~] Chrome · Al minimizar Chrome, el audio recuperado se corta y vuelve (cuando puedas)
+- [x] Chrome · Al minimizar Chrome, el audio recuperado se corta y vuelve
   > Reproducido en un Chrome aparte: a los 15 s de minimizar, Chrome daba por muda la salida de sonido de la extensión
   > (el vídeo a volumen 0), la pasaba a un reloj de ahorro que iba al 65 % y frenaba el vídeo; el audio se recolocaba
   > cada 2 s. Ahora la salida lleva una señal mínima inaudible: 35 s minimizado sin un corte, con la grabación de
@@ -166,14 +171,55 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > `tools/medir-sincronia.js` mide contra él: −0,07 y −0,26 ms en la tele virtual y −0,11 ms en el móvil virtual (la
   > forma vieja daba 15,9 y 26,6), con la grabación de prueba: hecha con el propio grabador a partir de un VOD de
   > verdad, con las mismas tramas y marcas que una del servidor.
-- [ ] Tele, móvil o Chrome · A veces la boca y la voz no van del todo a la par (lip sync)
-  > Lo dijiste el 2026-12-07: «muchas veces lo veo que no está del todo fino». Dónde pasa, por saber (Espera por ti,
-  > 7). Causa sin decidir. Dato de Audio 9: en la tele y el móvil
-  > virtuales la grabación cuadra con el vídeo a menos de 1 ms, y en las calidades bajas el vídeo se presenta en el
-  > mismo instante que en la original.
-- [ ] Móvil · Tras cerrar la app a la fuerza, si el servidor no responde, el reproductor restaurado se queda en «Error del reproductor. Reintentando»
-  > Visto por Claude el 2026-12-07 en el móvil virtual, con el servidor de prueba apagado; con el servidor encendido se
-  > restaura bien. Sin investigar. Hecho cuando en ese caso sigue con el audio de Twitch, como a mitad de vídeo.
+- [-] Tele, móvil o Chrome · A veces la boca y la voz no van del todo a la par (lip sync)
+  > Dijiste el 2026-12-07 que va bien, y la medida da menos de 1 ms entre la grabación y el vídeo en la tele y el
+  > móvil.
+- [~] Móvil · Tras cerrar la app a la fuerza, el reproductor restaurado se queda en «Error del reproductor. Reintentando» (cuando puedas)
+  > Pasaba con el servidor encendido y apagado: Xtra guarda la lista que estaba cargada y sus calidades y, al volver a
+  > abrir la app, las reutiliza; eran las nuestras, que solo viven en memoria y se pierden al cerrar. Ahora se prepara
+  > de nuevo, como al abrir el vídeo (lo vigilan pruebas del check). Comprobado en el móvil virtual con la grabación de
+  > prueba: con el servidor, vuelve el audio completo (también cerrando en un hueco); sin él, sigue con el de Twitch y
+  > lo avisa. La interfaz de la tele no restaura
+  > el reproductor, así que no le pasa; «Xtra clásico» lleva el mismo arreglo que el móvil. Para ti: con un VOD con
+  > audio completo sonando en el móvil, cerrar la app a la fuerza (Ajustes de Android → Apps → AudioVOD → Forzar
+  > detención) y volver a abrirla: el vídeo sigue donde estaba con el audio completo; y si ese día el servidor no
+  > responde, sigue con el audio de Twitch y sale «Sin conexión con tu servidor: suena el audio de Twitch».
+- [ ] Móvil · Si el servidor se cae a mitad de vídeo y luego eliges «Solo audio» (o el audio sigue en segundo plano), el reproductor se queda en «Error del reproductor»
+  > Lo vio la revisión del lote «Audio 11», sin reproducirlo aún: tras la caída, el «Solo audio» de las calidades sigue
+  > apuntando a la grabación. Hecho cuando, en ese caso, el «Solo audio» suena con el audio de Twitch.
+
+## Nombre e icono
+
+> Un nombre propio sin la marca de Twitch (propuesto: Reswitch) y un logo con más detalle (`docs/PLAN.md`). El paquete
+> de la app no cambia.
+
+- [ ] Tele · Tres versiones detalladas del logo en Design, vistas a tamaño real
+  > Hecho cuando las ves en la tele, el móvil, la barra de Chrome y en pequeño, eliges una y queda decidido el nombre.
+- [ ] Tele · El nombre y el icono nuevos en la app (tele y móvil), la extensión y los documentos
+  > Hecho cuando salen en el inicio de la tele, el móvil y Chrome, y la app se sigue actualizando sola (sin cambiar el
+  > paquete).
+
+## Móvil nuevo
+
+> El móvil con carrocería propia en Compose, al estilo Material 3 Expressive, y la tele con el mismo aspecto oscuro
+> (`docs/PLAN.md`). El reproductor sigue siendo el de Xtra con lo nuestro dentro.
+
+- [ ] Interno · La base escrita: la skill, la guía de diseño y las reglas nuevas en `CLAUDE.md`
+  > Copiar solo el `SKILL.md` de m3-expressive (github.com/ahmed3elshaer/everything-claude-code-mobile,
+  > `skills/m3-expressive`, licencia MIT, con su aviso) como skill del proyecto, sin el resto de su paquete; una guía de
+  > diseño propia con las normas de `docs/PLAN.md`; en `CLAUDE.md`, cambiar «Xtra, lo mínimo» por «Del motor de Xtra se
+  > usa todo; sus pantallas se van sustituyendo por las nuestras. Lo que se engancha en archivos de Xtra, lo más pequeño
+  > posible, con la lógica en archivos nuestros», y en el paso 6 de «Cómo se hace un lote», que las propuestas van
+  > primero en Design y luego con capturas.
+- [ ] Móvil · Propuestas del aspecto en Design (Ajustes del móvil e Inicio de la tele)
+  > Hecho cuando eliges una y sus valores exactos (colores, redondeo, letra) están en la guía.
+- [ ] Móvil · Ajustes del móvil, nuestra, en Expressive, con el interruptor del servidor
+  > Cada apartado en su bloque con bordes redondeados e iconos. Hecho cuando el interruptor activa o desactiva el
+  > servidor sin borrar la dirección.
+- [ ] Tele · La tele con los mismos colores y formas
+- [ ] Móvil · El interruptor de audio (servidor o Twitch) en el menú del reproductor del móvil
+- [ ] Móvil · Los tramos silenciados marcados en la barra del reproductor
+- [ ] Móvil · Las demás pantallas del móvil, en el orden que digas
 
 ## Servidor
 

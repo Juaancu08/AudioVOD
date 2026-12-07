@@ -53,6 +53,19 @@ usuario y de su hermano.
 - **Una grabación con huecos se usa igual en la tele y en el móvil (2026-12-07).** En el hueco suena el audio de Twitch
   y al acabar vuelve la grabación, con un salto corto de imagen en cada cambio. Antes, en el móvil, un solo hueco
   hacía que sonara Twitch en todo el VOD.
+- **Nombre nuevo propuesto: Reswitch (2026-12-07).** Rima con Twitch y es lo que hace: volver a cambiar el audio. Sin
+  «Twitch» ni su logo en el nombre o el icono, porque es una marca. El nombre interno de la app (el paquete) no cambia,
+  para que las actualizaciones sigan llegando. Se decide del todo en el lote del icono, viéndolo.
+- **Logo (2026-12-07):** la onda de sonido con el hueco que dejó Twitch devuelto, cosido o en otro color; con más detalle
+  y probado a tamaño real.
+- **Móvil con carrocería propia (2026-12-07):** en Compose, al estilo Material 3 Expressive de Android 16, pantalla a
+  pantalla, sobre el motor de Xtra. De la app de Twitch se toma solo el orden de las cosas, no su diseño. El reproductor
+  sigue de momento siendo el de Xtra con lo nuestro enganchado dentro.
+- **La tele y el móvil, con el mismo aspecto (2026-12-07):** oscuro, como las apps de streaming, con los mismos colores,
+  redondeo y letra. No gustan el azul ni los colores de la tele de ahora. La tele no pasa a Expressive: sigue pensada para
+  el mando, solo con ese aspecto.
+- **Activar o desactivar, con interruptor o tic (2026-12-07)**, nunca con texto.
+- **Propuestas de diseño (2026-12-07):** primero en Design (un artefacto) y después se comprueban con capturas.
 - **Uso personal:** las grabaciones y la dirección con su clave son solo para el usuario y su hermano.
 - **Método de trabajo (2026-12-06):** el de Nexus y AceFlow: lotes por objetivos, documentos en `docs/` y dos chats,
   constructor y revisor (`CLAUDE.md`).

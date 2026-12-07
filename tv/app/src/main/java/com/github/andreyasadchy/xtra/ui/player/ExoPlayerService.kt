@@ -1257,6 +1257,12 @@ class ExoPlayerService : BasePlaybackService() {
             } else {
                 null
             } ?: savedPosition ?: 0
+            // AudioVOD: al restaurar tras cerrarse la app, la lista o las calidades guardadas pueden ser
+            // nuestras, que ya no están en memoria: se carga como al abrir el vídeo.
+            val avodPerdida = !skipAccessToken && com.github.andreyasadchy.xtra.tv.AvodMovil.perdida(
+                videoId, listOf(playlistUrl) + qualities.orEmpty().map { it.url },
+            )
+            if (avodPerdida) qualities = null
             if (qualities.isNullOrEmpty()) {
                 val result = try {
                     // AudioVOD: la lista se pide igual que en la tele (con la sesión, así sale el 1440p).
@@ -1271,7 +1277,9 @@ class ExoPlayerService : BasePlaybackService() {
                     playlistUrl = result.first
                     backupQualities = result.second
                     // AudioVOD: si el servidor tiene la grabación de este directo, se carga con el audio completo.
-                    com.github.andreyasadchy.xtra.tv.AvodMovil.preparar(this@ExoPlayerService, videoId, result.first)?.let {
+                    com.github.andreyasadchy.xtra.tv.AvodMovil.preparar(this@ExoPlayerService, videoId, result.first, avodPerdida) {
+                        serviceListener?.toast(com.github.andreyasadchy.xtra.tv.AVISO_SIN_SERVIDOR, Toast.LENGTH_LONG)
+                    }?.let {
                         playlistUrl = it
                     }
                 }

@@ -36,7 +36,8 @@ import kotlinx.coroutines.withContext
  * [fabrica] envuelve la fuente de datos de Xtra para que entienda esas direcciones. Si la grabación tiene huecos, en
  * ellos suena el audio de Twitch, igual que en la tele: [vigilar] mira el vídeo mientras avanza y, con [alAvanzar],
  * cambia de lista al entrar y al salir de cada hueco (también en «solo audio»). Si el reproductor falla con nuestro
- * audio (el servidor se ha caído), [sinServidor] da la lista de Twitch para seguir con su audio.
+ * audio (el servidor se ha caído), [sinServidor] da la lista de Twitch para seguir con su audio. Al restaurar el
+ * reproductor tras cerrarse la app, [perdida] dice si lo guardado por Xtra era nuestro y hay que volver a [preparar].
  */
 @OptIn(UnstableApi::class)
 object AvodMovil {
@@ -128,10 +129,32 @@ object AvodMovil {
     }
 
     /**
-     * Prepara el VOD [videoId]. Devuelve la lista con nuestro audio, con la que hay que cargarlo en vez de la de Twitch
-     * ([urlTwitch]), o null si no hay grabación.
+     * Alguna de las listas [urls] que Xtra tiene guardadas para el VOD [videoId] (la cargada y las de sus calidades) es
+     * nuestra, pero no hay nada preparado para él: pasa al restaurar el reproductor tras cerrarse la app, porque Xtra
+     * guarda esas listas y lo nuestro solo vive en memoria. También si se cerró en un hueco: la cargada era la de Twitch,
+     * pero el «solo audio» de las calidades es el nuestro. Hay que volver a pedir la de Twitch y llamar a [preparar],
+     * como al abrir el vídeo.
      */
-    suspend fun preparar(context: Context, videoId: String, urlTwitch: String): String? {
+    fun perdida(videoId: String?, urls: List<String?>): Boolean =
+        urls.any { it?.startsWith("${FuenteAvod.ESQUEMA}://") == true } && preparado?.videoId != videoId
+
+    /**
+     * Al preparar el VOD [videoId] el servidor no responde: se avisa solo si se sabe que tiene grabación, porque se está
+     * [restaurando] uno que sonaba con ella o porque está en las grabaciones [conocidas]. Si no, puede que no la tenga y
+     * suena Twitch sin más, como siempre.
+     */
+    internal fun avisarSinServidor(videoId: String, restaurando: Boolean, conocidas: List<Grabacion>?): Boolean =
+        restaurando || conocidas?.any { it.vodId == videoId } == true
+
+    /**
+     * Prepara el VOD [videoId]. Devuelve la lista con nuestro audio, con la que hay que cargarlo en vez de la de Twitch
+     * ([urlTwitch]), o null si no hay grabación. Si el servidor no responde y se sabe que el vídeo tiene grabación
+     * ([avisarSinServidor]), se llama a [avisar], como en la tele.
+     */
+    suspend fun preparar(
+        context: Context, videoId: String, urlTwitch: String,
+        restaurando: Boolean = false, avisar: () -> Unit = {},
+    ): String? {
         cambiarSuena(null)
         actual = null
         preparado = null
@@ -139,6 +162,7 @@ object AvodMovil {
             conAudio(context, videoId, urlTwitch)
         } catch (e: Exception) {
             Log.w("AudioVOD", "sin audio del servidor para el vídeo $videoId", e)
+            if (avisarSinServidor(videoId, restaurando, conocidas(context))) avisar()
             null
         }
         if (grabacion == null) {

@@ -42,8 +42,9 @@ Archivos de Xtra tocados, a propósito pocos:
 - `app/src/main/AndroidManifest.xml`: `TvActivity` como entrada desde el inicio de Android TV, el nombre de la app
   («AudioVOD», el que enseña Android al instalar y en el inicio del móvil) y las actividades y receptores propios.
 - `ui/player/ExoPlayerService.kt`: carga del VOD con la pista de audio del servidor y, si falla, sigue con la de
-  Twitch en el mismo punto (`avodCambiar`). Al construir el reproductor, `Depuracion.preparar` y `Depuracion.vigilar`
-  enganchan la medida de sincronía (solo hace algo si se activa por adb). Tras cargar un VOD, una línea arranca `AvodMovil.vigilar`, que cambia
+  Twitch en el mismo punto (`avodCambiar`). Si al restaurar el reproductor la lista o las calidades guardadas son las
+  nuestras y ya no están en memoria (`AvodMovil.perdida`), `loadVideo` lo prepara otra vez, como al abrir el vídeo.
+  Al construir el reproductor, `Depuracion.preparar` y `Depuracion.vigilar` enganchan la medida de sincronía (solo hace algo si se activa por adb). Tras cargar un VOD, una línea arranca `AvodMovil.vigilar`, que cambia
   de lista en el mismo punto al entrar y al salir de cada hueco de la grabación. Las listas del VOD y del directo se
   piden con `Repositorio.listaVod` y `urlDirecto`,
   como en la tele, y sin los intermediarios contra anuncios de Xtra: piden la lista sin la sesión y Twitch entonces no

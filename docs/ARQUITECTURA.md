@@ -90,6 +90,11 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
    cuenta: sin trozo para ese segundo, devuelve el sonido del vídeo.
 7. Si el servidor cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y avisa con `AVISO_SIN_SERVIDOR`
    (`Tema.kt`): en la tele, `Reproductor.kt`; en el móvil, `AvodMovil.sinServidor()` desde `ExoPlayerService`.
+8. **Al volver a abrir el móvil tras cerrarse la app**, Xtra restaura el reproductor con la lista que tenía cargada y
+   sus calidades, y las nuestras (`avod://`) solo viven en memoria: `AvodMovil.perdida()` lo detecta (también si se
+   cerró en un hueco, con la lista de Twitch cargada y nuestro «solo audio» en las calidades) y `loadVideo` prepara el
+   vídeo otra vez, como al abrirlo. Si el servidor no responde, sigue con Twitch y avisa. La tele no restaura el
+   reproductor.
 
 ## Dónde va lo nuevo
 

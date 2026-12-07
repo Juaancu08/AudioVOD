@@ -1,12 +1,16 @@
 package com.github.andreyasadchy.xtra.tv
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * En el móvil, con una grabación con un hueco: en el hueco suena Twitch y al acabar vuelve la grabación, como en la tele.
  * Al avanzar, [AvodMovil.alAvanzar] dice a qué lista hay que cambiar (o null si a ninguna), también en «solo audio».
+ * Si el servidor cae, [AvodMovil.sinServidor] sigue con Twitch; y al restaurar el reproductor tras cerrar la app,
+ * [AvodMovil.perdida] dice si la lista guardada es nuestra y hay que volver a prepararla.
  */
 class AvodMovilHuecosTest {
 
@@ -75,6 +79,33 @@ class AvodMovilHuecosTest {
         // Ya no se vuelve a la grabación, ni pasado el hueco.
         assertNull(cambio("7", 160_000, twitch))
         assertNull(cambio("7", 10_000, twitch))
+    }
+
+    @Test
+    fun alRestaurarTrasCerrarLaAppNuestraListaHayQuePrepararlaOtraVez() {
+        // Xtra guarda la lista cargada y la reutiliza al volver a abrir la app; lo nuestro solo vive en memoria, así que
+        // tras cerrar la app no hay nada preparado para ese vídeo.
+        assertTrue(AvodMovil.perdida("9", listOf(servidor)))
+        assertTrue(AvodMovil.perdida("9", listOf(soloAudioServidor)))
+        // Cerrada en un hueco, la lista cargada es la de Twitch, pero las calidades guardadas llevan nuestro «solo audio».
+        assertTrue(AvodMovil.perdida("9", listOf(twitch, "https://twitch/720p.m3u8", soloAudioServidor)))
+        // Lo de Twitch no depende de nosotros.
+        assertFalse(AvodMovil.perdida("9", listOf(twitch, soloAudioTwitch)))
+        assertFalse(AvodMovil.perdida("9", listOf(null)))
+        // Preparado este vídeo, nuestra lista sirve; la de otro vídeo, no.
+        elegir("9", huecos)
+        assertFalse(AvodMovil.perdida("9", listOf(servidor)))
+        assertTrue(AvodMovil.perdida("10", listOf(servidor)))
+    }
+
+    @Test
+    fun sinServidorAlPrepararSoloSeAvisaSiSeSabeQueHabiaGrabacion() {
+        val indice = listOf(Grabacion(canal = "c", carpeta = "f", inicio = 0.0, vodId = "11", enDirecto = false))
+        assertTrue(AvodMovil.avisarSinServidor("11", restaurando = true, conocidas = null))
+        assertTrue(AvodMovil.avisarSinServidor("11", restaurando = false, conocidas = indice))
+        // Sin índice o sin este vídeo en él, puede que no tenga grabación: se calla y suena Twitch, como siempre.
+        assertFalse(AvodMovil.avisarSinServidor("12", restaurando = false, conocidas = indice))
+        assertFalse(AvodMovil.avisarSinServidor("11", restaurando = false, conocidas = null))
     }
 
     @Test
