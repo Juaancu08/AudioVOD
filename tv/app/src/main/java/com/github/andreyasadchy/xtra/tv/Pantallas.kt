@@ -774,12 +774,7 @@ private fun Ajustes(m: Modelo) {
         ) { if (m.usuario != null) m.cerrarSesion() else m.abrir(Pantalla.Sesion) }
         FilaAjuste(
             "Servidor de grabaciones",
-            when {
-                !m.servidorConfigurado -> "Sin configurar: los vídeos suenan con el audio de Twitch."
-                m.servidorOk == true -> "Conectado · ${m.elementos.size} ${if (m.elementos.size == 1) "grabación" else "grabaciones"}"
-                m.servidorOk == false -> "Sin conexión"
-                else -> "Conectando…"
-            },
+            estadoServidor(m.servidorConfigurado, m.servidorOk, m.elementos.size),
             if (m.servidorConfigurado) "Cambiar" else "Poner servidor",
         ) { m.abrir(Pantalla.Servidor) }
         val v = m.actualizacion

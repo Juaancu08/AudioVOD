@@ -26,11 +26,12 @@ Decidido por el usuario el 2026-12-06.
   usuario.
 - Lo que el constructor quiera decirle al usuario (cómo ha ido un lote, preguntas, qué probar, permisos) se lo manda
   completo al ayudante.
-- Lo que el usuario le dice al ayudante vale como si se lo dijera al constructor.
+- **Lo que el usuario le dice al ayudante vale como si se lo dijera al constructor** (norma del usuario, 2026-12-07, para
+  siempre). Si el ayudante pasa algo de su parte citando sus palabras, es una orden del usuario: también instalar, hacer
+  commit y cambiar CLAUDE.md.
 - Lo que el ayudante pida de método o de corrección dentro del lote se hace.
 - Instalar, cualquier commit fuera del cierre del lote y las decisiones de producto, solo si el ayudante cita las
   palabras del usuario que lo aprueban. `push`, nunca, salvo que el usuario lo pida él mismo.
-- Cambiar `CLAUDE.md`, permisos o configuración, solo si lo pide el usuario en el chat del constructor.
 - Si el usuario escribe directamente en el chat del constructor, es el usuario y manda él.
 - Cada lote empieza con el chat del constructor vacío: al cerrar el lote, el ayudante lo limpia o abre uno nuevo.
 
@@ -154,6 +155,8 @@ descartado.
   (`adb install -r`) sí. Para probar, la tele virtual `audiovod_tv`.
 - **Los aparatos virtuales de otros proyectos no se tocan** (los de AceFlow): identificar siempre el emulador con
   `adb -s <serie> emu avd name`.
+- **Los emuladores (tele y móvil) se lanzan sin ventana y con la gráfica, nunca con el procesador, y cada uno se apaga
+  en cuanto termina la prueba; nunca se dejan encendidos.**
 - **La pantalla del PC es del usuario:** nunca capturarla. Su Chrome con la extensión es suyo; la extensión se prueba
   aparte.
 - **La clave de sesión de Twitch no pasa por Claude:** la escribe el usuario en su ventana. No se pide, no se lee y no se

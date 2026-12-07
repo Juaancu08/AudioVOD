@@ -86,9 +86,13 @@ encima; hay que desinstalarla antes (se pierden el servidor y la sesión de Twit
 
 ## Probar la app
 
-- **Tele virtual:** AVD `audiovod_tv` (Android TV 14, x86), sin ventana:
-  `emulator -avd audiovod_tv -no-window -no-audio -gpu swiftshader_indirect`. Sale como `emulator-5554` o `5556`
-  según lo que haya abierto: **identificarla siempre** con `adb -s <serie> emu avd name` (los de AceFlow no se tocan).
+- **Aparatos virtuales:** la tele `audiovod_tv` (Android TV 14, x86) y el móvil `audiovod_movil` (Android 15, Pixel 6,
+  x86_64, en español). Se lanzan sin ventana y con la gráfica del PC:
+  `emulator -avd <nombre> -no-window -no-audio -gpu host`. Con `-gpu swiftshader_indirect` (dibujo por procesador)
+  gastan tres o cuatro veces más procesador: reproduciendo un vídeo, la tele un 34 % frente a un 12 % y el móvil un
+  48 % frente a un 13 % (medido el 2026-12-07). Salen como `emulator-5554` o `5556` según lo que haya abierto:
+  **identificarlos siempre** con `adb -s <serie> emu avd name` (los de AceFlow no se tocan).
+- **Se apagan en cuanto acaba la prueba** (`adb -s <serie> emu kill`, tras identificarlo): nunca se dejan encendidos.
 - **Capturas:** `adb -s <serie> exec-out screencap -p > captura.png`. Si adb dice «unauthorized», la consola del
   emulador sirve igual: `adb -s <serie> emu screenrecord screenshot <carpeta>`. Si no se arregla, arrancar una vez con
   `-wipe-data` (acepta la clave de adb nueva; borra lo instalado).
@@ -168,7 +172,7 @@ Clonar `https://github.com/Juaancu08/AudioVOD` y copiar o rehacer lo que no est�
 | Clave SSH del servidor | Copiar (ruta en `privado/PRIVADO.md`). Sin ella no se entra al servidor. |
 | `tv/local.properties` | Rehacer desde `tv/local.properties.ejemplo`. |
 | Java 21, SDK de Android, Python, Node | Instalar según «Lo que hace falta en el PC». |
-| `%USERPROFILE%\.android` | Copiar: el AVD `audiovod_tv` y la clave de adb (con la misma, la tele no vuelve a pedir permiso). |
+| `%USERPROFILE%\.android` | Copiar: los AVD `audiovod_tv` y `audiovod_movil` y la clave de adb (con la misma, la tele no vuelve a pedir permiso). |
 | `herramientas/.venv`, `importar/` | Se rehacen (`requisitos.txt`); `importar/` son datos pesados que no hacen falta. |
 | Memoria de Claude | `%USERPROFILE%\.claude\projects\…AudioVOD\memory` y `%USERPROFILE%\.claude\CLAUDE.md`. |
 | Generados | `tv/app/build`, `tv/build`, `tv/.gradle`: se rehacen compilando. |

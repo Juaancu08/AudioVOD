@@ -73,7 +73,12 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
    trozos con su etiqueta ID3.
 4. `EstadoReproductor` (`Reproductor.kt`) lleva calidades, velocidad, saltos, tramos y la posición guardada; la
    interfaz está en `PantallaReproductor.kt`.
-5. En el móvil, `AvodMovil.preparar()` hace lo mismo dentro del reproductor de Xtra (`ExoPlayerService.kt`).
+5. En el móvil, `AvodMovil.preparar()` hace lo mismo dentro del reproductor de Xtra (`ExoPlayerService.kt`). Las
+   listas de Twitch (VOD y directo) se piden con `Repositorio.listaVod()` y `urlDirecto()`, igual que en la tele: así
+   sale el 1440p, que Twitch solo da con la sesión y pidiendo HEVC/AV1. Los proxies de anuncios de Xtra quedan
+   apagados y escondidos (decisión del usuario en `docs/PLAN.md`).
+6. Si el servidor cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y avisa con `AVISO_SIN_SERVIDOR`
+   (`Tema.kt`): en la tele, `Reproductor.kt`; en el móvil, `AvodMovil.sinServidor()` desde `ExoPlayerService`.
 
 ## Dónde va lo nuevo
 
@@ -90,8 +95,13 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
 
 ## Ya existe (no repetirlo)
 
-- **Dirección del servidor:** `Repositorio.servidor` y `Repositorio.normalizarServidor()`; se pone en
-  `PantallaServidor.kt` (Ajustes) o con `GuardarServidorActivity` (compartir texto o `audiovod://servidor?url=`).
+- **Dirección del servidor:** `Repositorio.servidor` y `Repositorio.normalizarServidor()`; se guarda solo si
+  responde con `Repositorio.cambiarServidor()` (tele y móvil). Se pone en
+  `PantallaServidor.kt` (Ajustes) o con `GuardarServidorActivity` (compartir texto o `audiovod://servidor?url=`). En
+  los Ajustes del móvil, `AjustesMovil`. El texto del estado («Conectado · N grabaciones», «Sin conexión», «Sin
+  configurar») sale de `estadoServidor()` (`Tema.kt`), en la tele y en el móvil.
+- **Audio en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos), dice qué suena (`suena`, «Audio
+  completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` y marca las tarjetas con `etiquetar()`.
 - **Actualizaciones:** `Actualizador.ultima()`, `esMasNueva()`, `puedeInstalar()` y `pedirPermiso()` (el permiso de
   instalar, antes de descargar), `instalar()` con `PackageInstaller` y `ReceptorInstalacion`; la tele busca al abrir la
   app. En el móvil, el actualizador de Xtra (`MainActivity`, compara la fecha del APK, cada día). En la extensión,

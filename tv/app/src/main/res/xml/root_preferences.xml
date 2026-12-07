@@ -1,6 +1,13 @@
 <androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- AudioVOD: estado y dirección del servidor de grabaciones (AjustesMovil.kt) -->
+    <Preference
+        android:key="audiovod_servidor"
+        android:title="Servidor de grabaciones"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
     <ListPreference
         android:defaultValue="auto"
         android:entries="@array/languageEntries"

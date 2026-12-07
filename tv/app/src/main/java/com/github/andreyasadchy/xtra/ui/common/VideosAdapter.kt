@@ -151,6 +151,8 @@ class VideosAdapter(
                     } else {
                         type.visibility = View.GONE
                     }
+                    // AudioVOD: etiqueta «Audio completo» si el servidor tiene la grabación de este VOD.
+                    com.github.andreyasadchy.xtra.tv.AvodMovil.etiquetar(avodAudio, item.id)
                     if (position != null && item.durationSeconds != null && item.durationSeconds > 0L) {
                         progressBar.progress = (position / (item.durationSeconds * 10)).toInt()
                         progressBar.visibility = View.VISIBLE

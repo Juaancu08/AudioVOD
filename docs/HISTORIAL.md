@@ -7,6 +7,16 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-07 · Audio en el móvil
+
+- **El móvil dice qué audio suena:** en el reproductor, «Audio completo» (tu servidor) o «Audio de Twitch»; en las
+  listas, los VOD con grabación llevan la etiqueta «Audio completo»; en Ajustes, «Servidor de grabaciones» dice si está
+  conectado y cuántas grabaciones hay, y deja cambiar o quitar la dirección.
+- **Si el servidor se cae a mitad de vídeo**, el vídeo sigue con el audio de Twitch y avisa «Sin conexión con tu
+  servidor: suena el audio de Twitch», en la tele y en el móvil.
+- **El móvil ofrece 1440p (2K)** en directos y VOD, como la tele. Los directos del móvil ya no pasan por servidores
+  contra anuncios: salen los anuncios de Twitch (decisión del usuario).
+
 ## 0.1.1 · 2026-12-06 · Prueba de actualización
 
 - **Versión de prueba:** sirve para comprobar que las actualizaciones llegan solas. No cambia nada respecto a la 0.1.0.

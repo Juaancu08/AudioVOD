@@ -55,29 +55,16 @@ fun PantallaServidor(m: Modelo) {
     }
 
     fun guardar() {
-        val url = Repositorio.normalizarServidor(texto)
-        if (url == null) {
-            estado = "Escribe la dirección completa, por ejemplo https://algo.duckdns.org/clave"
-            return
-        }
         probando = true
         estado = "Comprobando…"
         alcance.launch {
-            val anterior = m.repo.servidor
-            m.repo.servidor = url
-            val ok = try {
-                m.repo.indice()
-                true
-            } catch (e: Exception) {
-                false
-            }
+            val error = m.repo.cambiarServidor(texto)
             probando = false
-            if (ok) {
+            if (error == null) {
                 m.refrescar()
                 m.volver()
             } else {
-                m.repo.servidor = anterior
-                estado = "No responde: revisa la dirección y la clave. No se ha guardado."
+                estado = error
             }
         }
     }

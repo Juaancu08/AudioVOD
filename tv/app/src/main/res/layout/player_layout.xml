@@ -361,6 +361,14 @@
         android:layout_centerHorizontal="true"
         android:layout_marginBottom="8dp">
 
+        <!-- AudioVOD: qué audio suena en el VOD («Audio completo» o «Audio de Twitch») -->
+        <TextView
+            android:id="@+id/avodAudio"
+            style="@style/AudioVodInsignia"
+            android:layout_gravity="center_vertical"
+            tools:text="Audio completo"
+            tools:visibility="visible" />
+
         <LinearLayout
             android:id="@+id/uptimeLayout"
             android:layout_width="wrap_content"

@@ -46,6 +46,10 @@ usuario y de su hermano.
   mantener nada de las versiones viejas. Es la única vez que el número baja.
 - **La clave de sesión de Twitch no pasa por Claude.** `vod_1440.py` la pide con `getpass`; no se cambia a leerla del
   portapapeles.
+- **Directos del móvil en 2K, con anuncios (2026-12-07).** La interfaz de móvil pide los directos y los VOD a Twitch con
+  la sesión del usuario, igual que la tele, para que salga el 1440p. Los servidores contra anuncios de Xtra quedan
+  apagados y sus ajustes ocultos: pedían la lista sin la sesión, y Twitch entonces no da el 1440p. A cambio, en los
+  directos salen los anuncios de Twitch, como en la tele.
 - **Uso personal:** las grabaciones y la dirección con su clave son solo para el usuario y su hermano.
 - **Método de trabajo (2026-12-06):** el de Nexus y AceFlow: lotes por objetivos, documentos en `docs/` y dos chats,
   constructor y revisor (`CLAUDE.md`).

@@ -54,6 +54,18 @@
             app:layout_constraintTop_toTopOf="parent"
             tools:text="type" />
 
+        <!-- AudioVOD: el VOD tiene grabación en el servidor -->
+        <TextView
+            android:id="@+id/avodAudio"
+            style="@style/AudioVodInsignia"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="8dp"
+            android:text="Audio completo"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/type"
+            app:layout_goneMarginTop="8dp"
+            tools:visibility="visible" />
+
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progressBar"
             android:layout_width="match_parent"

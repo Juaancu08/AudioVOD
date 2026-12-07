@@ -346,7 +346,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                         Texto(e.subtitulo, tam = 15, color = Col.Texto2, lineas = 1)
                     }
                     if (e.enVivo) InsigniaDirecto(Modifier.padding(top = 6.dp))
-                    else if (e.hayServidor) InsigniaAudio(if (e.suenaServidor) "Audio completo" else "Audio de Twitch")
+                    else if (e.hayGrabacion) InsigniaAudio(if (e.suenaServidor) "Audio completo" else "Audio de Twitch")
                 }
             }
 
@@ -517,7 +517,7 @@ private fun AvisoTramo(e: EstadoReproductor, panel: Boolean, conControles: Boole
             } else {
                 Texto("Tramo silenciado en Twitch", tam = 15, peso = 700, lineas = 1)
                 Texto(
-                    if (e.suenaServidor) "Suena desde tu servidor" else if (e.hayServidor) "Estás oyendo el audio de Twitch" else "No hay grabación de este directo",
+                    if (e.suenaServidor) "Suena desde tu servidor" else if (e.hayGrabacion) "Estás oyendo el audio de Twitch" else "No hay grabación de este directo",
                     tam = 15, color = Col.Texto2, lineas = 1,
                 )
             }

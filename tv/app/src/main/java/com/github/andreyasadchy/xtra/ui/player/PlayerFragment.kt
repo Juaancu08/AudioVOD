@@ -665,6 +665,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                     }
                     BasePlaybackService.VIDEO -> {
                         val videoId = playbackService?.videoId
+                        // AudioVOD: señal de qué audio suena (el del servidor o el de Twitch).
+                        com.github.andreyasadchy.xtra.tv.AvodMovil.senal(playerControls.avodAudio, viewLifecycleOwner, videoId)
                         if (!videoId.isNullOrBlank() && (requireContext().prefs().getBoolean(C.PLAYER_GAMES_BUTTON, true) || requireContext().prefs().getBoolean(C.PLAYER_MENU_GAMES, false))) {
                             viewModel.loadGamesList(
                                 videoId,

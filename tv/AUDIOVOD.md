@@ -23,11 +23,15 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `Reproductor.kt` | Lógica del reproductor: modos de carga, calidades, saltos, posición |
 | `Datos.kt` | Servidor de AudioVOD (índice, lista HLS) y consultas a Twitch a través de Xtra |
 | `FuenteAvod.kt` | Fuente de datos que sirve las listas `avod://` y antepone la etiqueta ID3 a cada trozo |
-| `AvodMovil.kt` | Enganche del audio del servidor en el reproductor original de Xtra |
+| `AvodMovil.kt` | Interfaz de móvil: audio del servidor en el reproductor de Xtra (y vuelta al de Twitch si el servidor se cae), señal de qué audio suena y etiqueta «Audio completo» en las listas |
+| `AjustesMovil.kt` | Interfaz de móvil: «Servidor de grabaciones» en Ajustes, con su estado y la dirección; esconde los ajustes de intermediarios, que no se usan |
 | `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Botones, tarjetas, iconos, colores, tipografías y formatos |
 | `Depuracion.kt` | Medición de sincronía, desactivada salvo que se pida por adb |
 | `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub y las instala |
 | `PantallaServidor.kt`, `GuardarServidorActivity.kt` | Poner la dirección del servidor en el dispositivo |
+
+Recursos propios (fuera de esa carpeta): `res/values/audiovod.xml` (estilo de la etiqueta del móvil) y
+`res/drawable/audiovod_insignia.xml` (su fondo).
 
 Archivos de Xtra tocados, a propósito pocos:
 
@@ -35,7 +39,17 @@ Archivos de Xtra tocados, a propósito pocos:
   versión leída del archivo `VERSION` de la raíz.
 - `app/src/main/AndroidManifest.xml`: `TvActivity` como entrada desde el inicio de Android TV, el nombre de la app
   («AudioVOD», el que enseña Android al instalar y en el inicio del móvil) y las actividades y receptores propios.
-- `ui/player/ExoPlayerService.kt`: carga del VOD con la pista de audio del servidor.
+- `ui/player/ExoPlayerService.kt`: carga del VOD con la pista de audio del servidor y, si falla, sigue con la de
+  Twitch en el mismo punto. Las listas del VOD y del directo se piden con `Repositorio.listaVod` y `urlDirecto`,
+  como en la tele, y sin los intermediarios contra anuncios de Xtra: piden la lista sin la sesión y Twitch entonces no
+  da el 1440p. El código de Xtra de los intermediarios y del `integrity` del VOD se queda sin borrar aunque ya no se
+  usa: así el archivo cambia poco y traer novedades de Xtra sigue siendo fácil. Solo afecta al reproductor normal
+  (ExoPlayer): el alternativo (`MediaPlayerService`) y las descargas siguen como en Xtra (apuntado en `docs/TAREAS.md`).
+- `ui/player/PlayerFragment.kt` y `res/layout/player_layout.xml`: la señal «Audio completo» / «Audio de Twitch» sobre
+  la barra del reproductor.
+- `ui/common/VideosAdapter.kt` y `res/layout/fragment_videos_list_item.xml`: la etiqueta «Audio completo» en las
+  tarjetas de VOD.
+- `ui/settings/SettingsActivity.kt` y `res/xml/root_preferences.xml`: «Servidor de grabaciones», lo primero de Ajustes.
 - `ui/chat/ChatFragment.kt`: el chat de un VOD puede pedir la posición a la actividad de tele.
 - `ui/main/MainActivity.kt`, `ui/settings/SettingsActivity.kt` y `res/xml/update_preferences.xml`:
   el actualizador de Xtra busca en las releases de AudioVOD, viene activado y mira cada día (Xtra, cada siete).

@@ -146,6 +146,17 @@ fun diaCorto(epochSegundos: Double? = null, iso: String? = null): String {
     return formatoDia.format(fecha).trimEnd('.')
 }
 
+/** Aviso al caerse el servidor con un vídeo en marcha, o si no responde al abrirlo (tele y móvil). */
+const val AVISO_SIN_SERVIDOR = "Sin conexión con tu servidor: suena el audio de Twitch"
+
+/** Estado del servidor de grabaciones en Ajustes (tele y móvil). [conectado] es null mientras se comprueba. */
+fun estadoServidor(configurado: Boolean, conectado: Boolean?, grabaciones: Int): String = when {
+    !configurado -> "Sin configurar: los vídeos suenan con el audio de Twitch."
+    conectado == true -> "Conectado · $grabaciones ${if (grabaciones == 1) "grabación" else "grabaciones"}"
+    conectado == false -> "Sin conexión"
+    else -> "Conectando…"
+}
+
 fun resumenTramos(tramos: List<Tramo>): String {
     val total = tramos.sumOf { it.duracion }.toLong()
     return "${duracionLarga(total)} recuperados en ${tramos.size} ${if (tramos.size == 1) "tramo" else "tramos"}"

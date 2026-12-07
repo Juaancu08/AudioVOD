@@ -396,6 +396,20 @@ class ExoPlayerService : BasePlaybackService() {
 
                 override fun onPlayerError(error: PlaybackException) {
                     updatePlaybackState()
+                    // AudioVOD: si falla con el audio del servidor (se ha caído), se sigue en el mismo punto con el de Twitch.
+                    if (type == VIDEO) {
+                        com.github.andreyasadchy.xtra.tv.AvodMovil.sinServidor(videoId)?.let { url ->
+                            playlistUrl = url
+                            serviceListener?.toast(com.github.andreyasadchy.xtra.tv.AVISO_SIN_SERVIDOR, Toast.LENGTH_LONG)
+                            player?.let { player ->
+                                val playbackPosition = player.currentPosition
+                                player.setMediaItem(MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build())
+                                player.prepare()
+                                player.seekTo(playbackPosition)
+                            }
+                            return
+                        }
+                    }
                     when (type) {
                         STREAM -> {
                             val responseCode = (player?.playerError?.cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode ?: 0
@@ -746,6 +760,10 @@ class ExoPlayerService : BasePlaybackService() {
     private fun start(restorePauseState: Boolean) {
         lifecycleScope.launch {
             restorePlaybackState()
+            // AudioVOD: sin intermediarios contra anuncios, tampoco al restaurar un estado guardado. Piden la lista sin
+            // la sesión y Twitch entonces no da el 1440p; el directo se pide como en la tele (getStreamPlaylistUrl).
+            useCustomProxy = false
+            useStreamProxy = false
             when (type) {
                 STREAM -> {
                     started = true
@@ -758,11 +776,6 @@ class ExoPlayerService : BasePlaybackService() {
                                     setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, true)
                                 }.build()
                             }
-                        }
-                    } else {
-                        useCustomProxy = prefs().getBoolean(C.PLAYER_USE_CUSTOM_PROXY, true)
-                        if (!useCustomProxy) {
-                            useStreamProxy = prefs().getBoolean(C.PLAYER_USE_STREAM_PROXY, false)
                         }
                     }
                     if (useCustomProxy) {
@@ -1232,27 +1245,10 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     private suspend fun getStreamPlaylistUrl(channelLogin: String, streamProxy: StreamProxy? = null): String? {
+        // AudioVOD: el directo se pide igual que en la tele, a Twitch y con la sesión (así sale el 1440p).
         return try {
-            xtraModule.playerRepository.loadStreamPlaylistUrl(
-                context = this,
-                networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                gqlHeaders = TwitchApiHelper.getGQLHeaders(this, prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_STREAM, true)),
-                channelLogin = channelLogin,
-                platform = prefs().getString(C.TOKEN_PLATFORM, "web"),
-                playerType = prefs().getString(C.TOKEN_PLAYER_TYPE, "site"),
-                supportedCodecs = prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264"),
-                proxyPlaybackAccessToken = streamProxy != null,
-                proxyHost = streamProxy?.host,
-                proxyPort = streamProxy?.port,
-                proxyUser = streamProxy?.username,
-                proxyPassword = streamProxy?.password,
-                proxyTimeout = prefs().getString(C.PROXY_TIMEOUT, "3000")?.toIntOrNull() ?: 3000,
-                enableIntegrity = prefs().getBoolean(C.ENABLE_INTEGRITY, false) && streamProxy == null
-            )
+            com.github.andreyasadchy.xtra.tv.Repositorio(this).urlDirecto(channelLogin)
         } catch (e: Exception) {
-            if (e.message == C.FAILED_INTEGRITY_CHECK) {
-                integrity.emit("refreshStream")
-            }
             null
         }
     }
@@ -1266,13 +1262,8 @@ class ExoPlayerService : BasePlaybackService() {
             } ?: savedPosition ?: 0
             if (qualities.isNullOrEmpty()) {
                 val result = try {
-                    xtraModule.playerRepository.loadVideoPlaylistUrl(
-                        networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                        gqlHeaders = TwitchApiHelper.getGQLHeaders(this@ExoPlayerService, prefs().getBoolean(C.TOKEN_INCLUDE_TOKEN_VIDEO, true)),
-                        videoId = videoId,
-                        supportedCodecs = prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264"),
-                        enableIntegrity = prefs().getBoolean(C.ENABLE_INTEGRITY, false),
-                    )
+                    // AudioVOD: la lista se pide igual que en la tele (con la sesión, así sale el 1440p).
+                    com.github.andreyasadchy.xtra.tv.Repositorio(this@ExoPlayerService).listaVod(videoId)
                 } catch (e: Exception) {
                     if (e.message == C.FAILED_INTEGRITY_CHECK) {
                         integrity.emit("refreshVideo")
@@ -1285,7 +1276,6 @@ class ExoPlayerService : BasePlaybackService() {
                     // AudioVOD: si el servidor tiene la grabación de este directo, se carga con el audio completo.
                     com.github.andreyasadchy.xtra.tv.AvodMovil.preparar(this@ExoPlayerService, videoId, result.first)?.let {
                         playlistUrl = it
-                        serviceListener?.toast("AudioVOD: audio completo", Toast.LENGTH_SHORT)
                     }
                 }
             }

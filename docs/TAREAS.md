@@ -21,15 +21,13 @@ lo de largo plazo está en `docs/PLAN.md`.
 en `docs/ARQUITECTURA.md` y una comprobación de un solo comando (`tools/check.ps1`, hoy en `CHECK: BIEN`).
 
 **Vuelta a la 0.1.0 (decidido por ti el 2026-12-06, `docs/PLAN.md`).** La numeración empieza de nuevo: la release
-v1.3.0 y su etiqueta se borran y la primera versión publicada será la 0.1.0. Tú desinstalas la vieja del móvil y
-Chrome y pones la 0.1.0; en el Chromecast la puso Claude. La tele TCL queda fuera (decidido por ti el 2026-12-06,
+v1.3.0 y su etiqueta se borraron y la primera versión publicada es la 0.1.0. La tele TCL queda fuera (decidido por ti el 2026-12-06,
 `docs/PLAN.md`): solo hace de pantalla del Chromecast.
 
-**En curso: «Actualizaciones solas»** (orden decidido por ti el 2026-12-06). La tele, el móvil y la extensión ya se
-probaron contra una release publicada, con copias que se hacían pasar por más viejas (`docs/HERRAMIENTAS.md`, «Probar
-una actualización»). La 0.1.0 y la 0.1.1 de prueba están publicadas (con tu sí); la prueba de verdad es que el
-Chromecast, el móvil y la extensión con la 0.1.0 encuentren la 0.1.1. Después, propuesta de Claude: «En el Chromecast»
-y «Audio».
+**Lote «Audio» terminado, para probar (Audio, 4 a 8).** En el móvil: la señal de qué audio suena en el reproductor,
+la etiqueta «Audio completo» en las listas, el estado del servidor en Ajustes y la calidad 1440p; y en la tele y el móvil,
+que si el servidor se cae a mitad de vídeo siga sonando Twitch y lo diga. Se ve con la versión nueva instalada. Lo que
+queda de «Actualizaciones solas» es para probar cuando puedas.
 
 **Espera por ti.**
 
@@ -52,23 +50,19 @@ compila y mira la sintaxis (objetivo «Pruebas»).
 
 > Que la tele, el Chromecast, los móviles y Chrome tengan siempre la última versión sin hacer nada.
 
-- [>] Tele · La 0.1.0 instalada en el Chromecast y el móvil, y la extensión en Chrome, con el servidor puesto (cuando puedas)
-  > Chromecast: comprobado el 2026-12-06 (la instaló Claude por cable con tu sí, con el servidor guardado; dijiste
-  > «salen» las grabaciones). La tele TCL queda fuera: según dijiste, en ella ya no se puede instalar la app.
-  > Falta el móvil (desinstalar la vieja, instalar `AudioVOD-tv.apk` de la release y poner la dirección en Ajustes →
-  > Servidor de grabaciones) y Chrome (quitar la extensión y abrir `instalar-extension.cmd`). Hecho cuando los dos
-  > abren AudioVOD 0.1.0 con las grabaciones cargadas.
-- [>] Tele · Una versión nueva llega sola a la app de tele
+- [x] Tele · La 0.1.0 instalada en el Chromecast y el móvil, y la extensión en Chrome, con el servidor puesto
+  > La tele TCL queda fuera: según dijiste, en ella ya no se puede instalar la app.
+- [x] Tele · Una versión nueva llega sola a la app de tele
   > Hecho cuando el Chromecast con la 0.1.0 avisa en Ajustes, instala la 0.1.1 y sigue con el servidor puesto y la
   > sesión de Twitch.
-- [>] Móvil · Una versión nueva llega sola a la interfaz de móvil (Xtra)
+- [x] Móvil · Una versión nueva llega sola a la interfaz de móvil (Xtra)
   > Hecho cuando la interfaz de Xtra encuentra la 0.1.1 de prueba en la release y la instala.
 - [~] PC · El instalador de la extensión baja la última versión de GitHub (cuando puedas)
   > Solo se probó con un archivo local. Para ti: en el otro Windows, al abrir `instalar-extension.cmd` la extensión queda
   > cargada en Chrome con la versión de la última release.
-- [>] Chrome · La extensión avisa de una versión nueva
+- [x] Chrome · La extensión avisa de una versión nueva
   > Hecho cuando, con la 0.1.0 cargada y la 0.1.1 de prueba publicada, su ventana lo avisa.
-- [~] Tele · La primera actualización en cada aparato no se corta al dar el permiso de instalar
+- [x] Tele · La primera actualización en cada aparato no se corta al dar el permiso de instalar
   > Para ti: sin el permiso, «Actualizar» abre el ajuste de Android con el aviso «Para actualizarse, AudioVOD necesita
   > permiso para instalar apps»; al activarlo y volver atrás, la instalación sigue sola (al pasar a la 0.1.1).
 - [~] Tele · Los avisos de Android al actualizar dicen «AudioVOD», no «Xtra»
@@ -134,8 +128,24 @@ compila y mira la sintaxis (objetivo «Pruebas»).
 - [ ] Interno · Una grabación con huecos: en el hueco suena Twitch y después vuelve la grabación
   > Hay código para ello, sin probar. Hecho cuando una prueba con una grabación con un hueco lo comprueba en la app y en
   > la extensión.
-- [ ] Interno · Si el servidor se cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y lo avisa
-  > Hay código para ello, sin probar. Hecho cuando se prueba cortando el servidor de pruebas a mitad de un VOD.
+- [~] Tele · Si el servidor se cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y lo avisa
+  > Probado en la tele y el móvil virtuales cortando un servidor de pruebas. Para ti: si un día el servidor no
+  > responde a mitad de un VOD, el vídeo sigue, sale «Sin conexión con tu servidor: suena el audio de Twitch» y la señal
+  > pasa a «Audio de Twitch». En la tele hay un salto corto al cambiar.
+- [~] Móvil · En el reproductor, una señal dice si suena el audio de tu servidor o el de Twitch, como en la tele
+  > Para ti: en la interfaz de móvil, arriba en el reproductor, un VOD con grabación dice «Audio completo» y uno sin
+  > grabación dice «Audio de Twitch».
+- [~] Móvil · En las listas de vídeos, los VOD con grabación llevan la etiqueta «Audio completo»
+  > Para ti: en los vídeos de un canal grabado, los VOD con grabación llevan la etiqueta azul arriba a la derecha y los
+  > demás no.
+- [~] Móvil · En Ajustes se ve el estado del servidor («Conectado · N grabaciones», «Sin conexión», «Sin configurar»), como en la tele
+  > Para ti: en Ajustes de la interfaz de móvil, la primera fila «Servidor de grabaciones» dice «Conectado · N
+  > grabaciones». Al pulsarla puedes cambiar o quitar la dirección; si la nueva no responde, no se guarda.
+- [~] Móvil · En la interfaz de móvil sale la calidad 1440p (2K), como en la tele (cuando puedas)
+  > En los directos, el móvil pedía la lista a servidores contra anuncios, sin tu sesión, y Twitch así no da el 1440p.
+  > Ahora pide directos y VOD como la tele (en los directos salen anuncios, decidido por ti, `docs/PLAN.md`). Para ti,
+  > con la versión nueva: en un directo y en un VOD de un canal que emita en 1440p, el engranaje del reproductor ofrece «1440p60» y, al
+  > elegirlo, se ve.
 
 ## Servidor
 
@@ -152,6 +162,8 @@ compila y mira la sintaxis (objetivo «Pruebas»).
   > `Repositorio.listaHls`, `maestraConAudio` y `FuenteAvod.etiquetaId3`, con un `info.json` de muestra.
 - [ ] Interno · Pruebas del grabador: leer las tramas de audio, su marca de tiempo y el índice, con trozos de muestra
 - [ ] Interno · Pruebas de comparar versiones, en la app (`Actualizador.esMasNueva`) y en la extensión (`masNueva`)
+- [ ] Interno · Pruebas del audio en el móvil: la caché del índice (`AvodMovil.grabaciones`), `sinServidor` y
+  `estadoServidor`
 - [ ] Interno · Pruebas de la extensión: colocar el audio en su segundo del VOD y respetar los huecos
 - [ ] Interno · El check vigila que la dirección del servidor no entra en git
   > Leyéndola de `privado/PRIVADO.md` (si está) y buscándola en lo que va a git, sin enseñarla.
@@ -160,6 +172,16 @@ compila y mira la sintaxis (objetivo «Pruebas»).
 
 - [ ] Interno · Revisar el código entero y apuntar lo encontrado en `docs/REVISION.md`, con su arreglo y su tarea
   > Espera por ti, 4.
+- [ ] Móvil · La interfaz de móvil se cerró una vez al abrir un enlace de Twitch
+  > Visto por Claude el 2026-12-07 en el móvil virtual, justo después de forzar el cierre de la app por adb; no se
+  > repitió. El fallo está dentro de Xtra (`PlayerFragment.minimize`). Hecho cuando se sabe si pasa en uso normal y,
+  > si pasa, deja de pasar.
+- [ ] Móvil · El reproductor alternativo de Xtra y las descargas de directos siguen usando los servidores contra anuncios
+  > Lo vio la revisión del lote «Audio». El reproductor normal ya pide las listas como la tele; el alternativo
+  > (`MediaPlayerService`) y las descargas (`StreamDownloadService`, `DownloadViewModel`) no, y su ajuste está
+  > escondido. Hecho cuando piden igual que la tele, o se esconden si no hacen falta.
+- [ ] Móvil · Los VOD guardados (marcadores) llevan también la etiqueta «Audio completo»
+  > Lo vio la revisión del lote «Audio»: `BookmarksAdapter` usa la misma tarjeta pero no la etiqueta.
 
 ## Funciones de Xtra en la tele
 

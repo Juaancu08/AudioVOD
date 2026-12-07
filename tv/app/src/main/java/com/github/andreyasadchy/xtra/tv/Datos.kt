@@ -14,6 +14,7 @@ import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.prefs
 import com.github.andreyasadchy.xtra.util.tokenPrefs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -133,18 +134,43 @@ class Repositorio(private val context: Context) {
     private val xtra get() = (context.applicationContext as XtraApp).xtraModule
     private val propias = context.getSharedPreferences("audiovod_tv", Context.MODE_PRIVATE)
 
-    // Cliente propio, sin el registro detallado que Xtra activa en pruebas (dejaría la dirección del servidor en el registro).
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .build()
+    private val http get() = HTTP
 
     /** Dirección del servidor con su clave. Se guarda solo en el dispositivo; el APK no la lleva. */
     var servidor: String
         get() = propias.getString("servidor", null)?.trim()?.trimEnd('/').orEmpty()
         set(v) = propias.edit { putString("servidor", normalizarServidor(v) ?: "") }
 
+    /**
+     * Pone [texto] como dirección del servidor solo si responde; si no, deja la que había. Devuelve null si se ha
+     * guardado, o el motivo para enseñárselo al usuario. Es lo mismo en la tele y en el móvil.
+     */
+    suspend fun cambiarServidor(texto: String): String? {
+        val url = normalizarServidor(texto) ?: return "Escribe la dirección completa, por ejemplo https://algo.duckdns.org/clave"
+        val anterior = servidor
+        servidor = url
+        return try {
+            indice()
+            null
+        } catch (e: CancellationException) {
+            servidor = anterior
+            throw e
+        } catch (e: Exception) {
+            servidor = anterior
+            "No responde: revisa la dirección y la clave. No se ha guardado."
+        }
+    }
+
     companion object {
+        // Un solo cliente para toda la app, sin el registro detallado que Xtra activa en pruebas (dejaría la dirección
+        // del servidor en el registro). Así crear un Repositorio no cuesta nada.
+        private val HTTP: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(20, TimeUnit.SECONDS)
+                .build()
+        }
+
         /** Acepta la dirección con o sin «https://» y con espacios o una barra final; null si no lo parece. */
         fun normalizarServidor(texto: String): String? {
             var t = texto.trim().trimEnd('/')
@@ -455,6 +481,12 @@ class Repositorio(private val context: Context) {
             C.OKHTTP, cabeceras(), slug, context.prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264"), false
         )?.filter { !it.url.isNullOrBlank() }?.maxByOrNull { it.resolution ?: 0 }?.url
 
+    /*
+     * Las listas de Twitch se piden siempre así, en la tele y en la interfaz de móvil: directamente a Twitch, con la
+     * sesión del usuario y pidiendo HEVC/AV1. Twitch solo da el 1440p con sesión: por eso el móvil no usa los
+     * intermediarios contra anuncios de Xtra, que piden la lista sin ella.
+     */
+
     /** Dirección de la lista de un directo en vivo. */
     suspend fun urlDirecto(login: String): String = xtra.playerRepository.loadStreamPlaylistUrl(
         context, C.OKHTTP, cabeceras(), login,
@@ -463,10 +495,13 @@ class Repositorio(private val context: Context) {
         false, null, null, null, null, 3000, false,
     )
 
-    /** Dirección de la lista maestra del VOD en Twitch (con la sesión del usuario si la hay). */
-    suspend fun urlLista(videoId: String): String = xtra.playerRepository.loadVideoPlaylistUrl(
+    /** Lista maestra del VOD en Twitch y las calidades de reserva que trae su permiso (las usa el móvil). */
+    suspend fun listaVod(videoId: String): Pair<String, List<String>> = xtra.playerRepository.loadVideoPlaylistUrl(
         C.OKHTTP, cabeceras(), videoId, context.prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264"), false
-    ).first
+    )
+
+    /** Dirección de la lista maestra del VOD en Twitch. */
+    suspend fun urlLista(videoId: String): String = listaVod(videoId).first
 
     /**
      * Descarga la lista maestra del VOD y una de sus listas de segmentos para saber:

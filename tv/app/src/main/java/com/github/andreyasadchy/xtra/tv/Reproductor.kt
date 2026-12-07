@@ -159,6 +159,9 @@ class EstadoReproductor(
     /** Hay grabación del servidor utilizable para este vídeo. */
     var hayServidor by mutableStateOf(grabacion != null)
 
+    /** El servidor tiene la grabación de este vídeo, aunque ahora no se pueda usar (se ha caído). */
+    val hayGrabacion = grabacion != null
+
     /** El usuario quiere oír el audio del servidor (por defecto sí). */
     var usarServidor by mutableStateOf(true)
 
@@ -268,7 +271,7 @@ class EstadoReproductor(
             if (modo != Modo.TWITCH) {
                 // Si falla con nuestro audio, se sigue solo con Twitch para no dejar al usuario sin vídeo.
                 falloServidor = true
-                aviso = "No se ha podido cargar el audio del servidor. Suena el de Twitch."
+                aviso = AVISO_SIN_SERVIDOR
                 recargar()
             } else if (enVivo && reintentosVivo < 4) {
                 // En un directo es normal quedarse atrás o perder un trozo: se vuelve a enganchar al vivo.
@@ -345,7 +348,7 @@ class EstadoReproductor(
                     huecos = lista?.huecos.orEmpty()
                 } catch (e: Exception) {
                     falloServidor = true
-                    aviso = "No se ha podido conectar con el servidor de grabaciones. Suena el audio de Twitch."
+                    aviso = AVISO_SIN_SERVIDOR
                 }
             }
             hayServidor = lista != null && !falloServidor
