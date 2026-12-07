@@ -7,7 +7,7 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
-## Sin publicar · 2026-12-07 · Sin cortes al minimizar Chrome
+## 0.2.2 · 2026-12-07 · Sin cortes al minimizar Chrome
 
 - **Extensión de Chrome:** con Chrome minimizado, el audio recuperado ya no se corta. Chrome daba por muda la salida de
   sonido de la extensión y, al minimizar, frenaba el vídeo; el audio se recolocaba cada 2 s.

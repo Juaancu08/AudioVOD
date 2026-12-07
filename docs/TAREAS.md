@@ -30,7 +30,7 @@ v1.3.0 y su etiqueta se borraron y la primera versión publicada es la 0.1.0. La
 nuevo que se oye está en el móvil: en un hueco suena Twitch y después vuelve la grabación, como en la tele. La medida
 de sincronía de este lote encontró Audio 9.
 
-**Lote «Audio 4» (Audio 1 y Audio 9), sin publicar (2026-12-07).** Lo que se oye es nuevo en Chrome: minimizado, el
+**Lote «Audio 4» (Audio 1 y Audio 9), publicado en la 0.2.2 (2026-12-07).** Lo que se oye es nuevo en Chrome: minimizado, el
 audio recuperado ya no se corta (Audio 1, para probar). Audio 9 era un error de la medida: la grabación cuadra con el
 vídeo. Para el siguiente lote: el lip sync que notas (Audio 10) y el reproductor restaurado del móvil (Audio 11).
 
