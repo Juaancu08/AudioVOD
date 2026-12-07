@@ -26,7 +26,7 @@ v1.3.0 y su etiqueta se borraron y la primera versión publicada es la 0.1.0. La
 
 **Lote «Audio» publicado en la 0.2.0 (2026-12-07).**
 
-**Lote «Audio 3» (grabaciones con huecos), terminado y sin publicar (2026-12-07).** Audio 3 y las pruebas 1 y 5. Lo
+**Lote «Audio 3» (grabaciones con huecos), publicado en la 0.2.1 (2026-12-07).** Audio 3 y las pruebas 1 y 5. Lo
 nuevo que se oye está en el móvil: en un hueco suena Twitch y después vuelve la grabación, como en la tele. La medida
 de sincronía de este lote encontró Audio 9.
 
