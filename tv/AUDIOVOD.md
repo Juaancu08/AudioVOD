@@ -21,9 +21,10 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `Pantallas.kt` | Inicio, Siguiendo, Explorar, Buscar, Ajustes, página de canal y de categoría, inicio de sesión |
 | `PantallaReproductor.kt` | Interfaz del reproductor: controles, barra con tramos y miniaturas, chat, opciones |
 | `Reproductor.kt` | Lógica del reproductor: modos de carga, calidades, saltos, posición |
-| `Datos.kt` | Servidor de AudioVOD (índice, lista HLS) y consultas a Twitch a través de Xtra |
+| `Datos.kt` | Servidor de AudioVOD (índice, info de cada grabación) y consultas a Twitch a través de Xtra |
+| `ListasHls.kt` | Sin Android, probado en el PC (`app/src/test`): lista de audio con sus huecos, lista maestra con nuestra pista y la regla de cuándo suena Twitch en un hueco |
 | `FuenteAvod.kt` | Fuente de datos que sirve las listas `avod://` y antepone la etiqueta ID3 a cada trozo |
-| `AvodMovil.kt` | Interfaz de móvil: audio del servidor en el reproductor de Xtra (y vuelta al de Twitch si el servidor se cae), señal de qué audio suena y etiqueta «Audio completo» en las listas |
+| `AvodMovil.kt` | Interfaz de móvil: audio del servidor en el reproductor de Xtra, el de Twitch en los huecos de la grabación (y hasta el final si el servidor se cae), señal de qué audio suena y etiqueta «Audio completo» en las listas |
 | `AjustesMovil.kt` | Interfaz de móvil: «Servidor de grabaciones» en Ajustes, con su estado y la dirección; esconde los ajustes de intermediarios, que no se usan |
 | `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Botones, tarjetas, iconos, colores, tipografías y formatos |
 | `Depuracion.kt` | Medición de sincronía, desactivada salvo que se pida por adb |
@@ -35,12 +36,15 @@ Recursos propios (fuera de esa carpeta): `res/values/audiovod.xml` (estilo de la
 
 Archivos de Xtra tocados, a propósito pocos:
 
-- `app/build.gradle.kts` y `gradle/libs.versions.toml`: Compose, identificador `com.audiovod.tv` y
-  versión leída del archivo `VERSION` de la raíz.
+- `app/build.gradle.kts` y `gradle/libs.versions.toml`: Compose, identificador `com.audiovod.tv`,
+  versión leída del archivo `VERSION` de la raíz y lo de las pruebas del PC (JUnit, `org.json` y
+  `isReturnDefaultValues`).
 - `app/src/main/AndroidManifest.xml`: `TvActivity` como entrada desde el inicio de Android TV, el nombre de la app
   («AudioVOD», el que enseña Android al instalar y en el inicio del móvil) y las actividades y receptores propios.
 - `ui/player/ExoPlayerService.kt`: carga del VOD con la pista de audio del servidor y, si falla, sigue con la de
-  Twitch en el mismo punto. Las listas del VOD y del directo se piden con `Repositorio.listaVod` y `urlDirecto`,
+  Twitch en el mismo punto (`avodCambiar`). Tras cargar un VOD, una línea arranca `AvodMovil.vigilar`, que cambia
+  de lista en el mismo punto al entrar y al salir de cada hueco de la grabación. Las listas del VOD y del directo se
+  piden con `Repositorio.listaVod` y `urlDirecto`,
   como en la tele, y sin los intermediarios contra anuncios de Xtra: piden la lista sin la sesión y Twitch entonces no
   da el 1440p. El código de Xtra de los intermediarios y del `integrity` del VOD se queda sin borrar aunque ya no se
   usa: así el archivo cambia poco y traer novedades de Xtra sigue siendo fácil. Solo afecta al reproductor normal

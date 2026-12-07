@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -30,10 +31,12 @@ import kotlinx.coroutines.withContext
  * AudioVOD en la interfaz de móvil (la de Xtra): el audio del servidor en el reproductor, la señal de qué audio suena
  * y la etiqueta «Audio completo» en las listas de vídeos.
  *
- * Xtra llama a [preparar] justo antes de cargar un VOD. Si el servidor tiene la grabación completa de ese directo, se
- * devuelve una dirección «avod://» con la lista de Twitch y nuestra pista de audio dentro; si no, null y Xtra sigue
- * como siempre. [fabrica] envuelve la fuente de datos de Xtra para que entienda esas direcciones. Si el reproductor
- * falla con nuestro audio (el servidor se ha caído), [sinServidor] da la lista de Twitch para seguir con su audio.
+ * Xtra llama a [preparar] justo antes de cargar un VOD. Si el servidor tiene la grabación de ese directo, se devuelve
+ * una dirección «avod://» con la lista de Twitch y nuestra pista de audio dentro; si no, null y Xtra sigue como siempre.
+ * [fabrica] envuelve la fuente de datos de Xtra para que entienda esas direcciones. Si la grabación tiene huecos, en
+ * ellos suena el audio de Twitch, igual que en la tele: [vigilar] mira el vídeo mientras avanza y, con [alAvanzar],
+ * cambia de lista al entrar y al salir de cada hueco (también en «solo audio»). Si el reproductor falla con nuestro
+ * audio (el servidor se ha caído), [sinServidor] da la lista de Twitch para seguir con su audio.
  */
 @OptIn(UnstableApi::class)
 object AvodMovil {
@@ -51,8 +54,17 @@ object AvodMovil {
     @Volatile
     private var actual: FuenteAvod.Contenido? = null
 
+    /** Una lista entera (imagen y sonido) y su variante de solo audio, si la hay. */
+    private class Listas(val completa: String, val soloAudio: String?)
+
+    /** Lo preparado para el VOD que suena: sus huecos y las listas con nuestro audio y con el de Twitch. */
+    private class Preparado(val videoId: String, val huecos: List<Tramo>, val servidor: Listas, val twitch: Listas)
+
+    /** Un cambio de lista: [cargar] es la que se carga ahora y [completa], la lista entera del mismo audio. */
+    class Cambio(val cargar: String, val completa: String)
+
     @Volatile
-    private var urlTwitch: String? = null
+    private var preparado: Preparado? = null
 
     private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -110,50 +122,111 @@ object AvodMovil {
         return guardado.grabaciones.takeIf { guardado.servidor == Repositorio(context.applicationContext).servidor }
     }
 
+    /**
+     * Prepara el VOD [videoId]. Devuelve la lista con nuestro audio, con la que hay que cargarlo en vez de la de Twitch
+     * ([urlTwitch]), o null si no hay grabación.
+     */
     suspend fun preparar(context: Context, videoId: String, urlTwitch: String): String? {
         _suena.value = null
         actual = null
-        this.urlTwitch = urlTwitch
-        val url = try {
+        preparado = null
+        val grabacion = try {
             conAudio(context, videoId, urlTwitch)
         } catch (e: Exception) {
             Log.w("AudioVOD", "sin audio del servidor para el vídeo $videoId", e)
             null
         }
-        _suena.value = videoId to (if (url != null) Suena.SERVIDOR else Suena.TWITCH)
-        return url
+        if (grabacion == null) {
+            _suena.value = videoId to Suena.TWITCH
+            return null
+        }
+        val (huecos, soloAudioTwitch) = grabacion
+        return elegir(videoId, huecos, FuenteAvod.URI_MAESTRA, FuenteAvod.URI_AUDIO, urlTwitch, soloAudioTwitch)
     }
 
-    private suspend fun conAudio(context: Context, videoId: String, urlTwitch: String): String? {
+    /**
+     * Deja preparada la grabación en [actual] y devuelve sus huecos y la pista de solo audio de Twitch; null si no se
+     * puede usar.
+     */
+    private suspend fun conAudio(context: Context, videoId: String, urlTwitch: String): Pair<List<Tramo>, String?>? {
         val repo = Repositorio(context.applicationContext)
         if (repo.servidor.isBlank()) return null
         val grabacion = grabaciones(context).firstOrNull { it.vodId == videoId } ?: return null
         val analisis = repo.analizarVod(urlTwitch)
         if (analisis.discontinuidades) return null
         val lista = repo.listaHls(grabacion, repo.info(grabacion), analisis.duracion) ?: return null
-        // En el móvil solo se usa la grabación si está entera: con huecos, mejor el audio de Twitch.
-        if (lista.huecos.isNotEmpty()) return null
-        val maestra = repo.maestraConAudio(analisis.maestra, FuenteAvod.URI_AUDIO, conSoloAudio = true) ?: return null
+        val maestra = ListasHls.maestraConAudio(analisis.maestra, FuenteAvod.URI_AUDIO, conSoloAudio = true) ?: return null
         actual = FuenteAvod.Contenido(
             mapOf("maestra.m3u8" to maestra.toByteArray(), "audio.m3u8" to lista.texto.toByteArray()),
             repo.servidor,
             lista.marcas,
         )
-        return FuenteAvod.URI_MAESTRA
+        return lista.huecos to ListasHls.soloAudio(analisis.maestra)
     }
 
     /**
-     * El reproductor ha fallado. Si sonaba el audio del servidor, se deja y se devuelve la lista de Twitch para seguir
-     * con su audio; si no, null (el fallo no es nuestro y Xtra sigue como siempre).
+     * Apunta lo preparado y devuelve la lista con la que empezar: siempre la nuestra, para que Xtra saque de ella sus
+     * calidades y su «solo audio» sea el de la grabación. Si se empieza en un hueco, [vigilar] cambia enseguida.
+     */
+    internal fun elegir(
+        videoId: String, huecos: List<Tramo>, urlServidor: String, soloAudioServidor: String?,
+        urlTwitch: String, soloAudioTwitch: String?,
+    ): String {
+        preparado = Preparado(videoId, huecos, Listas(urlServidor, soloAudioServidor), Listas(urlTwitch, soloAudioTwitch))
+        _suena.value = videoId to Suena.SERVIDOR
+        return urlServidor
+    }
+
+    /**
+     * Se llama mientras avanza el VOD [videoId] (también tras un salto), con la lista que está [cargada]. Si entra en un
+     * hueco de la grabación devuelve la lista de Twitch, y al salir de él la nuestra, para cargarla en el mismo punto: la
+     * de solo audio si es lo que suena. Si no hay que cambiar, null.
+     */
+    fun alAvanzar(videoId: String?, posicionMs: Long, cargada: String?): Cambio? {
+        val p = preparado ?: return null
+        val (video, suena) = _suena.value ?: return null
+        if (p.huecos.isEmpty() || video != videoId || p.videoId != videoId) return null
+        val toca = if (ListasHls.enHueco(p.huecos, posicionMs / 1000.0)) Suena.TWITCH else Suena.SERVIDOR
+        if (toca == suena) return null
+        Log.i("AudioVOD", "${if (toca == Suena.SERVIDOR) "fin del hueco" else "hueco"} en el segundo ${posicionMs / 1000}: suena ${if (toca == Suena.SERVIDOR) "la grabación" else "Twitch"}")
+        _suena.value = video to toca
+        val destino = if (toca == Suena.SERVIDOR) p.servidor else p.twitch
+        val soloAudio = cargada != null && (cargada == p.servidor.soloAudio || cargada == p.twitch.soloAudio)
+        return Cambio(if (soloAudio) destino.soloAudio ?: destino.completa else destino.completa, destino.completa)
+    }
+
+    /**
+     * Mientras [sigue] y el VOD [videoId] sea el preparado, cada medio segundo mira si entra o sale de un hueco de la
+     * grabación y, si toca, llama a [cambiar]. No empieza hasta que el reproductor está [listo]. Null si no hay huecos.
+     */
+    fun vigilar(
+        alcance: CoroutineScope, videoId: String?, sigue: () -> Boolean, listo: () -> Boolean,
+        posicion: () -> Long?, cargada: () -> String?, cambiar: (Cambio) -> Unit,
+    ): Job? {
+        val p = preparado?.takeIf { it.videoId == videoId && it.huecos.isNotEmpty() } ?: return null
+        return alcance.launch {
+            while (sigue() && preparado === p) {
+                delay(500)
+                if (!listo()) continue
+                val ms = posicion() ?: break
+                alAvanzar(videoId, ms, cargada())?.let(cambiar)
+            }
+        }
+    }
+
+    /**
+     * El reproductor ha fallado. Si sonaba el audio del servidor, se deja hasta el final del vídeo y se devuelve la
+     * lista de Twitch para seguir con su audio; si no, null (el fallo no es nuestro y Xtra sigue como siempre).
      */
     fun sinServidor(videoId: String?): String? {
         val (video, suena) = _suena.value ?: return null
         // Solo si lo preparado es el vídeo que suena ahora: si no, la lista de Twitch sería la de otro vídeo.
+        val p = preparado?.takeIf { it.videoId == videoId } ?: return null
         if (suena != Suena.SERVIDOR || video != videoId) return null
-        val url = urlTwitch ?: return null
         Log.w("AudioVOD", "el audio del servidor ha fallado en el vídeo $video: se sigue con el de Twitch")
+        preparado = null
         _suena.value = video to Suena.TWITCH
-        return url
+        return p.twitch.completa
     }
 
     /** Enseña en [vista] qué audio suena en el VOD [videoId] mientras [dueno] está a la vista. */

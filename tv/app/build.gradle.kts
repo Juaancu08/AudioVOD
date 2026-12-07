@@ -62,6 +62,8 @@ android {
     lint {
         disable += "ContentDescription"
     }
+    // AudioVOD: en las pruebas del PC, Android (p. ej. Log) no hace nada en vez de fallar
+    testOptions.unitTests.isReturnDefaultValues = true
     packaging.jniLibs.excludes.addAll(listOf(
         "lib/x86/libtranslate_jni.so",
         "lib/x86/liblanguage_id_l2c_jni.so",
@@ -131,6 +133,10 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.activity.compose)
     implementation(libs.coil.compose)
+
+    // AudioVOD: pruebas en el PC de la lógica sin Android (app/src/test, las lanza tools/check.ps1)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
 
 apollo {

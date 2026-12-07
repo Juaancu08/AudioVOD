@@ -7,6 +7,12 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Sin publicar · 2026-12-07 · Grabaciones con huecos
+
+- **Si a una grabación le falta un trozo** (por ejemplo, el servidor se cortó a mitad de directo), en ese tramo suena
+  el audio de Twitch y al acabar vuelve la grabación, sincronizada. En el móvil es nuevo: antes, con un solo hueco
+  sonaba el audio de Twitch en todo el VOD. En la tele y el móvil hay un salto corto en cada cambio.
+
 ## 0.2.0 · 2026-12-07 · Audio en el móvil
 
 - **El móvil dice qué audio suena:** en el reproductor, «Audio completo» (tu servidor) o «Audio de Twitch»; en las

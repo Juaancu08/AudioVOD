@@ -4,7 +4,7 @@
 #   powershell -File tools/check.ps1 -SinApp    sin compilar la app (lo rápido: servidor, extensión y repositorio)
 #
 # Termina con «CHECK: BIEN» o con «CHECK: MAL» y la parte que ha fallado.
-# Todavía no hay pruebas automáticas: está apuntado en docs/TAREAS.md («Pruebas»). Cuando las haya, entran aquí.
+# Las pruebas automáticas están en tools/pruebas (extensión) y tv/app/src/test (app); ver docs/HERRAMIENTAS.md.
 
 param([switch]$SinApp)
 
@@ -63,7 +63,7 @@ if (-not (Invoke-Paso 'Versión: VERSION y extensión iguales' $root {
 
 # --- Servidor y herramientas en Python: que se dejen leer (sin escribir __pycache__)
 if (-not (Invoke-Paso 'Servidor: Python sin errores de sintaxis' $root {
-    python -c "import ast, sys; [ast.parse(open(f, encoding='utf-8').read(), f) for f in sys.argv[1:]]" servidor/grabador.py herramientas/vod_1440.py
+    python -c "import ast, sys; [ast.parse(open(f, encoding='utf-8').read(), f) for f in sys.argv[1:]]" servidor/grabador.py herramientas/vod_1440.py tools/grabacion_con_hueco.py
 })) { $fallos += 'Servidor: Python' }
 
 $bash = Get-Command bash -ErrorAction SilentlyContinue
@@ -83,13 +83,20 @@ if (-not (Invoke-Paso 'Extensión: JavaScript sin errores de sintaxis' $root {
     }
 })) { $fallos += 'Extensión: JavaScript' }
 
+if (-not (Invoke-Paso 'Extensión: pruebas' $root { node --test 'tools/pruebas/*.test.js' })) { $fallos += 'Extensión: pruebas' }
+
 # --- App de tele y móvil: la versión final, con R8, que es la que rompe lo que en depuración funciona
 if (-not $SinApp) {
     if (-not (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {
         Write-Host "Falta Java 21 en $env:JAVA_HOME (o pon JAVA_HOME)." -ForegroundColor Red
         $fallos += 'App: falta Java 21'
-    } elseif (-not (Invoke-Paso 'App: compilar la versión final' (Join-Path $root 'tv') { .\gradlew.bat :app:assembleRelease --console=plain -q })) {
-        $fallos += 'App: compilar'
+    } else {
+        if (-not (Invoke-Paso 'App: pruebas' (Join-Path $root 'tv') { .\gradlew.bat :app:testDebugUnitTest --console=plain -q })) {
+            $fallos += 'App: pruebas'
+        }
+        if (-not (Invoke-Paso 'App: compilar la versión final' (Join-Path $root 'tv') { .\gradlew.bat :app:assembleRelease --console=plain -q })) {
+            $fallos += 'App: compilar'
+        }
     }
 }
 

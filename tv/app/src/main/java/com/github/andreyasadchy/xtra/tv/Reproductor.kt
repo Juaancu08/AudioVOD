@@ -288,11 +288,7 @@ class EstadoReproductor(
         trabajoCarga = scope.launch { cargar(null) }
     }
 
-    private fun enHueco(pos: Long): Boolean {
-        val s = pos / 1000.0
-        // Se cambia un poco antes del hueco: el audio ya decodificado va por delante de la imagen.
-        return huecos.any { s >= it.inicio - 3.0 && s < it.fin + 0.5 }
-    }
+    private fun enHueco(pos: Long): Boolean = ListasHls.enHueco(huecos, pos / 1000.0)
 
     private fun recargar() {
         val pos = objetivo ?: player.currentPosition
@@ -357,7 +353,7 @@ class EstadoReproductor(
 
             val audio = lista
             val conServidor = hayServidor && usarServidor && audio != null && !enHueco(inicio)
-            val maestra = if (conServidor && !analisis.discontinuidades) repo.maestraConAudio(analisis.maestra, FuenteAvod.URI_AUDIO) else null
+            val maestra = if (conServidor && !analisis.discontinuidades) ListasHls.maestraConAudio(analisis.maestra, FuenteAvod.URI_AUDIO) else null
             val parametros = player.trackSelectionParameters.buildUpon()
                 .clearOverridesOfType(C.TRACK_TYPE_AUDIO).clearOverridesOfType(C.TRACK_TYPE_VIDEO)
             when {
@@ -458,7 +454,10 @@ class EstadoReproductor(
         // Si la grabación tiene un hueco, se cruza con el audio de Twitch y se vuelve al nuestro al salir.
         if (hayServidor && usarServidor && huecos.isNotEmpty() && trabajoCarga?.isActive != true && objetivo == null) {
             val deberia = !enHueco(posicion)
-            if (deberia != suenaServidor) recargar()
+            if (deberia != suenaServidor) {
+                Log.i("AudioVOD", "${if (deberia) "fin del hueco" else "hueco"} en el segundo ${posicion / 1000}: suena ${if (deberia) "la grabación" else "Twitch"}")
+                recargar()
+            }
         }
         val ahora = System.currentTimeMillis()
         if (reproduciendo && ahora - ultimoGuardado > 10_000) guardar()

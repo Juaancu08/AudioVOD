@@ -21,13 +21,18 @@ powershell -File tools/check.ps1
 ```
 
 Mira que nada privado está en git, que `VERSION` y la versión de la extensión coinciden, que el grabador, las
-herramientas y la extensión no tienen errores de sintaxis, y compila la versión final de la app (con R8). Acaba en
-`CHECK: BIEN` o `CHECK: MAL` con lo que ha fallado. `-SinApp` se salta la app (unos segundos). La app, con lo compilado
-ya hecho, tarda poco; desde cero, varios minutos. Desde Bash:
+herramientas y la extensión no tienen errores de sintaxis, pasa las pruebas automáticas y compila la versión final de
+la app (con R8). Acaba en `CHECK: BIEN` o `CHECK: MAL` con lo que ha fallado. `-SinApp` se salta la app y sus pruebas
+(unos segundos). La app, con lo compilado ya hecho, tarda poco; desde cero, varios minutos. Desde Bash:
 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/check.ps1`.
 
-**Todavía no hay pruebas automáticas** en ninguna parte: está en `docs/TAREAS.md` («Pruebas»). Cuando las haya, entran
-en el check.
+**Pruebas automáticas** (las lanza el check):
+
+- **Extensión:** `node --test "tools/pruebas/*.test.js"` carga el `content.js` de verdad en un navegador simulado (vídeo, audio y
+  servidor de mentira): huecos de la grabación y cada trozo en su segundo del VOD.
+- **App:** `tv/app/src/test` (JUnit, en el PC, sin aparatos): la lista de audio con sus huecos, la lista maestra, la
+  etiqueta de tiempo de cada trozo (`ListasHls`, `FuenteAvod`) y el cambio de audio en los huecos del móvil
+  (`AvodMovil`). A mano: `cd tv; .\gradlew.bat :app:testDebugUnitTest` (la variante final no tiene tarea de pruebas).
 
 ## Compilar la app a mano
 
@@ -92,6 +97,8 @@ encima; hay que desinstalarla antes (se pierden el servidor y la sesión de Twit
   gastan tres o cuatro veces más procesador: reproduciendo un vídeo, la tele un 34 % frente a un 12 % y el móvil un
   48 % frente a un 13 % (medido el 2026-12-07). Salen como `emulator-5554` o `5556` según lo que haya abierto:
   **identificarlos siempre** con `adb -s <serie> emu avd name` (los de AceFlow no se tocan).
+- **Si el móvil virtual arranca sin red** (Xtra no carga nada y `adb shell nc -z -w 4 gql.twitch.tv 443` falla con
+  «Network is unreachable»): `adb shell svc wifi disable` y luego `svc wifi enable` lo arreglan.
 - **Se apagan en cuanto acaba la prueba** (`adb -s <serie> emu kill`, tras identificarlo): nunca se dejan encendidos.
 - **Capturas:** `adb -s <serie> exec-out screencap -p > captura.png`. Si adb dice «unauthorized», la consola del
   emulador sirve igual: `adb -s <serie> emu screenrecord screenshot <carpeta>`. Si no se arregla, arrancar una vez con
@@ -126,11 +133,25 @@ viejas. Nada de esto va a git: se compila, se copia el APK fuera y se deja todo 
 - **El permiso de instalar:** una instalación nueva por adb no lo tiene; `adb shell appops set com.audiovod.tv
   REQUEST_INSTALL_PACKAGES allow` lo da sin pasar por la pantalla.
 
+## Una grabación de prueba con un hueco
+
+`python tools/grabacion_con_hueco.py --vod <id> --carpeta <carpeta vacía> --servir 8787` baja los primeros minutos
+de audio de un VOD público con el propio grabador, quita un trozo del medio (dice en qué segundos queda el hueco) y
+sirve la carpeta apuntando cada archivo que se pide. No toca el servidor de verdad. La extensión la ve en
+`http://localhost:8787` y la tele y el móvil virtuales en `http://10.0.2.2:8787`, con una copia de la app compilada con
+`cleartextTrafficPermitted="true"` en `network_security_config.xml` (sin guardarla en git). Para ver en el registro
+qué audio carga cada vez y medir la sincronía, esa copia se compila también sin las líneas que quitan `Log.d` en
+`proguard-rules.pro`. Al entrar en un hueco y al salir, la app anota en el registro «hueco en el segundo N: suena
+Twitch» y «fin del hueco en el segundo N: suena la grabación».
+
 ## Probar la extensión
 
 En `chrome://extensions`, «Cargar descomprimida» con la carpeta `extension/`. El Chrome del usuario es suyo: para
 probar, otro perfil de Chrome. Sin servidor a mano, el grabador sirve en local para pruebas:
 `python servidor\grabador.py --canal <canal> --carpeta datos --servir 8787` y en la extensión `http://localhost:8787`.
+Chrome no deja que una página de internet (Twitch) pida datos a `localhost`: en el Chrome de pruebas se arranca con
+`--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,BlockInsecurePrivateNetworkRequests`.
+Con el servidor de verdad (en internet) no hace falta.
 
 ## El servidor
 

@@ -24,10 +24,11 @@ en `docs/ARQUITECTURA.md` y una comprobación de un solo comando (`tools/check.p
 v1.3.0 y su etiqueta se borraron y la primera versión publicada es la 0.1.0. La tele TCL queda fuera (decidido por ti el 2026-12-06,
 `docs/PLAN.md`): solo hace de pantalla del Chromecast.
 
-**Lote «Audio» terminado, para probar (Audio, 4 a 8).** En el móvil: la señal de qué audio suena en el reproductor,
-la etiqueta «Audio completo» en las listas, el estado del servidor en Ajustes y la calidad 1440p; y en la tele y el móvil,
-que si el servidor se cae a mitad de vídeo siga sonando Twitch y lo diga. Se ve con la versión nueva instalada. Lo que
-queda de «Actualizaciones solas» es para probar cuando puedas.
+**Lote «Audio» publicado en la 0.2.0 (2026-12-07).**
+
+**Lote «Audio 3» (grabaciones con huecos), terminado y sin publicar (2026-12-07).** Audio 3 y las pruebas 1 y 5. Lo
+nuevo que se oye está en el móvil: en un hueco suena Twitch y después vuelve la grabación, como en la tele. La medida
+de sincronía de este lote encontró Audio 9.
 
 **Espera por ti.**
 
@@ -43,8 +44,8 @@ queda de «Actualizaciones solas» es para probar cuando puedas.
 6. Que el punto donde te quedas en un VOD sea el mismo en todas partes, también en la web de Twitch (objetivo «Seguir
    donde lo dejé»): ¿en qué puesto lo quieres?
 
-**A saber.** La comprobación va con `powershell -File tools/check.ps1`. Todavía no hay pruebas automáticas: el check
-compila y mira la sintaxis (objetivo «Pruebas»).
+**A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
+automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 
 ## Actualizaciones solas
 
@@ -125,27 +126,35 @@ compila y mira la sintaxis (objetivo «Pruebas»).
   > volver no hace que el audio suene dos veces.
 - [~] Móvil · El audio del servidor en un móvil de verdad (cuando puedas)
   > Probado solo en el emulador. Para ti: en un VOD silenciado, en la interfaz de móvil, se oye la música.
-- [ ] Interno · Una grabación con huecos: en el hueco suena Twitch y después vuelve la grabación
-  > Hay código para ello, sin probar. Hecho cuando una prueba con una grabación con un hueco lo comprueba en la app y en
-  > la extensión.
-- [~] Tele · Si el servidor se cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y lo avisa
+- [~] Móvil · Una grabación con huecos: en el hueco suena Twitch y después vuelve la grabación (cuando puedas)
+  > Comprobado con una grabación de prueba con un hueco del segundo 100 al 140 en la tele y el móvil virtuales y en
+  > Chrome, y vigilado por las pruebas del check. Para ti, cuando una grabación de verdad tenga un hueco (el servidor
+  > se cortó a mitad de directo): en el móvil, la tele y Chrome, en ese tramo la señal pasa a «Audio de Twitch» (en
+  > Chrome, «Tramo sin grabación») y al acabar vuelve «Audio completo»; en la tele y el móvil, con un salto corto.
+- [~] Tele · Si el servidor se cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y lo avisa (cuando puedas)
   > Probado en la tele y el móvil virtuales cortando un servidor de pruebas. Para ti: si un día el servidor no
   > responde a mitad de un VOD, el vídeo sigue, sale «Sin conexión con tu servidor: suena el audio de Twitch» y la señal
   > pasa a «Audio de Twitch». En la tele hay un salto corto al cambiar.
-- [~] Móvil · En el reproductor, una señal dice si suena el audio de tu servidor o el de Twitch, como en la tele
+- [x] Móvil · En el reproductor, una señal dice si suena el audio de tu servidor o el de Twitch, como en la tele
   > Para ti: en la interfaz de móvil, arriba en el reproductor, un VOD con grabación dice «Audio completo» y uno sin
   > grabación dice «Audio de Twitch».
-- [~] Móvil · En las listas de vídeos, los VOD con grabación llevan la etiqueta «Audio completo»
+- [x] Móvil · En las listas de vídeos, los VOD con grabación llevan la etiqueta «Audio completo»
   > Para ti: en los vídeos de un canal grabado, los VOD con grabación llevan la etiqueta azul arriba a la derecha y los
   > demás no.
-- [~] Móvil · En Ajustes se ve el estado del servidor («Conectado · N grabaciones», «Sin conexión», «Sin configurar»), como en la tele
+- [x] Móvil · En Ajustes se ve el estado del servidor («Conectado · N grabaciones», «Sin conexión», «Sin configurar»), como en la tele
   > Para ti: en Ajustes de la interfaz de móvil, la primera fila «Servidor de grabaciones» dice «Conectado · N
   > grabaciones». Al pulsarla puedes cambiar o quitar la dirección; si la nueva no responde, no se guarda.
-- [~] Móvil · En la interfaz de móvil sale la calidad 1440p (2K), como en la tele (cuando puedas)
+- [x] Móvil · En la interfaz de móvil sale la calidad 1440p (2K), como en la tele
   > En los directos, el móvil pedía la lista a servidores contra anuncios, sin tu sesión, y Twitch así no da el 1440p.
   > Ahora pide directos y VOD como la tele (en los directos salen anuncios, decidido por ti, `docs/PLAN.md`). Para ti,
   > con la versión nueva: en un directo y en un VOD de un canal que emita en 1440p, el engranaje del reproductor ofrece «1440p60» y, al
   > elegirlo, se ve.
+- [ ] Interno · En la tele y el móvil, la grabación suena unos 30 ms por detrás del audio de Twitch en un VOD de ahora
+  > Medido en el lote «Audio 3» con `Depuracion.kt`, con la grabación de prueba (VOD 2928044231): 31,6 ms antes del hueco
+  > y 26,4 ms después, en la tele y el móvil virtuales. No lo causa el hueco. Las tramas y marcas del audio son las
+  > mismas en la pista de solo audio y en la de vídeo, y sin listas de edición. Los VOD de ahora vienen en fMP4: la
+  > medida de menos de 0,5 ms se hizo con otros VOD. Treinta ms casi no se notan. Hecho cuando se sabe la causa, se
+  > mide con una grabación de verdad y queda por debajo de 5 ms.
 
 ## Servidor
 
@@ -155,16 +164,16 @@ compila y mira la sintaxis (objetivo «Pruebas»).
 
 ## Pruebas
 
-> Hoy no hay ninguna prueba automática: el check solo compila y mira la sintaxis. Cada prueba nueva entra en
+> Las pruebas están en `tools/pruebas` (extensión) y `tv/app/src/test` (app). Cada prueba nueva entra en
 > `tools/check.ps1`.
 
-- [ ] Interno · Pruebas de la sincronía en la app: la lista de audio con sus huecos y la etiqueta de tiempo de cada trozo
-  > `Repositorio.listaHls`, `maestraConAudio` y `FuenteAvod.etiquetaId3`, con un `info.json` de muestra.
+- [x] Interno · Pruebas de la sincronía en la app: la lista de audio con sus huecos y la etiqueta de tiempo de cada trozo
+  > `ListasHls.audio`, `ListasHls.maestraConAudio` y `FuenteAvod.etiquetaId3`, con un `info.json` de muestra.
 - [ ] Interno · Pruebas del grabador: leer las tramas de audio, su marca de tiempo y el índice, con trozos de muestra
 - [ ] Interno · Pruebas de comparar versiones, en la app (`Actualizador.esMasNueva`) y en la extensión (`masNueva`)
 - [ ] Interno · Pruebas del audio en el móvil: la caché del índice (`AvodMovil.grabaciones`), `sinServidor` y
   `estadoServidor`
-- [ ] Interno · Pruebas de la extensión: colocar el audio en su segundo del VOD y respetar los huecos
+- [x] Interno · Pruebas de la extensión: colocar el audio en su segundo del VOD y respetar los huecos
 - [ ] Interno · El check vigila que la dirección del servidor no entra en git
   > Leyéndola de `privado/PRIVADO.md` (si está) y buscándola en lo que va a git, sin enseñarla.
 

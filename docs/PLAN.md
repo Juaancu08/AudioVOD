@@ -50,6 +50,9 @@ usuario y de su hermano.
   la sesión del usuario, igual que la tele, para que salga el 1440p. Los servidores contra anuncios de Xtra quedan
   apagados y sus ajustes ocultos: pedían la lista sin la sesión, y Twitch entonces no da el 1440p. A cambio, en los
   directos salen los anuncios de Twitch, como en la tele.
+- **Una grabación con huecos se usa igual en la tele y en el móvil (2026-12-07).** En el hueco suena el audio de Twitch
+  y al acabar vuelve la grabación, con un salto corto de imagen en cada cambio. Antes, en el móvil, un solo hueco
+  hacía que sonara Twitch en todo el VOD.
 - **Uso personal:** las grabaciones y la dirección con su clave son solo para el usuario y su hermano.
 - **Método de trabajo (2026-12-06):** el de Nexus y AceFlow: lotes por objetivos, documentos en `docs/` y dos chats,
   constructor y revisor (`CLAUDE.md`).

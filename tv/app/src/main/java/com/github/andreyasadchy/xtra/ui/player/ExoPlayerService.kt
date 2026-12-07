@@ -130,6 +130,7 @@ class ExoPlayerService : BasePlaybackService() {
     var secondaryPlayer: ExoPlayer? = null
     private var secondaryPlayerTimerJob: Job? = null
     private var adDelayJob: Job? = null
+    private var avodHuecosJob: Job? = null
     private var playingAds = false
     private var proxyMediaPlaylist = false
     private var stopProxy = false
@@ -399,14 +400,8 @@ class ExoPlayerService : BasePlaybackService() {
                     // AudioVOD: si falla con el audio del servidor (se ha caído), se sigue en el mismo punto con el de Twitch.
                     if (type == VIDEO) {
                         com.github.andreyasadchy.xtra.tv.AvodMovil.sinServidor(videoId)?.let { url ->
-                            playlistUrl = url
                             serviceListener?.toast(com.github.andreyasadchy.xtra.tv.AVISO_SIN_SERVIDOR, Toast.LENGTH_LONG)
-                            player?.let { player ->
-                                val playbackPosition = player.currentPosition
-                                player.setMediaItem(MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build())
-                                player.prepare()
-                                player.seekTo(playbackPosition)
-                            }
+                            avodCambiar(url)
                             return
                         }
                     }
@@ -1314,8 +1309,29 @@ class ExoPlayerService : BasePlaybackService() {
                     player.prepare()
                     player.playWhenReady = !restorePauseState || !paused
                     player.seekTo(playbackPosition)
+                    // AudioVOD: en los huecos de la grabación suena el audio de Twitch, y al salir vuelve la grabación.
+                    avodHuecosJob?.cancel()
+                    avodHuecosJob = com.github.andreyasadchy.xtra.tv.AvodMovil.vigilar(
+                        lifecycleScope, videoId, { type == VIDEO }, { !qualities.isNullOrEmpty() },
+                        { this@ExoPlayerService.player?.currentPosition },
+                        { this@ExoPlayerService.player?.currentMediaItem?.localConfiguration?.uri?.toString() },
+                    ) { avodCambiar(it.cargar, it.completa) }
                 }
             }
+        }
+    }
+
+    /**
+     * AudioVOD: carga [url] (con nuestro audio o con el de Twitch, entera o solo audio) en el mismo punto del VOD.
+     * [completa] es la lista entera de ese audio, la que Xtra vuelve a cargar al dejar «solo audio».
+     */
+    private fun avodCambiar(url: String, completa: String = url) {
+        playlistUrl = completa
+        player?.let { player ->
+            val playbackPosition = player.currentPosition
+            player.setMediaItem(MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build())
+            player.prepare()
+            player.seekTo(playbackPosition)
         }
     }
 

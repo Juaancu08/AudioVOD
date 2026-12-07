@@ -68,16 +68,21 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
 
 1. `Modelo.refrescar()` pide `indice.json` al servidor (`Repositorio.indice()`) y lo cruza con los vídeos de Twitch.
 2. Al reproducir, `Repositorio.analizarVod()` lee la lista del VOD (calidades y tramos `muted`), `info()` el
-   `info.json`, y `listaHls()` arma la lista de audio con los huecos donde no hay grabación.
-3. `maestraConAudio()` añade esa pista a la lista maestra de Twitch y `FuenteAvod` sirve las listas `avod://` y los
-   trozos con su etiqueta ID3.
+   `info.json`, y `listaHls()` arma la lista de audio con los huecos donde no hay grabación (`ListasHls.audio`).
+3. `ListasHls.maestraConAudio()` añade esa pista a la lista maestra de Twitch y `FuenteAvod` sirve las listas
+   `avod://` y los trozos con su etiqueta ID3.
 4. `EstadoReproductor` (`Reproductor.kt`) lleva calidades, velocidad, saltos, tramos y la posición guardada; la
    interfaz está en `PantallaReproductor.kt`.
 5. En el móvil, `AvodMovil.preparar()` hace lo mismo dentro del reproductor de Xtra (`ExoPlayerService.kt`). Las
    listas de Twitch (VOD y directo) se piden con `Repositorio.listaVod()` y `urlDirecto()`, igual que en la tele: así
    sale el 1440p, que Twitch solo da con la sesión y pidiendo HEVC/AV1. Los proxies de anuncios de Xtra quedan
    apagados y escondidos (decisión del usuario en `docs/PLAN.md`).
-6. Si el servidor cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y avisa con `AVISO_SIN_SERVIDOR`
+6. **Huecos de la grabación:** en ellos suena el audio de Twitch y al salir vuelve la grabación, cargando la otra
+   lista en el mismo punto (hay un salto corto en cada cambio). La regla, con sus márgenes (3 s antes del hueco,
+   0,5 s después), es `ListasHls.enHueco`; la aplican la tele (`EstadoReproductor.tic`) y el móvil
+   (`AvodMovil.vigilar`, cada medio segundo, también en «solo audio»). La extensión lo decide en cada momento por su
+   cuenta: sin trozo para ese segundo, devuelve el sonido del vídeo.
+7. Si el servidor cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y avisa con `AVISO_SIN_SERVIDOR`
    (`Tema.kt`): en la tele, `Reproductor.kt`; en el móvil, `AvodMovil.sinServidor()` desde `ExoPlayerService`.
 
 ## Dónde va lo nuevo
@@ -118,6 +123,8 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
   `Grotesk`, `Inter`, `reloj()`, `duracionLarga()`, `diaCorto()`, `cifra()`.
 - **Chat de Xtra dentro de la tele:** `ChatXtra` (`PantallaReproductor.kt`) con `AnfitrionChat` para la posición del VOD.
 - **Medir la sincronía:** `Depuracion.kt` (por adb, ver `docs/HERRAMIENTAS.md`).
+- **Pruebas automáticas:** `tools/pruebas` (la extensión, en un navegador simulado) y `tv/app/src/test` (la app, en el
+  PC); las lanza el check. **Grabación de prueba con un hueco:** `tools/grabacion_con_hueco.py`.
 - **Grabador:** escritura atómica `escribir_atomico()`, índice `Indice` (con limpieza por días y por espacio), lectura
   de tramas TS y fMP4, `resolver_vod()` para el ancla.
 
