@@ -24,7 +24,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,8 +40,9 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -59,8 +59,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -240,12 +240,12 @@ private fun PantallaAjustes(
     }
 
     @Composable
-    fun propia(cual: Propia, forma: Shape) = when (cual) {
+    fun propia(cual: Propia, forma: ListItemShapes) = when (cual) {
         Propia.SERVIDOR -> Fila(
             Ico.Servidor, "Audio de mi servidor", estado, forma,
             principal = true,
             punto = if (encendido && conectado == true) LocalPaleta.current.conectado else MaterialTheme.colorScheme.outline,
-            accion = Modifier.alternar(encendido) { quiere ->
+            pulsar = Pulsar.Alternar(encendido) { quiere ->
                 if (quiere && !hayDireccion) {
                     dialogo = Dialogo.Direccion
                 } else {
@@ -259,7 +259,7 @@ private fun PantallaAjustes(
             Ico.Enlace, "Dirección del servidor",
             if (hayDireccion) "Guardada · se mantiene aunque lo apagues" else "Sin poner · toca para escribirla",
             forma,
-            accion = Modifier.clickable { dialogo = Dialogo.Direccion },
+            pulsar = Pulsar.Tocar { dialogo = Dialogo.Direccion },
         ) { Flecha() }
         Propia.CUENTA -> Fila(
             Ico.Persona, "Twitch",
@@ -269,7 +269,7 @@ private fun PantallaAjustes(
                 else -> "Sin iniciar sesión · toca para entrar"
             },
             forma,
-            accion = Modifier.clickable {
+            pulsar = Pulsar.Tocar {
                 if (sesion) dialogo = Dialogo.CerrarSesion
                 else entrar.launch(Intent(context, LoginActivity::class.java))
             },
@@ -277,14 +277,14 @@ private fun PantallaAjustes(
         // Lo mismo que el ajuste de la tele: los códecs que se piden a Twitch (el 1440p solo llega en HEVC o AV1).
         Propia.CALIDAD_2K -> Fila(
             Ico.Calidad, "1440p cuando lo haya", "Apágalo si el móvil se traba con esa calidad", forma,
-            accion = Modifier.alternar(calidad2k) {
+            pulsar = Pulsar.Alternar(calidad2k) {
                 repo.permitirHevc = it
                 calidad2k = it
             },
         ) { Interruptor(calidad2k) }
         Propia.ACTUALIZAR_SOLA -> Fila(
             Ico.Actualizar, "Actualizar sola", "Versión ${Actualizador.actual}", forma,
-            accion = Modifier.alternar(actualizarSola) {
+            pulsar = Pulsar.Alternar(actualizarSola) {
                 prefs.edit { putBoolean(C.UPDATE_CHECK_ENABLED, it) }
                 actualizarSola = it
                 if (it) pedirPermisoDeInstalar(context)
@@ -292,7 +292,7 @@ private fun PantallaAjustes(
         ) { Interruptor(actualizarSola) }
         Propia.ACERCA_DE -> Fila(
             Ico.Info, "Acerca de Reswitch", "Mvrex · basada en Xtra (AGPL-3.0)", forma,
-            accion = Modifier.clickable { dialogo = Dialogo.AcercaDe },
+            pulsar = Pulsar.Tocar { dialogo = Dialogo.AcercaDe },
         ) { Flecha() }
         Propia.TRADUCIR_A -> FilaTraducirA(forma)
     }
@@ -356,7 +356,7 @@ private fun PantallaAjustes(
 
     /** Una fila del catálogo, viva: lee y guarda su ajuste y hace lo que hacía Xtra al cambiarlo. */
     @Composable
-    fun fila(a: CatalogoAjustes.Ajuste, de: CatalogoAjustes.Pantalla, forma: Shape) {
+    fun fila(a: CatalogoAjustes.Ajuste, de: CatalogoAjustes.Pantalla, forma: ListItemShapes) {
         // Lo de «Listas y pantallas» se ve en las listas de debajo: al volver, se vuelven a crear.
         val avisar = { if (de.rehaceLaDeDebajo) alCambiar() }
         when (a) {
@@ -370,10 +370,10 @@ private fun PantallaAjustes(
                 avisar()
             }
             is CatalogoAjustes.Velocidades -> FilaVelocidades(a, forma, avisar)
-            is CatalogoAjustes.Hacer -> Fila(a.ico, a.titulo, a.explicacion, forma, accion = Modifier.clickable { hacer(a.accion) })
+            is CatalogoAjustes.Hacer -> Fila(a.ico, a.titulo, a.explicacion, forma, pulsar = Pulsar.Tocar { hacer(a.accion) })
             is CatalogoAjustes.Abrir -> Fila(
                 a.ico, a.titulo, a.explicacion, forma,
-                accion = Modifier.clickable {
+                pulsar = Pulsar.Tocar {
                     buscando = false
                     busqueda = ""
                     pila = pila + a.pantalla.titulo
@@ -382,7 +382,7 @@ private fun PantallaAjustes(
             is CatalogoAjustes.Orden -> Fila(
                 null, a.titulo, Pestanas.leer(prefs.getString(a.lista.clave, null), a.lista).filter { it.visible }.joinToString(", ") { it.nombre },
                 forma,
-                accion = Modifier.clickable { pestanas = a.lista.clave },
+                pulsar = Pulsar.Tocar { pestanas = a.lista.clave },
             ) { Flecha() }
             is CatalogoAjustes.Propio -> propia(a.cual, forma)
         }
@@ -394,9 +394,10 @@ private fun PantallaAjustes(
         val pantalla = pantallaDe(claves)
         // La lupa solo vale en la pantalla de arriba; abrirla y cerrarla funde una vista con la otra.
         val conLupa = buscando && claves == pila
+        val movimiento = MaterialTheme.motionScheme
         AnimatedContent(
             conLupa,
-            transitionSpec = { fadeIn(Reswitch.movimiento.efecto()) togetherWith fadeOut(Reswitch.movimiento.efecto()) },
+            transitionSpec = { fadeIn(movimiento.defaultEffectsSpec()) togetherWith fadeOut(movimiento.defaultEffectsSpec()) },
             label = "lupa",
         ) { lupa ->
         Column(
@@ -409,6 +410,7 @@ private fun PantallaAjustes(
         ) {
             Row(Modifier.height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
+                    shapes = formasBotonIcono(),
                     onClick = {
                         when {
                             buscando -> {
@@ -428,6 +430,7 @@ private fun PantallaAjustes(
                 } else {
                     Box(Modifier.weight(1f))
                     IconButton(
+                        shapes = formasBotonIcono(),
                         onClick = { buscando = true },
                         modifier = Modifier.size(48.dp).semantics { contentDescription = "Buscar un ajuste" },
                     ) {
@@ -448,7 +451,7 @@ private fun PantallaAjustes(
                     pantalla.bloques.forEach { bloque ->
                         Bloque(
                             bloque.titulo,
-                            filasVisibles(context, bloque.filas).map { a -> @Composable { forma: Shape -> fila(a, pantalla, forma) } },
+                            filasVisibles(context, bloque.filas).map { a -> @Composable { forma: ListItemShapes -> fila(a, pantalla, forma) } },
                         )
                     }
                 }
@@ -486,36 +489,36 @@ private fun PantallaAjustes(
             title = { Text("Cerrar sesión") },
             text = { Text(if (usuario != null) "¿Cerrar la sesión de Twitch de $usuario en este dispositivo?" else "¿Cerrar la sesión de Twitch en este dispositivo?") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = formasBoton(), onClick = {
                     dialogo = null
                     salir.launch(Intent(context, LoginActivity::class.java))
                 }) { Text("Cerrar sesión") }
             },
-            dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(shapes = formasBoton(), onClick = { dialogo = null }) { Text("Cancelar") } },
         )
         Dialogo.OlvidarPosiciones -> DialogoAjustes(
             onDismissRequest = { dialogo = null },
             title = { Text("Olvidar dónde te quedaste") },
             text = { Text("Todos los vídeos volverán a empezar desde el principio. ¿Lo borro?") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = formasBoton(), onClick = {
                     dialogo = null
                     xtra.deletePositions()
                 }) { Text("Borrar") }
             },
-            dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(shapes = formasBoton(), onClick = { dialogo = null }) { Text("Cancelar") } },
         )
         Dialogo.BorrarBusquedas -> DialogoAjustes(
             onDismissRequest = { dialogo = null },
             title = { Text("Borrar las búsquedas") },
             text = { Text("Se olvidan todas las búsquedas recordadas. ¿Las borro?") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = formasBoton(), onClick = {
                     dialogo = null
                     xtra.deleteRecentSearches()
                 }) { Text("Borrar") }
             },
-            dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(shapes = formasBoton(), onClick = { dialogo = null }) { Text("Cancelar") } },
         )
         Dialogo.RecuperarCopia -> DialogoAjustes(
             onDismissRequest = { dialogo = null },
@@ -527,7 +530,7 @@ private fun PantallaAjustes(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = formasBoton(), onClick = {
                     dialogo = null
                     try {
                         recuperarCopia.launch(arrayOf("*/*"))
@@ -536,7 +539,7 @@ private fun PantallaAjustes(
                     }
                 }) { Text("Elegir los archivos") }
             },
-            dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(shapes = formasBoton(), onClick = { dialogo = null }) { Text("Cancelar") } },
         )
         Dialogo.Idiomas -> DialogoIdiomas(alCerrar = { dialogo = null })
         Dialogo.AcercaDe -> DialogoAjustes(
@@ -549,12 +552,12 @@ private fun PantallaAjustes(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = formasBoton(), onClick = {
                     dialogo = null
                     context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/${Actualizador.REPOSITORIO}".toUri()))
                 }) { Text("Ver el código") }
             },
-            dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cerrar") } },
+            dismissButton = { TextButton(shapes = formasBoton(), onClick = { dialogo = null }) { Text("Cerrar") } },
         )
         null -> Unit
     }
@@ -590,7 +593,7 @@ private fun CampoDeBusqueda(texto: String, alCambiar: (String) -> Unit, modifier
 
 /** Lo encontrado, agrupado por dónde vive cada fila («Reproductor · Pausar solo»), con las filas de verdad. */
 @Composable
-private fun ResultadosDeBusqueda(texto: String, fila: @Composable (CatalogoAjustes.Encontrado, Shape) -> Unit) {
+private fun ResultadosDeBusqueda(texto: String, fila: @Composable (CatalogoAjustes.Encontrado, ListItemShapes) -> Unit) {
     val context = LocalContext.current
     val encontrado = remember(texto) { CatalogoAjustes.buscar(texto).filter { cumple(context, it.fila.requisito) } }
     Column(Modifier.padding(horizontal = 16.dp)) {
@@ -604,7 +607,7 @@ private fun ResultadosDeBusqueda(texto: String, fila: @Composable (CatalogoAjust
             )
             else -> encontrado.groupBy { it.donde }.forEach { (donde, filas) ->
                 // Con la clave de cada fila: al cambiar lo buscado, cada una lee su propio ajuste y no el del hueco anterior.
-                Bloque(donde, filas.map { e -> @Composable { forma: Shape -> key(e.fila) { fila(e, forma) } } })
+                Bloque(donde, filas.map { e -> @Composable { forma: ListItemShapes -> key(e.fila) { fila(e, forma) } } })
             }
         }
     }
@@ -636,6 +639,7 @@ private fun DialogoDireccion(repo: Repositorio, alCerrar: () -> Unit, alGuardar:
     var error by remember { mutableStateOf<String?>(null) }
     var comprobando by remember { mutableStateOf(false) }
     val alcance = rememberCoroutineScope()
+    val tacto = LocalHapticFeedback.current
     DialogoAjustes(
         onDismissRequest = { if (!comprobando) alCerrar() },
         title = { Text("Servidor de grabaciones") },
@@ -659,15 +663,16 @@ private fun DialogoDireccion(repo: Repositorio, alCerrar: () -> Unit, alGuardar:
         confirmButton = {
             if (comprobando) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 8.dp)) {
-                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+                    CircularWavyProgressIndicator(Modifier.size(32.dp))
                     Text("Comprobando…", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
                 }
             } else {
-                TextButton(onClick = {
+                TextButton(shapes = formasBoton(), onClick = {
                     comprobando = true
                     alcance.launch {
                         val fallo = repo.cambiarServidor(texto)
                         comprobando = false
+                        vibrarGuardar(tacto, fallo == null)
                         if (fallo == null) alGuardar(repo.direccionServidor) else error = fallo
                     }
                 }) { Text("Guardar") }
@@ -677,12 +682,12 @@ private fun DialogoDireccion(repo: Repositorio, alCerrar: () -> Unit, alGuardar:
             if (!comprobando) {
                 Row {
                     if (repo.direccionServidor.isNotBlank()) {
-                        TextButton(onClick = {
+                        TextButton(shapes = formasBoton(), onClick = {
                             repo.direccionServidor = ""
                             alGuardar("")
                         }) { Text("Quitar") }
                     }
-                    TextButton(onClick = alCerrar) { Text("Cancelar") }
+                    TextButton(shapes = formasBoton(), onClick = alCerrar) { Text("Cancelar") }
                 }
             }
         },

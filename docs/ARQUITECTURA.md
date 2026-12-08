@@ -147,8 +147,8 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
   y `DialogoAjustes` para los diálogos). **Claro u oscuro** lo decide solo `TemaMovil` (la fila «Tema», guardada en
   `reswitch_tema`; la tele, siempre oscura): lo usan nuestras pantallas y, con un enganche en `applyTheme`, las de Xtra.
 - **Movimiento entre pantallas del móvil:** `PilaAnimada` (`Navegacion.kt`), una pila de pantallas con su transición al
-  entrar y volver y el atrás predictivo; los muelles, en `Reswitch.movimiento`. Toda pantalla nueva del móvil la usa
-  (`docs/DISENO.md`, «Movimiento»).
+  entrar y volver y el atrás predictivo; sus curvas, en `Reswitch.transicion`. Toda pantalla nueva del móvil la usa
+  (`docs/DISENO.md`, «Movimiento»). Dentro de una pantalla, los muelles de `MaterialTheme.motionScheme`.
 - **Medir la sincronía:** `Depuracion.kt` (tele y móvil, por adb) y `tools/medir-sincronia.js`, que la calcula contra
   el vídeo (ver `docs/HERRAMIENTAS.md`).
 - **Iconos:** todos (app, cartel de la tele, marca de la cabecera, notificación, icono temático y extensión) salen de
@@ -182,7 +182,7 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
   instala Reswitch aparte (es otro paquete); la vieja se desinstala a mano (`docs/MUDANZA.md`). La app, la interfaz de móvil (`UPDATE_URL` de Xtra) y la extensión buscan
   versiones en `api.github.com/repos/Mvrex/Reswitch/releases/latest`: si el repositorio cambia de nombre o de dueño,
   hay que cambiarlo en todas (el check vigila que no quede la dirección vieja).
-- **Compose:** BOM `2026.09.00`. Las más nuevas exigen compileSdk 37.1 y Xtra usa 37. Java 21 para compilar.
+- **Compose:** BOM `2026.09.00` con material3 `1.5.0` fijado encima (Material 3 Expressive estable). Las BOM más nuevas exigen compileSdk 37.1 y Xtra usa 37. Java 21 para compilar.
 - **Xtra:** directos populares con `StreamSort.VIEWER_COUNT`; con orden nulo vuelven vacíos.
 - **Versión final:** la app se prueba compilada en `release`, con R8 (`isMinifyEnabled`), que rompe lo que en depuración
   funciona.

@@ -27,7 +27,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -35,10 +34,12 @@ import kotlinx.coroutines.launch
  * El movimiento entre pantallas del móvil (`docs/DISENO.md`, «Movimiento»): una pila de pantallas en la que la nueva
  * entra deslizándose desde la derecha y la de atrás se aparta un poco; al volver con la flecha, al revés.
  *
- * El gesto de atrás de Android (atrás predictivo) mueve las pantallas con el dedo: la de arriba se encoge, se redondea
- * y se aparta hacia el lado del gesto, y la de debajo asoma tras un velo suave. Si se suelta antes, vuelve a su sitio; si se completa, la
- * de arriba se va. Los muelles son los de `Reswitch.movimiento`. Con las animaciones quitadas en Android, todo cambia
- * al momento (Compose lo respeta solo).
+ * El gesto de atrás de Android (atrás predictivo) mueve las pantallas con el dedo, como pide la guía de Android: la de
+ * arriba se encoge del 100 % al 90 %, se redondea y se aparta hacia el lado del gesto, y la de debajo asoma tras un velo
+ * suave y pasa del 110 % al 100 %. El avance va suavizado al principio del gesto. Si se suelta antes, vuelve a su
+ * sitio; si se completa, la de arriba se va. Las curvas son las de `Reswitch.transicion` (Material hace el paso entre
+ * pantallas con curvas y duraciones, sin rebote). Con las animaciones quitadas en Android, todo cambia al momento
+ * (Compose lo respeta solo).
  *
  * `pila`: las claves de las pantallas abiertas encima de la principal (vacía = la principal). `atras`: quita la de
  * arriba. En la principal no se coge el gesto: sale el de Android, el de volver a la pantalla anterior de la app.
@@ -70,17 +71,17 @@ fun PilaAnimada(
         try {
             eventos.collect {
                 borde = it.swipeEdge
-                arrastre.snapTo(it.progress)
+                arrastre.snapTo(Reswitch.transicion.gesto.transform(it.progress))
             }
             // Completado: se quita ya (así un segundo atrás rápido quita la siguiente) y la de arriba termina de irse.
             completado = true
             if (pilaActual == inicio) atras()
-            salida.animateTo(1f, Reswitch.movimiento.pantalla())
+            salida.animateTo(1f, Reswitch.transicion.completarGesto())
         } catch (e: CancellationException) {
             // Soltado sin completar: la pantalla vuelve a su sitio. Si ya estaba completado, lo corta un atrás nuevo.
             if (!completado) {
                 alcance.launch {
-                    arrastre.animateTo(0f, Reswitch.movimiento.pantalla())
+                    arrastre.animateTo(0f, Reswitch.transicion.cancelarGesto())
                     if (conGesto === inicio) conGesto = null
                 }
             }
@@ -105,10 +106,18 @@ fun PilaAnimada(
             val s = salida.value
             val lado = if (borde == BackEventCompat.EDGE_LEFT) 1f else -1f
             val velo = MaterialTheme.colorScheme.scrim
-            // La de debajo, quieta y con un velo que se aclara al completarse, para que se distinga de la de arriba.
-            Box(Modifier.fillMaxSize()) {
+            // La de debajo, del 110 % al 100 % con el gesto (y del todo al completarse), con un velo que se aclara al
+            // completarse para que se distinga de la de arriba.
+            Box(
+                Modifier.fillMaxSize().graphicsLayer {
+                    val escala = 1.1f - 0.1f * p
+                    val final = escala + (1f - escala) * s
+                    scaleX = final
+                    scaleY = final
+                },
+            ) {
                 contenido(enGesto.dropLast(1))
-                Box(Modifier.fillMaxSize().background(velo.copy(alpha = 0.18f * (1f - s))))
+                Box(Modifier.fillMaxSize().background(velo.copy(alpha = Reswitch.transicion.veloGesto * (1f - s))))
             }
             // La de arriba se encoge, se redondea y se aparta; al completarse, se va del todo.
             Box(
@@ -118,7 +127,7 @@ fun PilaAnimada(
                     scaleY = escala
                     translationX = lado * (ancho * 0.06f * p + ancho * s)
                     alpha = 1f - s
-                    shape = RoundedCornerShape((28 * p).dp)
+                    shape = RoundedCornerShape(Reswitch.transicion.radioGesto * p)
                     clip = true
                 },
             ) { contenido(enGesto) }
@@ -135,16 +144,16 @@ fun PilaAnimada(
 
 /** Entrar en una pantalla: la nueva llega desde la derecha y la de atrás se aparta un poco hacia la izquierda. */
 private fun entrar(): ContentTransform {
-    val m = Reswitch.movimiento
-    return (slideInHorizontally(m.pantalla()) { it } + fadeIn(m.efecto()))
-        .togetherWith(slideOutHorizontally(m.pantalla()) { -it / 4 } + fadeOut(m.efecto()))
+    val t = Reswitch.transicion
+    return (slideInHorizontally(t.llegar()) { it } + fadeIn(t.fundidoEntra()))
+        .togetherWith(slideOutHorizontally(t.irse()) { -it / 4 } + fadeOut(t.fundidoSale()))
         .apply { targetContentZIndex = 1f }
 }
 
 /** Volver con la flecha: la de arriba se encoge y se va a la derecha, y la de atrás vuelve a su sitio. */
 private fun volver(): ContentTransform {
-    val m = Reswitch.movimiento
-    return (slideInHorizontally(m.pantalla()) { -it / 4 } + fadeIn(m.efecto()))
-        .togetherWith(scaleOut(m.pantalla(), targetScale = 0.9f) + slideOutHorizontally(m.pantalla()) { it / 3 } + fadeOut(m.pantalla()))
+    val t = Reswitch.transicion
+    return (slideInHorizontally(t.llegar()) { -it / 4 } + fadeIn(t.fundidoEntra()))
+        .togetherWith(scaleOut(t.irse(), targetScale = 0.9f) + slideOutHorizontally(t.irse()) { it / 3 } + fadeOut(t.irse()))
         .apply { targetContentZIndex = -1f }
 }

@@ -12,9 +12,9 @@ contradigan la skill.
 la skill da como aún en pruebas (las de `@ExperimentalMaterial3ExpressiveApi`, en `references/api-status.md`, «Still
 opt-in»), que no se usan. Las piezas de Material más viejas que siguen en pruebas (las de `@ExperimentalMaterial3Api`,
 como los tooltips o las hojas inferiores) se pueden usar si hacen falta. La skill está al
-día con la 1.5.0 (comprobada el 2026-12-08). La app aún está en la BOM 2026.09.00 (material3 1.4.0), que no trae
-Expressive; mientras no se suba (objetivo «Móvil nuevo», tarea 16), se hace lo mismo con las piezas de la 1.4.0 y la
-misma intención. Si un nombre de la skill no existe o cambió, se usa el de la librería.
+día con la 1.5.0 (comprobada el 2026-12-08). La app usa material3 1.5.0, fijada sobre la BOM 2026.09.00 (la BOM
+2026.12.00 entera pediría compileSdk 37.1, que Xtra no usa). Si un nombre de la skill no existe o cambió, se usa el de
+la librería.
 
 ## Lo que Reswitch pone encima
 
@@ -40,7 +40,14 @@ misma intención. Si un nombre de la skill no existe o cambió, se usa el de la 
 - **El reproductor sigue siendo el de Xtra** con lo nuestro dentro, hasta que se decida otra cosa; lo que se le añade
   lleva ya estos colores y formas.
 - **Ajustes, por bloques:** cada apartado es un grupo de filas con icono, pegadas entre sí, redondeadas por fuera y
-  casi rectas por dentro (como en los Ajustes de Android 16).
+  casi rectas por dentro (como en los Ajustes de Android 16), con la lista segmentada de Material
+  (`SegmentedListItem`). Al pulsar una fila, sus uniones se redondean un poco (12). Una fila con interruptor se anuncia
+  como interruptor, no como casilla.
+- **Al pulsar, cambia la forma:** los botones de texto y de icono (la flecha, la lupa, los de los diálogos) se cuadran
+  un poco (de píldora a 12) mientras se pulsan.
+- **Esperas con onda:** «Comprobando…» y la descarga de una versión llevan la barra o la rueda ondulada de Material.
+- **Vibración:** un toque corto al encender y otro al apagar cada interruptor; al guardar algo escrito (la dirección
+  del servidor, un número), un toque de «hecho» si vale y uno de «no» si está mal.
 - **El icono redondo de Reswitch marca lo que tiene el audio recuperado**, igual en la tele y en el móvil: en las
   tarjetas, arriba a la izquierda, el propio icono de la app (la A, «Hueco cosido») en su forma circular, con un borde
   oscuro y una sombra para separarlo de la miniatura, sin texto; para el lector de pantalla dice «Audio completo».
@@ -51,17 +58,22 @@ misma intención. Si un nombre de la skill no existe o cambió, se usa el de la 
 
 ## Los valores
 
-Los de la propuesta A (oscuro), elegida por el usuario en Design el 2026-12-08 (objetivo «Móvil nuevo», tarea 2), y los
-del tema claro, aprobado en Design el 2026-12-08 (tarea 13). Son los únicos que se usan en el código: en un solo sitio
+Los de la propuesta A (oscuro), elegida por el usuario en Design el 2026-12-08 (objetivo «Móvil nuevo», tarea 2), los
+del tema claro, aprobado en Design el 2026-12-08 (tarea 13), y la paleta completa (error, secundario y terciario, sin
+colores nuevos), aprobada el 2026-12-08 (tarea 22). Son los únicos que se usan en el código: en un solo sitio
 del tema (`TemaReswitch.kt`), nunca sueltos por las pantallas. Entre paréntesis, el contraste medido.
 
 **Colores** (con su papel de Material 3):
 
 | Para qué | Papel | Oscuro | Claro |
 |---|---|---|---|
-| Botones, interruptor encendido, barras de progreso y texto morado destacado (p. ej. «SEGUIR VIENDO») | `primary` | `#D1B3FF` (tono 12 de Twitch; como texto, 9,1:1 sobre bloque) | `#772CE8` (el de Twitch) |
-| Texto e iconos sobre ese morado; bola del interruptor | `onPrimary` | `#23094E` (9,5:1) | `#FFFFFF` (6,1:1) |
-| Fondo morado, si hace falta uno | `primaryContainer` / `onPrimaryContainer` | `#330C6E` / `#E3D1FF` (10,4:1) | `#E3D1FF` / `#330C6E` |
+| Botones, interruptor encendido, barras de progreso y texto morado destacado (p. ej. «SEGUIR VIENDO») | `primary` | `#D1B3FF` (tono 12 de Twitch; como texto, 9,1:1 sobre bloque) | `#772CE8` (el de Twitch; como texto, 6,3:1 sobre bloque y 5,9:1 sobre fondo) |
+| Texto e iconos sobre ese morado; bola del interruptor | `onPrimary` | `#23094E` (9,5:1) | `#FFFFFF` (6,3:1) |
+| Fondo morado, si hace falta uno | `primaryContainer` / `onPrimaryContainer` | `#330C6E` / `#E3D1FF` (10,4:1) | `#E3D1FF` / `#330C6E` (10,5:1) |
+| Errores (texto, borde del campo) y su texto encima | `error` / `onError` | `#FF8280` / `#0E0E10` (el rojo de «En directo»; 5,9:1 sobre diálogo) | `#E91916` / `#FFFFFF` (4,6:1 sobre diálogo) |
+| Fondo rojo suave, si hace falta uno | `errorContainer` / `onErrorContainer` | `#4A1212` / `#FFC2C1` (9,9:1) | `#FFE0E0` / `#5C0000` (11,7:1) |
+| Apoyo: lo que Material pinta en «secundario» y «terciario» (botón tonal, pastilla de lo elegido, pista de las esperas onduladas) | `secondary`, `tertiary` / `onSecondary`, `onTertiary` | `#ADADB8` / `#0E0E10` | `#53535F` / `#FFFFFF` |
+| Fondo de apoyo y su texto | `secondaryContainer`, `tertiaryContainer` / `on…Container` | `#323239` / `#EFEFF1` (11,1:1) | `#E6E6EA` / `#0E0E10` (15,5:1) |
 | Fondo de pantalla | `background`, `surface` | `#0E0E10` | `#F7F7F8` |
 | Lo más bajo (por si Material lo pide) | `surfaceContainerLowest` | `#0E0E10` | `#FFFFFF` |
 | Barras y paneles | `surfaceContainerLow` | `#18181B` | `#EFEFF1` |
@@ -69,17 +81,18 @@ del tema (`TemaReswitch.kt`), nunca sueltos por las pantallas. Entre paréntesis
 | Miniaturas vacías, bloque alto | `surfaceContainerHigh`, `surfaceVariant` | `#26262C` | `#E6E6EA` |
 | Pista del interruptor apagado, botón secundario | `surfaceContainerHighest` | `#323239` | `#E6E6EA` |
 | Fondo de los diálogos | `dialogo` (propio) | `#2A2A30` | `#FFFFFF` |
-| Texto | `onSurface` | `#EFEFF1` (14,3:1) | `#0E0E10` |
-| Texto 2, iconos y títulos de apartado | `onSurfaceVariant` | `#ADADB8` (7,4:1) | `#53535F` |
-| Contorno; bola y borde del interruptor apagado | `outline` | `#848494` | `#848494` |
+| Texto | `onSurface` | `#EFEFF1` (14,3:1) | `#0E0E10` (19,3:1 sobre bloque, 18,0:1 sobre fondo) |
+| Texto 2, iconos y títulos de apartado | `onSurfaceVariant` | `#ADADB8` (7,4:1) | `#53535F` (7,6:1 sobre bloque, 7,1:1 sobre fondo) |
+| Contorno; bola y borde del interruptor apagado | `outline` | `#848494` (3,5:1 sobre la pista apagada) | `#848494` (3,7:1 sobre bloque; 2,96:1 sobre la pista apagada: la bola queda justo por debajo de 3:1) |
 | Separaciones finas | `outlineVariant` | `#3B3B44` | `#D3D3D9` |
-| En directo (fondo) y su texto | `enDirecto` / `sobreDirecto` (propios) | `#FF8280` / `#0E0E10` (8,0:1) | `#E91916` / `#FFFFFF` |
-| Conectado (punto) | `conectado` (propio) | `#5CFFBE` | `#00A86B` |
+| En directo (fondo) y su texto | `enDirecto` / `sobreDirecto` (propios) | `#FF8280` / `#0E0E10` (8,0:1) | `#E91916` / `#FFFFFF` (4,6:1) |
+| Conectado (punto) | `conectado` (propio) | `#5CFFBE` (12,9:1) | `#00A86B` (3,1:1 sobre bloque) |
 | Foco en la tele (fondo o anillo) y su texto | `onSurface` / `background` | `#EFEFF1` / `#0E0E10` | (la tele no tiene claro) |
 
-**Redondeo:** 4 en la unión entre bloques pegados · 16 en las tarjetas y miniaturas · 20 por fuera de los bloques de
-Ajustes · 28 en la imagen de portada de la tele · entero (píldora) en botones, interruptores, pestañas e insignias.
-Bloques de Ajustes separados por 2.
+**Redondeo:** 4 en la unión entre bloques pegados · 12 en las opciones de una lista dentro de un diálogo y en lo que se
+está pulsando (uniones de filas, botones) · 16 en las tarjetas y miniaturas · 20 por fuera de los bloques de Ajustes ·
+28 en la imagen de portada de la tele · entero (píldora) en botones, interruptores, pestañas e insignias. Bloques de
+Ajustes separados por 2. Todos, en `TemaReswitch.kt`.
 
 **Letra:** títulos en Space Grotesk 700 (36 en el móvil y 40 en la tele, los dos con 44 de interlínea); el resto en
 Inter: 18 seminegrita para el ajuste principal, 16 media para el nombre de un ajuste, 14 normal para la explicación
@@ -97,45 +110,56 @@ La skill manda (`references/motion.md`, muelles dentro de cada pantalla; `transi
   llega desde la derecha y la de atrás se aparta un poco a la izquierda; al volver con la flecha, la de arriba se
   encoge y se va, y la de atrás vuelve a su sitio. Nunca un cambio de golpe. Se hace con `PilaAnimada`
   (`Navegacion.kt`), que sirve para cualquier pila de pantallas.
-- **Atrás predictivo en todas** (la regla para cada pantalla nueva): al arrastrar desde el borde, la pantalla sigue al dedo (se encoge, se redondea y
-  deja ver la anterior) y, si se suelta antes, vuelve a su sitio. En la primera pantalla de una actividad no se coge el gesto: sale
+- **Atrás predictivo en todas** (la regla para cada pantalla nueva): al arrastrar desde el borde, la pantalla sigue al
+  dedo como pide la guía de Android (se encoge del 100 % al 90 %, se redondea y deja ver la anterior, que pasa del 110 %
+  al 100 %; el avance va suavizado al principio) y, si se suelta antes, vuelve a su sitio. En la primera pantalla de una actividad no se coge el gesto: sale
   la animación de Android de volver a la pantalla anterior o al inicio.
 - **Lo que aparece dentro de una pantalla** (la lupa, un bloque que cambia) se funde, sin saltos.
-- **Muelles, en un solo sitio:** `Reswitch.movimiento` (`TemaReswitch.kt`): `pantalla` para mover pantallas enteras
-  (sin rebote, que dejaría ver el borde) y `efecto` para aparecer y apagarse. Hoy, muelles a mano (la 1.4.0 no trae el
-  `motionScheme` estable); al subir a la 1.5.0 pasan a `MaterialTheme.motionScheme` (tarea 16), en ese mismo sitio.
+- **Dentro de una pantalla, los muelles de Material** (`MaterialTheme.motionScheme`, el esquema «expressive»):
+  `default…EffectsSpec` para aparecer y apagarse, `…SpatialSpec` para mover o cambiar de tamaño.
+- **Entre pantallas, curvas y duraciones de Material, sin rebote** (la skill, `transitions.md`), en un solo sitio:
+  `Reswitch.transicion` (`TemaReswitch.kt`): llegar 400 ms y apartarse 200 ms con las curvas «emphasized», y las del
+  gesto de atrás.
 - **Si en Android se quitan las animaciones**, todo cambia al momento (Compose lo respeta solo; no se fuerza nada;
   la skill, `accessibility.md`).
 - **La tele** no lleva atrás predictivo (no hay gesto): sus cambios siguen el foco del mando.
 
 ## La skill, apartado por apartado
 
-Lo que se decidió de cada parte de la skill (2026-12-08, repasado con la skill nueva el mismo día). «Al subir» = con
-material3 1.5.0 (tarea 16). Cada fila nombra su archivo de `references/`.
+Lo que se decidió de cada parte de la skill (2026-12-08, repasado con la skill nueva el mismo día y al subir a
+material3 1.5.0). Cada fila nombra su archivo de `references/`.
 
 | Apartado de la skill | Se usa | Cómo, o por qué no |
 |---|---|---|
-| Versión y piezas en pruebas (`api-status.md`) | Sí | Las piezas Expressive aún en pruebas no se usan. Al subir: material3 1.5.0 fijado sobre la BOM de ahora (la BOM 2026.12.00 pide compileSdk 37.1 y Xtra usa 37; sacado de los metadatos de las librerías, sin compilar aún). |
-| Tema (`theme.md`, `MaterialExpressiveTheme`) | Sí | Hoy `MaterialTheme` con nuestros colores, letra y formas (`TemaReswitch`); al subir, `MaterialExpressiveTheme` con los mismos valores. |
+| Versión y piezas en pruebas (`api-status.md`) | Sí | material3 1.5.0 fijado sobre la BOM 2026.09.00 (la 2026.12.00 entera pide compileSdk 37.1 y Xtra usa 37). Las piezas Expressive aún en pruebas no se usan. |
+| Tema (`theme.md`, `MaterialExpressiveTheme`) | Sí | `MaterialExpressiveTheme` con nuestros colores, letra y formas (`TemaReswitch`) y `MotionScheme.expressive()`. |
 | Color: esquemas `expressive*` y color dinámico (`theme.md`) | No | Dos paletas propias y fijas, de Twitch (decisión del usuario). |
 | Color: papeles (`theme.md`) | Sí | El morado solo donde hace falta; los papeles siempre en pareja (`primary` / `onPrimary`). |
 | Letra con énfasis (`theme.md`, `*Emphasized`) | No | La letra la eligió el usuario (Space Grotesk e Inter); el énfasis ya va en el peso y el tamaño. |
 | Escala de formas (`theme.md`) | En parte | El redondeo lo eligió el usuario (los valores de arriba), dentro de `Reswitch.formas`; no se usan los pasos «increased». |
-| Formas abstractas y que cambian (`shapes.md`, `MaterialShapes`) | No | Siguen en pruebas en la 1.5.0. El cambio de forma al pulsar de los botones Expressive estables, sí, al subir. |
-| Movimiento dentro de una pantalla (`motion.md`) | Sí | Muelles (`Reswitch.movimiento`); al subir, los de `MaterialTheme.motionScheme`. |
-| Paso entre pantallas (`transitions.md`) | Sí | «Adelante y atrás» con deslizamiento y fundido, sin rebote (`PilaAnimada`, «Movimiento», arriba). |
-| Atrás predictivo (`predictive-back.md`) | Sí | En todas las pantallas nuestras menos la primera, con `PilaAnimada`. |
+| Formas abstractas y que cambian (`shapes.md`, `MaterialShapes`) | En parte | Las abstractas no: siguen en pruebas en la 1.5.0. El cambio de forma al pulsar, sí: botones (`formasBoton`, `formasBotonIcono`) y filas de Ajustes. |
+| Movimiento dentro de una pantalla (`motion.md`) | Sí | Los muelles de `MaterialTheme.motionScheme`. |
+| Paso entre pantallas (`transitions.md`) | Sí | «Adelante y atrás» con deslizamiento y fundido, con las curvas de Material y sin rebote (`PilaAnimada` y `Reswitch.transicion`, «Movimiento», arriba). |
+| Atrás predictivo (`predictive-back.md`) | Sí | En todas las pantallas nuestras menos la primera, con `PilaAnimada`, con las escalas de la guía de Android (90 % y 110 %). |
 | Elementos compartidos (`transitions.md`) | Sí, cuando haya | Al pasar de una lista a su detalle (las demás pantallas del móvil); hoy no hay ninguno. |
-| Componentes Expressive (`components.md`) | Sí, al subir | Al rehacer cada pantalla del móvil, la pieza estable que toque. Hoy, las de la 1.4.0. `LoadingIndicator`, no (en pruebas). |
+| Componentes Expressive (`components.md`) | Sí | La pieza estable que toque: hoy, la lista segmentada en Ajustes, los botones que cambian de forma y las esperas onduladas. `LoadingIndicator`, no (en pruebas). |
 | Estados al pulsar y con foco (`states.md`) | Sí | La onda de Material en cada fila y botón; en la tele, el foco de «Lo que Reswitch pone encima». |
-| Vibración (`haptics.md`) | Sí | Un toque corto al encender y otro al apagar cada interruptor (`Modifier.alternar`). |
-| Accesibilidad (`accessibility.md`) | Sí | Filas de 72 o más y botones de 48, cada fila con interruptor es un solo toque; contrastes medidos en la tabla; textos y descripciones en español. |
+| Vibración (`haptics.md`) | Sí | Un toque corto al encender y otro al apagar cada interruptor (`vibrarAlternar`); «hecho» o «no» al guardar algo escrito (`vibrarGuardar`). |
+| Accesibilidad (`accessibility.md`) | Sí | Filas de 72 o más y botones de 48, cada fila con interruptor es un solo toque; contrastes medidos en la tabla; textos y descripciones en español. Ajustes, probado con la letra al 200 % (2026-12-08): nada se corta. |
 | Movimiento reducido (`accessibility.md`) | Sí | Con las animaciones quitadas en Android, todo cambia al momento (Compose lo respeta solo). |
 | Tele y mando (`tv.md`) | En parte | Las reglas de foco, sí (el foco siempre visible y puesto al abrir cada pantalla). La librería `tv-material` y Expressive en la tele, no: la tele lleva piezas propias con nuestro aspecto (decisión del usuario). |
 | Diseño expresivo y repaso (`expressive-design.md`, `audit.md`) | Sí | Al proponer o revisar una pantalla, menos lo que choca con las decisiones de arriba (color dinámico, esquemas expressive, letra). |
 
 ## Cómo se propone un cambio de aspecto
 
-Primero en Design (un artefacto, a tamaño real, con los colores, el redondeo, la letra y los interruptores de verdad);
-después, ya programado, se comprueba con capturas de la tele y el móvil virtuales (`CLAUDE.md`, «Cómo se hace un
-lote»).
+Norma del usuario (2026-12-08): «se enseña la pantalla y se ponen en el prototipo interactuable»; y «siempre se ponen
+las laminas sueltas y el prototipo interactuable».
+
+1. **Primero en Design**, en el lienzo de aspecto, a tamaño real, con los colores, el redondeo, la letra y los
+   interruptores de verdad. Cada pantalla propuesta va **de las dos formas**: como lámina suelta y dentro del prototipo
+   que se puede tocar, con su navegación (`Prototipo.dc.html` en el móvil, con el selector de tema;
+   `TelePrototipo.dc.html` en la tele, con el mando en pantalla).
+2. **Cuando el usuario la valida**, se quitan del lienzo las láminas que quedan sustituidas, y los colores aprobados
+   viven en una sola tabla (`Valores.dc.html`, página «Colores, letra e icono»), además de en «Los valores», arriba.
+3. **Después, ya programada**, se comprueba con capturas de la tele y el móvil virtuales (`CLAUDE.md`, «Cómo se hace un
+   lote»).

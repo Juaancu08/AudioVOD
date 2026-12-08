@@ -7,6 +7,21 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-08 · Material 3 1.5.0 y lo pequeño de la skill (Móvil nuevo 16 y 22 a 31)
+
+- **Material 3 Expressive estable** (material3 1.5.0, fijado sobre la BOM de antes): el tema de Ajustes pasa a
+  `MaterialExpressiveTheme` con los mismos colores, letra y redondeo, y los muelles de Material dentro de cada pantalla.
+- **Ajustes con las piezas de Material:** los bloques son la lista segmentada (las uniones se redondean un poco al
+  pulsar), los botones se cuadran un poco al pulsarlos y «Comprobando…» y la descarga de una versión llevan la espera
+  ondulada.
+- **El paso entre pantallas, con las curvas de Material**, y el gesto de atrás como lo pide Android: la pantalla de
+  debajo crece del 110 % al 100 % mientras la de arriba se encoge.
+- **Vibración al guardar:** un toque de «hecho» al guardar la dirección del servidor o un número, y uno de «no» si está
+  mal.
+- Ajustes probados con la letra al 200 % (arreglado el punto de «Conectado»); contrastes del tema claro medidos en la
+  guía; los últimos redondeos sueltos, al tema. La paleta completa, aprobada en Design: los errores en el rojo de «En directo» y los
+  colores de apoyo en los grises de la paleta.
+
 ## 2026-12-08 · Skill nueva de Material 3 Expressive (Móvil nuevo 17 a 21)
 
 - **La skill de Material 3 Expressive, sustituida** por la de sanikantv (MIT, commit `816a53d`), puesta al día con

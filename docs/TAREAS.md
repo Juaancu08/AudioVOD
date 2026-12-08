@@ -71,6 +71,11 @@ mejor en lo ya hecho te la pasa el ayudante: decides tú qué se hace.
 el logo A, «Hueco cosido», que sustituye a la C de la 0.3.0 (Móvil nuevo 9), un móvil con carrocería propia al estilo
 Material 3 Expressive, con la tele del mismo aspecto oscuro (objetivo «Móvil nuevo»). Van después de «Audio», en ese orden.
 
+**Lote «Material 3 1.5.0 y lo pequeño de la skill» (2026-12-08, Móvil nuevo 16 y 22 a 31):** la app con Material 3
+Expressive estable (material3 1.5.0) y, en Ajustes del móvil, la lista de Material, botones que cambian de forma al
+pulsar, esperas onduladas, las curvas de Material entre pantallas, el gesto de atrás como pide Android y vibración al
+guardar. Para probar: Móvil nuevo 22 a 28 y 30. Después: Móvil nuevo 32 y 33, cada uno con su propuesta en Design.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -84,6 +89,8 @@ Material 3 Expressive, con la tele del mismo aspecto oscuro (objetivo «Móvil n
    va: justo después de «Actualizaciones solas»?
 6. Que el punto donde te quedas en un VOD sea el mismo en todas partes, también en la web de Twitch (objetivo «Seguir
    donde lo dejé»): ¿en qué puesto lo quieres?
+7. En el tema claro, la bola del interruptor apagado queda justo por debajo del contraste que pide Material (2,96 de
+   3). ¿La oscurezco un poco (se notaría poco) o se queda así?
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -262,6 +269,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Los del reproductor que sirven en la tele se conectan a su reproductor para que funcionen de verdad. Va en dos
   > lotes: 1, el aspecto y la lista única de Ajustes; 2, conectar esos ajustes al reproductor de la tele.
   > Con el icono redondo de Reswitch en las tarjetas (`docs/DISENO.md`), hecho con el dibujo real del icono de la app.
+  > Con el anillo de foco de Material en las filas de Ajustes cuando se abren en la tele (hoy solo un velo muy suave;
+  > punto 10 de la lista de la skill, decidido por ti el 2026-12-08 para este lote).
 - [ ] Móvil · El interruptor de audio (servidor o Twitch) en el menú del reproductor del móvil
 - [ ] Móvil · Los tramos silenciados marcados en la barra del reproductor
 - [ ] Móvil · Las demás pantallas del móvil, en el orden que digas
@@ -318,13 +327,14 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Ajustes → Reproductor: entra deslizándose; con la flecha vuelve animado; arrastrando despacio desde el borde, la
   > pantalla se encoge y sigue al dedo, y si sueltas antes, vuelve. En la principal de Ajustes, el gesto deja ver la
   > pantalla de la que venías. Va con el tema claro, antes de publicar.
-- [ ] Interno · Subir a la BOM con material3 1.5.0 y pasar nuestras pantallas del móvil a las piezas Expressive estables
+- [x] Interno · Subir a la BOM con material3 1.5.0 y pasar nuestras pantallas del móvil a las piezas Expressive estables
   > Expressive es estable desde material3 1.5.0 (18-11-2026; BOM 2026.11.01 y posteriores); la app está en la BOM
   > 2026.09.00 (material3 1.4.0). Hecho cuando la app compila y pasa el check con la versión nueva, nuestras pantallas
   > del móvil usan las piezas y el movimiento Expressive (`MaterialExpressiveTheme`, `MaterialTheme.motionScheme` en
   > lugar de `Reswitch.movimiento`) y la tele sigue bien. Lo que sigue en pruebas en la 1.5.0, no (`docs/DISENO.md`).
-  > Cómo: material3 1.5.0 fijado sobre la BOM de ahora; la BOM 2026.12.00 entera pide compileSdk 37.1 y Xtra usa 37
-  > (según los metadatos de las librerías, sin compilar aún; la skill, `api-status.md`).
+  > Hecho así: material3 1.5.0 fijado sobre la BOM 2026.09.00 (Compose sigue en la 1.12; la BOM 2026.12.00 entera
+  > pide compileSdk 37.1 y Xtra usa 37). Compila sin avisos nuevos; la tele y las pantallas de Xtra, vistas en los
+  > aparatos virtuales. Lo que se ve de esta subida son las tareas 23 a 28.
 - [x] Interno · La skill nueva de Material 3 Expressive (sanikantv) en lugar de la vieja
   > Tus palabras (2026-12-08): «lo que falte se investiga y se pone en la skill». Hecho cuando la skill nueva
   > (`SKILL.md` y `references/`, fijada a un commit y con su licencia MIT y su procedencia) está en `.claude/skills/`, se
@@ -342,6 +352,57 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [x] Interno · `docs/DISENO.md` adaptada a la skill nueva
   > Hecho cuando la tabla «apartado por apartado» y las referencias hablan de la skill nueva y no queda ninguna a la
   > vieja.
+- [~] Móvil · La paleta completa: el rojo de error de Twitch y los colores secundario y terciario, en claro y oscuro
+  > De la lista de la skill (punto 1). Hoy salen del morado de muestra de Material: se nota en el rojo del error al
+  > escribir mal la dirección del servidor o un número. Hecho cuando apruebas la propuesta en Design (lienzo de
+  > aspecto) y, en el móvil, ese error sale en el rojo de Twitch en los dos temas. La propuesta está en el lienzo de
+  > aspecto, fila «La paleta completa»: el rojo de «En directo» y los grises que ya hay, sin colores nuevos. Aprobada
+  > por ti el 2026-12-08 y programada. Para ti, en el móvil, ⋮ → Ajustes → Dirección del servidor: escribe «x» y
+  > pulsa «Guardar»: el error sale en rojo de Twitch (en claro y en oscuro).
+- [~] Móvil · Los bloques de Ajustes con la pieza de Material (`SegmentedListItem`)
+  > Punto 2. Para ti, en el móvil, ⋮ → Ajustes: los bloques se ven igual que antes; al mantener pulsada una fila de en
+  > medio, sus esquinas de dentro se redondean un poco. Con TalkBack, una fila con interruptor se anuncia como
+  > interruptor. Hecho cuando los bloques se ven igual que ahora (separación 2, redondeo 20 por fuera y 4 por dentro) y la
+  > fila cambia un poco de forma al pulsarla.
+- [~] Móvil · Los botones cambian de forma al pulsarlos (flecha de volver, lupa y botones de los diálogos)
+  > Punto 3. Hecho cuando, al pulsar, la esquina del botón se redondea distinto y vuelve al soltar. Para ti: mantén
+  > pulsado «Guardar» o «Cancelar» de un diálogo de Ajustes: la píldora se cuadra un poco.
+- [~] Móvil · Barras de progreso onduladas al descargar una versión y al comprobar el servidor
+  > Punto 4. Hecho cuando «Buscar versión nueva» al descargar y «Comprobando…» al poner el servidor enseñan la barra
+  > ondulada. Vista la rueda de «Comprobando…» en el móvil virtual; la barra de la descarga, para ti, con la próxima
+  > versión (cuando puedas).
+- [~] Móvil · El paso entre pantallas de Ajustes con las curvas de Material
+  > Punto 5. Hecho cuando entrar y volver van con las curvas y duraciones de Material (algo más rápido al salir y más
+  > suave al llegar), sin rebote. Para ti: entra y sal de Ajustes → Reproductor varias veces.
+- [~] Móvil · El gesto de atrás como lo pide Android: la pantalla de debajo crece a la vez
+  > Punto 6. Hecho cuando, al arrastrar desde el borde, la de arriba se encoge al 90 % y la de debajo pasa de 110 % a
+  > 100 %, con el principio del gesto suavizado. Para ti: en Ajustes → Reproductor, arrastra despacio desde el borde.
+- [~] Móvil · Vibración de «hecho» al guardar y de «no» si está mal
+  > Punto 9. Hecho cuando guardar bien la dirección del servidor o un número da un toque de «hecho», y uno mal, uno de
+  > «no». El móvil virtual no vibra: para ti, en Ajustes → Reproductor, escribe una letra en un número y pulsa
+  > «Guardar» (vibra «no»); luego un número bueno (vibra «hecho»).
+- [x] Interno · Los tres redondeos sueltos (filas de los diálogos de elegir y píldora de las pestañas), al tema
+  > Punto 13. Hecho cuando ningún redondeo de Ajustes está escrito fuera de `TemaReswitch.kt`. Con los mismos valores
+  > (12 y píldora): nada cambia en pantalla.
+- [~] Móvil · Ajustes con la letra del móvil al 200 %
+  > Punto 15. Hecho cuando, con la letra del sistema al 200 %, ningún texto de Ajustes se corta ni se monta, con
+  > capturas. Probado en el móvil virtual: nada se corta; arreglado el punto de «Conectado», que quedaba en medio de
+  > un texto de varias líneas y ahora va en la primera. Para ti, si quieres: Ajustes de Android → Pantalla → Tamaño
+  > de la letra al máximo, y mira nuestros Ajustes.
+- [x] Interno · Los contrastes del tema claro, medidos y apuntados en la guía
+  > Punto 16. Hecho cuando la tabla de colores de `docs/DISENO.md` da el contraste de cada texto del tema claro y todos
+  > llegan a 4,5:1 (o lo que no llegue está arreglado). Todos los textos llegan. Lo único justo: la bola del
+  > interruptor apagado sobre su pista, 2,96:1 (pide 3:1); su borde sobre el bloque, 3,7:1. Arreglarlo se vería: Espera
+  > por ti.
+- [ ] Móvil · El título grande de cada pantalla de Ajustes se encoge al bajar y se queda arriba
+  > Punto 7, después de este lote (`LargeFlexibleTopAppBar`). Hecho cuando apruebas la propuesta en Design y, en el
+  > móvil, al desplazar el título se hace pequeño y se queda arriba.
+- [ ] Móvil · La lupa de Ajustes con el buscador de Material, a pantalla completa
+  > Punto 8, después de este lote (`SearchBar`). Hecho cuando apruebas la propuesta en Design y, en el móvil, la lupa
+  > se abre a pantalla completa con su animación y se cierra con el gesto de atrás.
+- [ ] Interno · Pruebas de accesibilidad automáticas en el check (tamaño de toque, contraste, etiquetas)
+  > Punto 14. Hecho cuando el check falla si una fila o botón de Ajustes es menor de 48, un texto no llega al contraste
+  > o un botón de icono no tiene descripción.
 
 ## Servidor
 

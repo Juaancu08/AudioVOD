@@ -183,7 +183,7 @@ descartado.
 | `docs/ARQUITECTURA.md` | El plano: las tres partes, cómo va la sincronía, dónde va lo nuevo, qué ya existe y las reglas que no se rompen. |
 | `docs/HERRAMIENTAS.md` | Compilar, comprobar, publicar una versión, instalar en la tele, el emulador, el servidor y llevar el proyecto a otro equipo. |
 | `docs/PLAN.md` | Hacia dónde va AudioVOD y las decisiones tomadas. |
-| `docs/DISENO.md` | La guía de diseño: la skill `m3-expressive` como base y lo propio de Reswitch encima. |
+| `docs/DISENO.md` | La guía de diseño: la skill `m3-expressive-compose` como base y lo propio de Reswitch encima. |
 | `docs/REVISION.md` | Lo que encontró la revisión del código, con su arreglo. |
 | `docs/MUDANZA.md` | Pasar de AudioVOD a Reswitch en cada aparato (una sola vez). |
 | `docs/HISTORIAL.md` | Lo que se ha hecho y las notas de cada versión (salen en la página de la release). |

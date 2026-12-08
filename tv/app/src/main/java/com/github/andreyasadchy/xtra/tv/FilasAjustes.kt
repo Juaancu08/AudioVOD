@@ -8,24 +8,27 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -43,13 +46,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
@@ -70,9 +77,12 @@ import java.math.BigDecimal
  * clave que Xtra.
  */
 
-/** Un apartado: su título en gris y sus filas pegadas, redondeadas por fuera y casi rectas por dentro. */
+/**
+ * Un apartado: su título en gris y sus filas pegadas, redondeadas por fuera y casi rectas por dentro (la lista
+ * segmentada de Material). Al pulsar una fila, sus uniones se redondean un poco.
+ */
 @Composable
-fun Bloque(titulo: String, filas: List<@Composable (Shape) -> Unit>) {
+fun Bloque(titulo: String, filas: List<@Composable (ListItemShapes) -> Unit>) {
     if (filas.isEmpty()) return
     Text(
         titulo,
@@ -84,66 +94,113 @@ fun Bloque(titulo: String, filas: List<@Composable (Shape) -> Unit>) {
         filas.forEachIndexed { i, fila ->
             val arriba = if (i == 0) Reswitch.radioBloque else Reswitch.radioUnion
             val abajo = if (i == filas.lastIndex) Reswitch.radioBloque else Reswitch.radioUnion
-            fila(RoundedCornerShape(topStart = arriba, topEnd = arriba, bottomStart = abajo, bottomEnd = abajo))
+            val forma = RoundedCornerShape(topStart = arriba, topEnd = arriba, bottomStart = abajo, bottomEnd = abajo)
+            val pulsada = Reswitch.radioPulsado
+            val alPulsar = RoundedCornerShape(
+                topStart = maxOf(arriba, pulsada), topEnd = maxOf(arriba, pulsada),
+                bottomStart = maxOf(abajo, pulsada), bottomEnd = maxOf(abajo, pulsada),
+            )
+            // Normal, elegida, pulsada, con foco, con el ratón encima y arrastrada: solo cambia al pulsar o arrastrar.
+            fila(ListItemShapes(forma, forma, alPulsar, forma, forma, alPulsar))
         }
     }
 }
 
-/** Una fila de Ajustes: icono gris (si lo lleva), nombre, explicación (con un punto de color si lo lleva) y lo de la derecha. */
+/** Qué hace una fila al pulsarla: abrir algo o cambiar su interruptor. */
+sealed interface Pulsar {
+    class Tocar(val alTocar: () -> Unit) : Pulsar
+    class Alternar(val encendido: Boolean, val alCambiar: (Boolean) -> Unit) : Pulsar
+}
+
+/**
+ * Una fila de Ajustes (`SegmentedListItem` de Material): icono gris (si lo lleva), nombre, explicación (con un punto de
+ * color si lo lleva) y lo de la derecha. Con `Pulsar.Alternar`, la fila entera es el interruptor (`comoInterruptor`).
+ */
 @Composable
 fun Fila(
     ico: Ico?,
     titulo: String,
     detalle: String?,
-    forma: Shape,
+    forma: ListItemShapes,
     principal: Boolean = false,
     punto: Color? = null,
-    accion: Modifier,
+    pulsar: Pulsar,
     final: @Composable () -> Unit = {},
 ) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = forma, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier
-                .clip(forma)
-                .then(accion)
-                .heightIn(min = if (principal) 88.dp else 72.dp)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            if (ico != null) {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    Icono(ico, MaterialTheme.colorScheme.onSurfaceVariant, 22)
-                }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    titulo,
-                    style = if (principal) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (detalle != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (punto != null) Box(Modifier.size(8.dp).clip(CircleShape).background(punto))
-                        Text(detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            final()
+    val c = MaterialTheme.colorScheme
+    val tacto = LocalHapticFeedback.current
+    // La variante con «checked» de Material se anuncia como casilla: el interruptor se dice con `comoInterruptor`.
+    val (alTocar, interruptor) = when (pulsar) {
+        is Pulsar.Tocar -> pulsar.alTocar to Modifier
+        is Pulsar.Alternar -> {
+            val cambiar = { vibrarAlternar(tacto, !pulsar.encendido); pulsar.alCambiar(!pulsar.encendido) }
+            cambiar to Modifier.comoInterruptor(pulsar.encendido)
         }
+    }
+    SegmentedListItem(
+        onClick = alTocar,
+        shapes = forma,
+        modifier = Modifier.fillMaxWidth().heightIn(min = if (principal) 88.dp else 72.dp).then(interruptor),
+        leadingContent = ico?.let {
+            { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icono(it, c.onSurfaceVariant, 22) } }
+        },
+        trailingContent = final,
+        supportingContent = detalle?.let {
+            {
+                val estilo = MaterialTheme.typography.bodyMedium
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // El punto, centrado en la primera línea (con la letra grande, el texto ocupa varias).
+                    if (punto != null) {
+                        Box(Modifier.height(with(LocalDensity.current) { estilo.lineHeight.toDp() }), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(8.dp).clip(CircleShape).background(punto))
+                        }
+                    }
+                    Text(it, style = estilo, color = c.onSurfaceVariant)
+                }
+            }
+        },
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = c.surfaceContainer,
+            contentColor = c.onSurface,
+            leadingContentColor = c.onSurfaceVariant,
+            trailingContentColor = c.onSurfaceVariant,
+            supportingContentColor = c.onSurfaceVariant,
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Text(
+            titulo,
+            style = if (principal) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+            color = c.onSurface,
+        )
     }
 }
 
+/** El toque corto al encender y el otro al apagar (`docs/DISENO.md`). */
+fun vibrarAlternar(tacto: HapticFeedback, encendido: Boolean) =
+    tacto.performHapticFeedback(if (encendido) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+
+/** Al guardar algo escrito (la dirección del servidor, un número): un toque de «hecho» o uno de «no» si está mal. */
+fun vibrarGuardar(tacto: HapticFeedback, bien: Boolean) =
+    tacto.performHapticFeedback(if (bien) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
+
+/** Cómo se anuncia un interruptor al lector de pantalla: el papel y si está encendido. La única forma, para todos. */
+fun Modifier.comoInterruptor(encendido: Boolean) = semantics {
+    role = Role.Switch
+    toggleableState = ToggleableState(encendido)
+}
+
 /**
- * Lo que hace de interruptor una fila (o un trozo de ella): la pulsación entera lo cambia, el lector de pantalla lo
- * anuncia como interruptor y el móvil da un toque corto al encender y otro al apagar (`docs/DISENO.md`).
+ * Lo que hace de interruptor un trozo de una fila que no es una fila de Ajustes (las pestañas): la pulsación lo cambia,
+ * se anuncia como las filas (`comoInterruptor`) y vibra como ellas (`vibrarAlternar`).
  */
 @Composable
 fun Modifier.alternar(encendido: Boolean, alCambiar: (Boolean) -> Unit): Modifier {
     val tacto = LocalHapticFeedback.current
-    return toggleable(encendido, role = Role.Switch) {
-        tacto.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
-        alCambiar(it)
+    return comoInterruptor(encendido).clickable {
+        vibrarAlternar(tacto, !encendido)
+        alCambiar(!encendido)
     }
 }
 
@@ -203,12 +260,12 @@ fun cumple(context: Context, requisito: Requisito?) = when (requisito) {
 
 /** Un interruptor del catálogo. `alCambiar` hace lo que Xtra hacía además de guardarlo (`Efecto`). */
 @Composable
-fun FilaInterruptor(a: Interruptor, forma: Shape, alCambiar: (Boolean) -> Unit) {
+fun FilaInterruptor(a: Interruptor, forma: ListItemShapes, alCambiar: (Boolean) -> Unit) {
     val prefs = LocalContext.current.prefs()
     var encendido by remember { mutableStateOf(prefs.getBoolean(a.clave, a.encendido)) }
     Fila(
         a.ico, a.titulo, a.explicacion, forma,
-        accion = Modifier.alternar(encendido) {
+        pulsar = Pulsar.Alternar(encendido) {
             prefs.edit { putBoolean(a.clave, it) }
             encendido = it
             alCambiar(it)
@@ -218,7 +275,7 @@ fun FilaInterruptor(a: Interruptor, forma: Shape, alCambiar: (Boolean) -> Unit) 
 
 /** Una elección: la fila enseña la elegida y abre la lista. */
 @Composable
-fun FilaEleccion(a: Eleccion, forma: Shape, alCambiar: () -> Unit = {}) {
+fun FilaEleccion(a: Eleccion, forma: ListItemShapes, alCambiar: () -> Unit = {}) {
     val context = LocalContext.current
     val prefs = context.prefs()
     // El de fábrica, si depende del aparato (las columnas), es el que dice Xtra para este.
@@ -227,7 +284,7 @@ fun FilaEleccion(a: Eleccion, forma: Shape, alCambiar: () -> Unit = {}) {
     var abierto by rememberSaveable { mutableStateOf(false) }
     Fila(
         a.ico, a.titulo, listOfNotNull(a.opciones.firstOrNull { it.first == valor }?.second ?: valor, a.explicacion).joinToString(" · "), forma,
-        accion = Modifier.clickable { abierto = true },
+        pulsar = Pulsar.Tocar { abierto = true },
     ) { Flecha() }
     if (abierto) {
         DialogoAjustes(
@@ -240,7 +297,7 @@ fun FilaEleccion(a: Eleccion, forma: Shape, alCambiar: () -> Unit = {}) {
                             Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(Reswitch.formaOpcion)
                                 .selectable(valor == v, role = Role.RadioButton) {
                                     prefs.edit { putString(a.clave, v) }
                                     valor = v
@@ -260,21 +317,21 @@ fun FilaEleccion(a: Eleccion, forma: Shape, alCambiar: () -> Unit = {}) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { abierto = false }) { Text("Cancelar") } },
+            confirmButton = { TextButton(shapes = formasBoton(), onClick = { abierto = false }) { Text("Cancelar") } },
         )
     }
 }
 
 /** Un número: la fila enseña el valor con su unidad y abre un diálogo para escribirlo. */
 @Composable
-fun FilaNumero(a: Numero, forma: Shape, alCambiar: (String) -> Unit = {}) {
+fun FilaNumero(a: Numero, forma: ListItemShapes, alCambiar: (String) -> Unit = {}) {
     val prefs = LocalContext.current.prefs()
     fun leer() = if (a.entero) prefs.getInt(a.clave, a.valor.toInt()).toString() else prefs.getString(a.clave, a.valor) ?: a.valor
     var guardado by remember { mutableStateOf(leer()) }
     var abierto by rememberSaveable { mutableStateOf(false) }
     Fila(
         a.ico, a.titulo, FormatoAjustes.numero(guardado, a.unidad, a.escala, a.vacio), forma,
-        accion = Modifier.clickable { abierto = true },
+        pulsar = Pulsar.Tocar { abierto = true },
     ) { Flecha() }
     if (abierto) {
         // Con el cursor al final, como Xtra: así se borra y se escribe encima sin tocar el campo.
@@ -283,6 +340,7 @@ fun FilaNumero(a: Numero, forma: Shape, alCambiar: (String) -> Unit = {}) {
         }
         var error by remember { mutableStateOf<String?>(null) }
         val foco = remember { FocusRequester() }
+        val tacto = LocalHapticFeedback.current
         DialogoAjustes(
             onDismissRequest = { abierto = false },
             title = { Text(a.titulo) },
@@ -305,10 +363,14 @@ fun FilaNumero(a: Numero, forma: Shape, alCambiar: (String) -> Unit = {}) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = formasBoton(), onClick = {
                     when (val r = FormatoAjustes.leerNumero(texto.text, a)) {
-                        is FormatoAjustes.Leido.Mal -> error = r.porque
+                        is FormatoAjustes.Leido.Mal -> {
+                            vibrarGuardar(tacto, false)
+                            error = r.porque
+                        }
                         is FormatoAjustes.Leido.Bien -> {
+                            vibrarGuardar(tacto, true)
                             prefs.edit { if (a.entero) putInt(a.clave, r.guardar.toInt()) else putString(a.clave, r.guardar) }
                             guardado = r.guardar
                             abierto = false
@@ -317,24 +379,25 @@ fun FilaNumero(a: Numero, forma: Shape, alCambiar: (String) -> Unit = {}) {
                     }
                 }) { Text("Guardar") }
             },
-            dismissButton = { TextButton(onClick = { abierto = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(shapes = formasBoton(), onClick = { abierto = false }) { Text("Cancelar") } },
         )
     }
 }
 
 /** La lista de velocidades del reproductor: una por línea, como la guarda Xtra. */
 @Composable
-fun FilaVelocidades(a: Velocidades, forma: Shape, alCambiar: () -> Unit = {}) {
+fun FilaVelocidades(a: Velocidades, forma: ListItemShapes, alCambiar: () -> Unit = {}) {
     val prefs = LocalContext.current.prefs()
     var guardado by remember { mutableStateOf(prefs.getString(a.clave, a.valor) ?: a.valor) }
     var abierto by rememberSaveable { mutableStateOf(false) }
-    Fila(a.ico, a.titulo, FormatoAjustes.velocidades(guardado), forma, accion = Modifier.clickable { abierto = true }) { Flecha() }
+    Fila(a.ico, a.titulo, FormatoAjustes.velocidades(guardado), forma, pulsar = Pulsar.Tocar { abierto = true }) { Flecha() }
     if (abierto) {
         var texto by rememberSaveable(stateSaver = TextFieldValue.Saver) {
             guardado.lines().joinToString("\n") { it.trim().replace('.', ',') }.let { mutableStateOf(TextFieldValue(it, TextRange(it.length))) }
         }
         var error by remember { mutableStateOf<String?>(null) }
         val foco = remember { FocusRequester() }
+        val tacto = LocalHapticFeedback.current
         DialogoAjustes(
             onDismissRequest = { abierto = false },
             title = { Text(a.titulo) },
@@ -355,8 +418,9 @@ fun FilaVelocidades(a: Velocidades, forma: Shape, alCambiar: () -> Unit = {}) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = formasBoton(), onClick = {
                     val lista = FormatoAjustes.leerVelocidades(texto.text)
+                    vibrarGuardar(tacto, lista != null)
                     if (lista == null) {
                         error = "Escribe números mayores que 0, uno por línea"
                     } else {
@@ -367,7 +431,7 @@ fun FilaVelocidades(a: Velocidades, forma: Shape, alCambiar: () -> Unit = {}) {
                     }
                 }) { Text("Guardar") }
             },
-            dismissButton = { TextButton(onClick = { abierto = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(shapes = formasBoton(), onClick = { abierto = false }) { Text("Cancelar") } },
         )
     }
 }

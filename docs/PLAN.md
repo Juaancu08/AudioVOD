@@ -20,6 +20,13 @@ usuario y de su hermano.
 
 ## Decisiones tomadas
 
+- **La paleta completa, sin colores nuevos (2026-12-08).** Los errores van en el rojo de «En directo» de Twitch y los
+  colores de apoyo de Material (secundario y terciario), en los grises de la paleta; se descartó un morado suave para
+  el apoyo. Palabras del usuario: «lo que me ha propuesto esta bien». Valores en `docs/DISENO.md`.
+- **Cómo se proponen los cambios de aspecto (2026-12-08).** Cada pantalla propuesta va en Design como lámina suelta y
+  también dentro del prototipo que se puede tocar; al validarla se quitan las láminas sustituidas y los colores viven
+  en una sola tabla. Palabras del usuario: «se enseña la pantalla y se ponen en el prototipo interactuable» y «siempre
+  se ponen las laminas sueltas y el prototipo interactuable». Detalle en `docs/DISENO.md`.
 - **Todos los ajustes, rehechos en los nuestros (2026-12-08).** Los ajustes de Xtra se rehacen todos en los Ajustes
   de Reswitch, con el mismo aspecto, y desaparece «Todos los ajustes», que lleva a los viejos. Palabras del usuario:
   «no, los quiero todos reechos»; poner solo una parte con nuestro aspecto y dejar el resto como estaba «no es lo que

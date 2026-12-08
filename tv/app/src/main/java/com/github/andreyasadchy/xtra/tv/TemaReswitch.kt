@@ -5,11 +5,16 @@ import android.graphics.Color as ColorAndroid
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -51,11 +56,19 @@ class Paleta(
  * clara, sin el color del fondo de pantalla. Cuál toca lo dice `TemaMovil`. Los valores son los de `docs/DISENO.md` y
  * solo viven aquí.
  *
- * La versión estable de Material 3 que trae la app aún tiene en pruebas, sin abrir, `MaterialExpressiveTheme` y sus
- * piezas: se usa `MaterialTheme` con los mismos colores, letra y formas. Cuando se abran, se cambia aquí y nada más.
+ * Va sobre `MaterialExpressiveTheme` (material3 1.5.0) con nuestros colores, letra y formas, y los muelles de Material
+ * (`MotionScheme.expressive()`): dentro de una pantalla todo se anima con `MaterialTheme.motionScheme`.
  */
 object Reswitch {
     private val outline = Color(0xFF848494)
+
+    /** El rojo de «En directo» de Twitch, que es también el de los errores: un solo rojo por tema. */
+    private val rojoOscuro = Color(0xFFFF8280)
+    private val rojoClaro = Color(0xFFE91916)
+
+    /** Secundario y terciario: los grises de la paleta (texto 2 y pista apagada), sin colores nuevos. */
+    private val apoyoOscuro = Color(0xFFADADB8)
+    private val apoyoClaro = Color(0xFF53535F)
 
     val oscuro = Paleta(
         colores = darkColorScheme(
@@ -76,8 +89,20 @@ object Reswitch {
             surfaceContainerHighest = Color(0xFF323239),
             outline = outline,
             outlineVariant = Color(0xFF3B3B44),
+            error = rojoOscuro,
+            onError = Color(0xFF0E0E10),
+            errorContainer = Color(0xFF4A1212),
+            onErrorContainer = Color(0xFFFFC2C1),
+            secondary = apoyoOscuro,
+            onSecondary = Color(0xFF0E0E10),
+            secondaryContainer = Color(0xFF323239),
+            onSecondaryContainer = Color(0xFFEFEFF1),
+            tertiary = apoyoOscuro,
+            onTertiary = Color(0xFF0E0E10),
+            tertiaryContainer = Color(0xFF323239),
+            onTertiaryContainer = Color(0xFFEFEFF1),
         ),
-        enDirecto = Color(0xFFFF8280),
+        enDirecto = rojoOscuro,
         sobreDirecto = Color(0xFF0E0E10),
         conectado = Color(0xFF5CFFBE),
         dialogo = Color(0xFF2A2A30),
@@ -102,8 +127,20 @@ object Reswitch {
             surfaceContainerHighest = Color(0xFFE6E6EA),
             outline = outline,
             outlineVariant = Color(0xFFD3D3D9),
+            error = rojoClaro,
+            onError = Color(0xFFFFFFFF),
+            errorContainer = Color(0xFFFFE0E0),
+            onErrorContainer = Color(0xFF5C0000),
+            secondary = apoyoClaro,
+            onSecondary = Color(0xFFFFFFFF),
+            secondaryContainer = Color(0xFFE6E6EA),
+            onSecondaryContainer = Color(0xFF0E0E10),
+            tertiary = apoyoClaro,
+            onTertiary = Color(0xFFFFFFFF),
+            tertiaryContainer = Color(0xFFE6E6EA),
+            onTertiaryContainer = Color(0xFF0E0E10),
         ),
-        enDirecto = Color(0xFFE91916),
+        enDirecto = rojoClaro,
         sobreDirecto = Color(0xFFFFFFFF),
         conectado = Color(0xFF00A86B),
         dialogo = Color(0xFFFFFFFF),
@@ -114,6 +151,15 @@ object Reswitch {
     val radioUnion = 4.dp
     /** Separación entre filas de un mismo bloque. */
     val separacionFilas = 2.dp
+    /**
+     * Al pulsar, las piezas cambian de forma (Material 3 Expressive): la unión entre filas pegadas se redondea un poco
+     * (`SegmentedListItem`) y los botones en píldora se cuadran un poco.
+     */
+    val radioPulsado = 12.dp
+    /** Las opciones de una lista dentro de un diálogo (el fondo al pulsarlas). */
+    val formaOpcion = RoundedCornerShape(12.dp)
+    /** Píldora: botones, interruptores, pestañas e insignias. */
+    val pildora = RoundedCornerShape(50)
 
     val letra = Typography(
         // Títulos de pantalla: Space Grotesk 700, 36 con 44 de interlínea.
@@ -134,15 +180,37 @@ object Reswitch {
     )
 
     /**
-     * Los muelles del movimiento (la skill, «Motion»: muelles en vez de duraciones). Sin rebote en las pantallas
-     * enteras, que al pasarse dejarían ver el borde; los efectos (aparecer, apagarse), rápidos.
+     * El paso entre pantallas (la skill, `transitions.md`): Material lo sigue haciendo con curvas y duraciones, no con
+     * muelles, y sin rebote. Dentro de una pantalla, los muelles de `MaterialTheme.motionScheme`.
      */
-    object movimiento {
-        /** Mover una pantalla entera: entrar, volver y el gesto de atrás. */
-        fun <T> pantalla() = spring<T>(dampingRatio = 0.9f, stiffness = 380f)
+    object transicion {
+        /** Lo que llega (curva «emphasized decelerate»). */
+        private val llega = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+        /** Lo que se va (curva «emphasized accelerate»). */
+        private val seVa = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+        /** Al soltar el gesto de atrás completo: la curva del sistema (guía de atrás predictivo de Android). */
+        private val alSoltar = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
 
-        /** Aparecer y apagarse. */
-        fun <T> efecto() = spring<T>(dampingRatio = 1f, stiffness = 1600f)
+        /** El gesto de atrás: redondeo de la pantalla de arriba al final del arrastre y velo sobre la de debajo. */
+        val radioGesto = 28.dp
+        const val veloGesto = 0.18f
+
+        /** Suaviza el avance del gesto de atrás al principio («standard decelerate», guía de atrás predictivo). */
+        val gesto = CubicBezierEasing(0f, 0f, 0f, 1f)
+
+        /** Una pantalla que entra (o vuelve a su sitio). */
+        fun <T> llegar(): FiniteAnimationSpec<T> = tween(400, easing = llega)
+
+        /** Una pantalla que se aparta o se va. */
+        fun <T> irse(): FiniteAnimationSpec<T> = tween(200, easing = seVa)
+
+        /** Fundidos del paso entre pantallas. */
+        fun <T> fundidoEntra(): FiniteAnimationSpec<T> = tween(200, delayMillis = 50)
+        fun <T> fundidoSale(): FiniteAnimationSpec<T> = tween(100)
+
+        /** El gesto de atrás: terminar de irse al completarlo, o volver a su sitio si se suelta antes. */
+        fun <T> completarGesto(): FiniteAnimationSpec<T> = tween(300, easing = alSoltar)
+        fun <T> cancelarGesto(): FiniteAnimationSpec<T> = tween(250, easing = llega)
     }
 
     val formas = Shapes(
@@ -152,6 +220,14 @@ object Reswitch {
         extraLarge = RoundedCornerShape(28.dp),
     )
 }
+
+/** Las formas de un botón de texto: píldora, y algo más cuadrado mientras se pulsa (`Reswitch.radioPulsado`). */
+@Composable
+fun formasBoton() = ButtonDefaults.shapes(Reswitch.pildora, RoundedCornerShape(Reswitch.radioPulsado))
+
+/** Lo mismo para un botón de icono (la flecha de volver, la lupa). */
+@Composable
+fun formasBotonIcono() = IconButtonDefaults.shapes(Reswitch.pildora, RoundedCornerShape(Reswitch.radioPulsado))
 
 /** La paleta en uso, para los colores propios (`Paleta.conectado`, `Paleta.dialogo`…). */
 val LocalPaleta = staticCompositionLocalOf { Reswitch.oscuro }
@@ -186,8 +262,9 @@ fun TemaReswitch(contenido: @Composable () -> Unit) {
         }
     }
     CompositionLocalProvider(LocalPaleta provides paleta) {
-        MaterialTheme(
+        MaterialExpressiveTheme(
             colorScheme = paleta.colores,
+            motionScheme = MotionScheme.expressive(),
             shapes = Reswitch.formas,
             typography = Reswitch.letra,
             content = contenido,

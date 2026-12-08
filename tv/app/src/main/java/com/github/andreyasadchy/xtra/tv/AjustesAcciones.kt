@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -89,7 +88,7 @@ fun DialogoPestanas(lista: Pestanas.Lista, alCerrar: () -> Unit, alGuardar: () -
                         )
                         Row(
                             Modifier
-                                .clip(RoundedCornerShape(50))
+                                .clip(Reswitch.pildora)
                                 .alternar(p.visible) { texto = Pestanas.guardar(Pestanas.visible(pestanas, p.clave, it)) }
                                 .semantics { contentDescription = "Se ve ${p.nombre}" }
                                 .padding(horizontal = 4.dp),
@@ -101,18 +100,18 @@ fun DialogoPestanas(lista: Pestanas.Lista, alCerrar: () -> Unit, alGuardar: () -
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            TextButton(shapes = formasBoton(), onClick = {
                 prefs.edit { putString(lista.clave, texto) }
                 alGuardar()
             }) { Text("Guardar") }
         },
-        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } },
+        dismissButton = { TextButton(shapes = formasBoton(), onClick = alCerrar) { Text("Cancelar") } },
     )
 }
 
 @Composable
 private fun Flechita(nombre: String, giro: Float, puede: Boolean, alPulsar: () -> Unit) {
-    IconButton(onClick = alPulsar, enabled = puede, modifier = Modifier.size(40.dp).semantics { contentDescription = nombre }) {
+    IconButton(shapes = formasBotonIcono(), onClick = alPulsar, enabled = puede, modifier = Modifier.size(40.dp).semantics { contentDescription = nombre }) {
         val color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (puede) 1f else 0.3f)
         Box(Modifier.rotate(giro)) { Icono(Ico.Siguiente, color, 20) }
     }
@@ -125,7 +124,7 @@ private fun idiomas(): List<Pair<String, String>> = TranslateLanguage.getAllLang
 
 /** «Traducir a»: la misma fila de elegir que las demás, con los idiomas de ML Kit (en la clave de Xtra). */
 @Composable
-fun FilaTraducirA(forma: Shape) {
+fun FilaTraducirA(forma: ListItemShapes) {
     val opciones = remember { idiomas() }
     val a = remember { CatalogoAjustes.Eleccion("chat_translate_target", "Traducir a", "en", opciones) }
     FilaEleccion(a, forma)
@@ -165,7 +164,7 @@ fun DialogoIdiomas(alCerrar: () -> Unit) {
                             Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(Reswitch.formaOpcion)
                                 .toggleable(si, role = Role.Checkbox) { marcadosTexto = (if (it) marcados + idioma else marcados - idioma).joinToString(",") },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -177,7 +176,7 @@ fun DialogoIdiomas(alCerrar: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(enabled = descargados != null, onClick = {
+            TextButton(shapes = formasBoton(), enabled = descargados != null, onClick = {
                 val antes = descargados.orEmpty()
                 (antes - marcados).forEach { gestor.deleteDownloadedModel(TranslateRemoteModel.Builder(it).build()) }
                 val nuevos = marcados - antes
@@ -186,7 +185,7 @@ fun DialogoIdiomas(alCerrar: () -> Unit) {
                 alCerrar()
             }) { Text("Guardar") }
         },
-        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } },
+        dismissButton = { TextButton(shapes = formasBoton(), onClick = alCerrar) { Text("Cancelar") } },
     )
 }
 
@@ -217,11 +216,11 @@ fun BuscadorDeVersion(modelo: ModeloAjustes): () -> Unit {
             title = { Text("Descargando la ${v.numero}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LinearProgressIndicator(progress = { progreso }, modifier = Modifier.fillMaxWidth())
+                    LinearWavyProgressIndicator(progress = { progreso }, modifier = Modifier.fillMaxWidth())
                     Text("${Formatter.formatFileSize(context, (progreso * v.tamano).toLong())} de ${Formatter.formatFileSize(context, v.tamano)}")
                 }
             },
-            confirmButton = { TextButton(onClick = version::cancelar) { Text("Cancelar") } },
+            confirmButton = { TextButton(shapes = formasBoton(), onClick = version::cancelar) { Text("Cancelar") } },
         )
     } else if (v != null && modelo.preguntar) {
         DialogoAjustes(
@@ -229,12 +228,12 @@ fun BuscadorDeVersion(modelo: ModeloAjustes): () -> Unit {
             title = { Text("Hay una versión nueva") },
             text = { Text("La ${v.numero} (tienes la ${Actualizador.actual}). Al instalarse, Reswitch se cerrará: vuelve a abrirla.") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = formasBoton(), onClick = {
                     modelo.preguntar = false
                     version.instalar()
                 }) { Text("Actualizar") }
             },
-            dismissButton = { TextButton(onClick = { modelo.preguntar = false }) { Text("Ahora no") } },
+            dismissButton = { TextButton(shapes = formasBoton(), onClick = { modelo.preguntar = false }) { Text("Ahora no") } },
         )
     }
     return {

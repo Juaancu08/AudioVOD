@@ -46,7 +46,7 @@ Recursos propios (fuera de esa carpeta): `res/values/audiovod.xml` (estilo de la
 
 Archivos de Xtra tocados, a propósito pocos:
 
-- `app/build.gradle.kts` y `gradle/libs.versions.toml`: Compose (con Material 3 para el móvil), paquete `com.mvrex.reswitch` (hasta la 0.2.3,
+- `app/build.gradle.kts` y `gradle/libs.versions.toml`: Compose (con Material 3 para el móvil: material3 1.5.0 fijado sobre la BOM), paquete `com.mvrex.reswitch` (hasta la 0.2.3,
   `com.audiovod.tv`), la firma de Reswitch en la versión final (de `../privado/firma/firma.properties` o, en GitHub, de
   sus secretos; sin ella no se empaqueta), versión leída del archivo `VERSION` de la raíz y lo de las pruebas del PC
   (JUnit, `org.json` y `isReturnDefaultValues`). La depuración sigue firmada con `debug-keystore.jks`, la de Xtra.
