@@ -7,6 +7,15 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-08 · Skill nueva de Material 3 Expressive (Móvil nuevo 17 a 21)
+
+- **La skill de Material 3 Expressive, sustituida** por la de sanikantv (MIT, commit `816a53d`), puesta al día con
+  material3 1.5.0 estable y con seis apartados nuevos con sus fuentes oficiales: atrás predictivo, transiciones,
+  vibración, accesibilidad y movimiento reducido, estados al pulsar y con foco, y la tele con mando.
+- **La guía de diseño, adaptada** a la skill nueva, y una lista de lo que la skill haría mejor en lo ya hecho, para
+  que decidas.
+- Los redondeos sueltos de los campos de texto de Ajustes se leen del tema (nada cambia en pantalla).
+
 ## 0.3.3 · 2026-12-08 · Tema claro y animaciones
 
 - **Tema claro en el móvil:** en Ajustes → Aspecto → Tema eliges «Automático» (viene puesto: claro de día y oscuro de

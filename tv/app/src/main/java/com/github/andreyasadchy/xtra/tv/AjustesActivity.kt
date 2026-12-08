@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -583,7 +582,7 @@ private fun CampoDeBusqueda(texto: String, alCambiar: (String) -> Unit, modifier
         onValueChange = alCambiar,
         singleLine = true,
         placeholder = { Text("Buscar un ajuste") },
-        shape = RoundedCornerShape(28.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         modifier = modifier.focusRequester(foco),
     )
@@ -652,7 +651,7 @@ private fun DialogoDireccion(repo: Repositorio, alCerrar: () -> Unit, alGuardar:
                     isError = error != null,
                     supportingText = error?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

@@ -299,7 +299,7 @@ fun FilaNumero(a: Numero, forma: Shape, alCambiar: (String) -> Unit = {}) {
                         isError = error != null,
                         supportingText = error?.let { { Text(it) } },
                         keyboardOptions = KeyboardOptions(keyboardType = if (a.decimales) KeyboardType.Decimal else KeyboardType.Number),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.fillMaxWidth().focusRequester(foco),
                     )
                 }
@@ -349,7 +349,7 @@ fun FilaVelocidades(a: Velocidades, forma: Shape, alCambiar: () -> Unit = {}) {
                         maxLines = 8,
                         isError = error != null,
                         supportingText = error?.let { { Text(it) } },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.fillMaxWidth().focusRequester(foco),
                     )
                 }

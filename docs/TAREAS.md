@@ -63,6 +63,10 @@ predictivo). Publicado en la 0.3.3 (2026-12-08). Para probar: Móvil nuevo 13 y 
 la guía de diseño encima (`docs/DISENO.md`) y el aspecto elegido en Design: oscuro, con los colores de Twitch y los
 morados en pastel.
 
+**Lote «Skill nueva de Material 3 Expressive» (2026-12-08, Móvil nuevo 17 a 21):** la skill de sanikantv en lugar de
+la vieja, al día con material3 1.5.0 y con seis apartados nuevos; la guía adaptada. La lista de lo que la skill haría
+mejor en lo ya hecho te la pasa el ayudante: decides tú qué se hace.
+
 **Decidido el 2026-12-07 y el 2026-12-08 (`docs/PLAN.md`):** el nombre Reswitch (objetivo «Nombre e icono») y
 el logo A, «Hueco cosido», que sustituye a la C de la 0.3.0 (Móvil nuevo 9), un móvil con carrocería propia al estilo
 Material 3 Expressive, con la tele del mismo aspecto oscuro (objetivo «Móvil nuevo»). Van después de «Audio», en ese orden.
@@ -319,6 +323,25 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > 2026.09.00 (material3 1.4.0). Hecho cuando la app compila y pasa el check con la versión nueva, nuestras pantallas
   > del móvil usan las piezas y el movimiento Expressive (`MaterialExpressiveTheme`, `MaterialTheme.motionScheme` en
   > lugar de `Reswitch.movimiento`) y la tele sigue bien. Lo que sigue en pruebas en la 1.5.0, no (`docs/DISENO.md`).
+  > Cómo: material3 1.5.0 fijado sobre la BOM de ahora; la BOM 2026.12.00 entera pide compileSdk 37.1 y Xtra usa 37
+  > (según los metadatos de las librerías, sin compilar aún; la skill, `api-status.md`).
+- [x] Interno · La skill nueva de Material 3 Expressive (sanikantv) en lugar de la vieja
+  > Tus palabras (2026-12-08): «lo que falte se investiga y se pone en la skill». Hecho cuando la skill nueva
+  > (`SKILL.md` y `references/`, fijada a un commit y con su licencia MIT y su procedencia) está en `.claude/skills/`, se
+  > carga en una sesión y la vieja ya no está. La copiaste tú a `.claude/skills/` (la sesión del constructor no puede
+  > escribir ahí).
+- [x] Interno · La skill, al día con material3 1.5.0 estable
+  > Hecho cuando lo que dice de versiones y de piezas en pruebas cuadra con las notas oficiales de la 1.5.0 y la BOM
+  > 2026.12.00, con una sola lista de piezas en pruebas; lo que no se pudo comprobar dice «sin comprobar».
+- [x] Interno · La skill, con lo que le falta: atrás predictivo, transiciones, vibración, accesibilidad y movimiento reducido, capas de estado y tele con mando
+  > Hecho cuando cada apartado está en `references/`, sacado de la documentación oficial de Android y Material, con su
+  > fuente.
+- [x] Interno · Contrastar con la skill nueva lo hecho (Ajustes del móvil, temas, movimiento, `TemaReswitch.kt`, la guía y la tele)
+  > Hecho cuando hay una lista de lo que la skill hace mejor, con qué cambiaría, si se ve y cuánto trabajo es, para que
+  > decidas. Lo que se ve no se toca sin tu sí.
+- [x] Interno · `docs/DISENO.md` adaptada a la skill nueva
+  > Hecho cuando la tabla «apartado por apartado» y las referencias hablan de la skill nueva y no queda ninguna a la
+  > vieja.
 
 ## Servidor
 
