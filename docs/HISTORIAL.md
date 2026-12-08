@@ -7,6 +7,15 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-08 · Base del móvil nuevo
+
+- La skill `m3-expressive` (Material 3 Expressive, licencia MIT) en `.claude/skills/`, y la guía de diseño de
+  Reswitch encima, en `docs/DISENO.md`.
+- `CLAUDE.md`: del motor de Xtra se usa todo y sus pantallas se van sustituyendo; las propuestas de diseño, primero en
+  Design y luego con capturas.
+- Aspecto elegido en Design (Ajustes del móvil e Inicio de la tele): oscuro, con los fondos y grises de Twitch, morados
+  pastel de su escala solo donde hace falta, iconos sin color y la píldora del icono para el audio recuperado.
+
 ## 0.3.0 · 2026-12-08 · Ahora se llama Reswitch
 
 - **Reswitch es una app nueva para Android** (`com.mvrex.reswitch`), firmada con una firma propia registrada en Google,

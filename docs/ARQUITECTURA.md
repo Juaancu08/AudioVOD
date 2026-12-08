@@ -105,7 +105,7 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
 | Datos de Twitch o del servidor para la app | Un método de `Repositorio` (`Datos.kt`); lo de Twitch, a través de los repositorios de Xtra. |
 | Estado que comparten las pantallas de la tele | `Modelo` (`TvActivity.kt`). |
 | Algo del reproductor | La lógica en `EstadoReproductor` (`Reproductor.kt`), lo que se ve en `PantallaReproductor.kt`. |
-| Algo de la interfaz de móvil | Lo mínimo en el archivo de Xtra que toque, llamando a código propio (como `AvodMovil`); apuntado en `tv/AUDIOVOD.md`. |
+| Algo de la interfaz de móvil | Pantalla nueva o rediseñada: nuestra, en la carpeta propia, con el aspecto de `docs/DISENO.md`, y sustituye a la de Xtra. Un añadido a una pantalla de Xtra que aún no se ha sustituido: el enganche mínimo en su archivo, llamando a código propio (como `AvodMovil`), apuntado en `tv/AUDIOVOD.md`. |
 | Algo de la extensión | En la página del VOD, `content.js`; en su ventana, `popup.js` y `popup.html`. |
 | Algo del grabador | `grabador.py`, y si cambia la instalación, `instalar.sh` (que debe poder repetirse sin perder nada). |
 | Un dato privado de la instalación | `privado/PRIVADO.md`. Nunca en git. |
@@ -134,6 +134,8 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
   `anilloFoco`, `escalaFoco`, `focoDeRetorno` y `Retorno` (volver a la tarjeta de la que se salió); `Texto`, `Col`,
   `Grotesk`, `Inter`, `reloj()`, `duracionLarga()`, `diaCorto()`, `cifra()`.
 - **Chat de Xtra dentro de la tele:** `ChatXtra` (`PantallaReproductor.kt`) con `AnfitrionChat` para la posición del VOD.
+- **Aspecto (móvil y tele):** las normas de Material 3 Expressive, en la skill del proyecto
+  `.claude/skills/m3-expressive/`, y lo propio de Reswitch encima, en `docs/DISENO.md`.
 - **Medir la sincronía:** `Depuracion.kt` (tele y móvil, por adb) y `tools/medir-sincronia.js`, que la calcula contra
   el vídeo (ver `docs/HERRAMIENTAS.md`).
 - **Iconos:** todos (app, cartel de la tele, marca de la cabecera, notificación, icono temático y extensión) salen de

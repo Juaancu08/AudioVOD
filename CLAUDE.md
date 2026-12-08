@@ -81,12 +81,13 @@ Un lote son de 3 a 6 tareas de un mismo objetivo: lo que cabe en una sesión.
 3. **Antes de crear algo, buscar si ya existe** (`docs/ARQUITECTURA.md`, «Ya existe»; el código; lo que ya trae Xtra).
 4. **Una sola forma de cada cosa.** Lo que sustituye a algo borra lo viejo en el mismo cambio y cambia todos sus usos. Dos
    formas de hacer lo mismo es un fallo, aunque funcione.
-5. **Xtra, lo mínimo.** Lo nuevo de la app va en la carpeta propia (`tv/app/src/main/java/.../xtra/tv/`); un archivo de
-   Xtra se toca solo si no hay otra forma, con el cambio más pequeño posible, y se apunta en `tv/AUDIOVOD.md`. Así traer
-   novedades de Xtra sigue siendo fácil.
+5. **Del motor de Xtra se usa todo; sus pantallas se van sustituyendo por las nuestras.** Lo nuevo de la app va en la
+   carpeta propia (`tv/app/src/main/java/.../xtra/tv/`). Lo que se engancha en archivos de Xtra, lo más pequeño posible,
+   con la lógica en archivos nuestros, y se apunta en `tv/AUDIOVOD.md`. Así traer novedades de Xtra sigue siendo fácil.
 6. **Lo que se ve, propuesto antes.** Pantalla nueva o cambio de diseño: antes, una propuesta con lo que Claude recomienda
-   (opciones solo si el usuario la rechaza, y entonces una muy distinta), enseñada con capturas de la tele virtual. Un
-   retoque de algo que ya existe va directo.
+   (opciones solo si el usuario la rechaza, y entonces una muy distinta), primero en Design (un artefacto a tamaño real,
+   siguiendo `docs/DISENO.md`) y luego, ya programada, con capturas de la tele y el móvil virtuales. Un retoque de algo
+   que ya existe va directo.
 7. **Lógica sin interfaz: la prueba primero.** Se escribe la prueba, se ve fallar y luego se programa (la sincronía, las
    listas HLS, el índice del servidor, comparar versiones).
 8. **Una regla que se pueda vigilar se convierte en prueba**, en el mismo cambio que la estrena.
@@ -182,6 +183,7 @@ descartado.
 | `docs/ARQUITECTURA.md` | El plano: las tres partes, cómo va la sincronía, dónde va lo nuevo, qué ya existe y las reglas que no se rompen. |
 | `docs/HERRAMIENTAS.md` | Compilar, comprobar, publicar una versión, instalar en la tele, el emulador, el servidor y llevar el proyecto a otro equipo. |
 | `docs/PLAN.md` | Hacia dónde va AudioVOD y las decisiones tomadas. |
+| `docs/DISENO.md` | La guía de diseño: la skill `m3-expressive` como base y lo propio de Reswitch encima. |
 | `docs/REVISION.md` | Lo que encontró la revisión del código, con su arreglo. |
 | `docs/MUDANZA.md` | Pasar de AudioVOD a Reswitch en cada aparato (una sola vez). |
 | `docs/HISTORIAL.md` | Lo que se ha hecho y las notas de cada versión (salen en la página de la release). |

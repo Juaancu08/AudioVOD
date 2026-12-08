@@ -67,6 +67,14 @@ usuario y de su hermano.
   redondeo y letra. No gustan el azul ni los colores de la tele de ahora. La tele no pasa a Expressive: sigue pensada para
   el mando, solo con ese aspecto.
 - **Activar o desactivar, con interruptor o tic (2026-12-07)**, nunca con texto.
+- **Color fijo, morado, a partir de los de Twitch (2026-12-08).** La app no usa los colores del sistema de cada
+  aparato (la tele no los tiene): un morado propio fijo, sacado de la paleta de Twitch (su morado y sus fondos
+  oscuros), con los tonos que pida Material 3 Expressive para que se lea bien. De Twitch, solo los colores.
+- **Aspecto elegido: la propuesta A en pastel (2026-12-08).** Elegida en Design: fondos y grises de Twitch, morados
+  claros de su escala solo en interruptores, botones, barras, insignias y algún texto destacado; iconos y títulos de
+  apartado sin color. El icono de la app conserva su morado. Los valores exactos están en `docs/DISENO.md`.
+- **La píldora de Reswitch (2026-12-08):** en la tele, lo que tiene el audio recuperado se marca con el icono de la
+  app en forma de píldora, sin texto, en lugar de la insignia «Audio completo».
 - **Nombre interno y firma propios, una sola vez, dentro del rediseño (2026-12-08).** El paquete de la app pasa a uno
   propio y la app se firma con una clave propia, en el objetivo «Móvil nuevo», y se registra en la verificación de
   desarrolladores de Google. Motivo: la firma de ahora es la clave de prueba pública de Xtra (certificado de Andrey

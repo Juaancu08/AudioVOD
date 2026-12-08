@@ -44,6 +44,10 @@ reproductor» al volver a abrir la app tras cerrarla a la fuerza (Audio 11, para
 propios, y el proyecto a `github.com/Mvrex/Reswitch`. Publicado con «Nombre e icono» en la 0.3.0 (2026-12-08); el
 cambio en cada aparato lo haces tú, con `docs/MUDANZA.md`.
 
+**Lote «Base del móvil nuevo» (2026-12-08, Móvil nuevo 1 y 2):** la skill de Material 3 Expressive en el proyecto,
+la guía de diseño encima (`docs/DISENO.md`) y el aspecto elegido en Design: oscuro, con los colores de Twitch y los
+morados en pastel. Lo siguiente es Móvil nuevo 3, los Ajustes del móvil con ese aspecto.
+
 **Decidido el 2026-12-07 y el 2026-12-08 (`docs/PLAN.md`):** el nombre Reswitch y el logo C (objetivo «Nombre e
 icono»), un móvil con carrocería propia al estilo Material 3 Expressive, con la tele del mismo aspecto oscuro (objetivo «Móvil
 nuevo»). Van después de «Audio», en ese orden.
@@ -61,6 +65,8 @@ nuevo»). Van después de «Audio», en ese orden.
    va: justo después de «Actualizaciones solas»?
 6. Que el punto donde te quedas en un VOD sea el mismo en todas partes, también en la web de Twitch (objetivo «Seguir
    donde lo dejé»): ¿en qué puesto lo quieres?
+7. La píldora con el icono de Reswitch, que en la tele sustituye a la etiqueta «Audio completo»: ¿la quieres
+   también en el móvil cuando se rehagan sus pantallas? (La recomendación es que sí, para que los dos se vean igual.)
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -213,19 +219,18 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 > El móvil con carrocería propia en Compose, al estilo Material 3 Expressive, y la tele con el mismo aspecto oscuro
 > (`docs/PLAN.md`). El reproductor sigue siendo el de Xtra con lo nuestro dentro.
 
-- [ ] Interno · La base escrita: la skill, la guía de diseño y las reglas nuevas en `CLAUDE.md`
-  > Copiar solo el `SKILL.md` de m3-expressive (github.com/ahmed3elshaer/everything-claude-code-mobile,
-  > `skills/m3-expressive`, licencia MIT, con su aviso) como skill del proyecto, sin el resto de su paquete; una guía de
-  > diseño propia con las normas de `docs/PLAN.md`; en `CLAUDE.md`, cambiar «Xtra, lo mínimo» por «Del motor de Xtra se
-  > usa todo; sus pantallas se van sustituyendo por las nuestras. Lo que se engancha en archivos de Xtra, lo más pequeño
-  > posible, con la lógica en archivos nuestros», y en el paso 6 de «Cómo se hace un lote», que las propuestas van
-  > primero en Design y luego con capturas.
-- [ ] Móvil · Propuestas del aspecto en Design (Ajustes del móvil e Inicio de la tele)
-  > Hecho cuando eliges una y sus valores exactos (colores, redondeo, letra) están en la guía.
+- [x] Interno · La base escrita: la skill, la guía de diseño y las reglas nuevas en `CLAUDE.md`
+  > Hecho cuando la skill m3-expressive (solo su `SKILL.md`, con su licencia MIT) está en `.claude/skills/` y se carga
+  > en una sesión, la guía de diseño (`docs/DISENO.md`) parte de ella, `CLAUDE.md` dice que del motor de Xtra se usa
+  > todo y sus pantallas se van sustituyendo, y que las propuestas van primero en Design y luego con capturas.
+- [x] Móvil · Propuestas del aspecto en Design (Ajustes del móvil e Inicio de la tele)
+  > Hecho cuando eliges una y sus valores exactos (colores, redondeo, letra) están en la guía. Elegida la propuesta A
+  > en pastel, con la píldora del icono en la tele; los valores, en `docs/DISENO.md`.
 - [ ] Móvil · Ajustes del móvil, nuestra, en Expressive, con el interruptor del servidor
   > Cada apartado en su bloque con bordes redondeados e iconos. Hecho cuando el interruptor activa o desactiva el
   > servidor sin borrar la dirección.
 - [ ] Tele · La tele con los mismos colores y formas
+  > Con la píldora de Reswitch en las tarjetas (`docs/DISENO.md`), hecha con el dibujo real del icono de la app.
 - [ ] Móvil · El interruptor de audio (servidor o Twitch) en el menú del reproductor del móvil
 - [ ] Móvil · Los tramos silenciados marcados en la barra del reproductor
 - [ ] Móvil · Las demás pantallas del móvil, en el orden que digas
