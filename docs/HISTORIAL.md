@@ -7,6 +7,15 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 0.3.3 · 2026-12-08 · Tema claro y animaciones
+
+- **Tema claro en el móvil:** en Ajustes → Aspecto → Tema eliges «Automático» (viene puesto: claro de día y oscuro de
+  noche, como el móvil), «Claro» u «Oscuro». Cambia toda la app al momento. Si tu móvil está en modo claro, la verás en
+  claro al actualizar; con «Oscuro» queda como antes. La tele sigue siempre en oscuro.
+- **Ajustes se mueve:** cada pantalla entra deslizándose y vuelve animada, y el gesto de atrás encoge la pantalla
+  siguiendo el dedo; si lo sueltas antes, vuelve. Si en Android quitas las animaciones, cambia al momento.
+- **Los interruptores de Ajustes dan un toque corto** al encenderlos y al apagarlos.
+
 ## 2026-12-08 · Tema claro y movimiento (Móvil nuevo 13 y 15)
 
 - **Tema claro en el móvil:** Ajustes → Aspecto → Tema, con «Automático» (viene puesto; sigue al modo del móvil),

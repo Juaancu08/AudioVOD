@@ -57,7 +57,7 @@ la 0.3.2 (2026-12-08). Para probar: Móvil nuevo 10 (su nota) y 11.
 
 **Lote «Tema claro» (2026-12-08, Móvil nuevo 13 y 15):** el móvil con tema claro y oscuro, elegido en Ajustes → Aspecto →
 Tema (Automático viene puesto); la tele, siempre oscura. Y el movimiento de Ajustes (entrar, volver y atrás
-predictivo). Sin publicar. Para probar: Móvil nuevo 13 y 15.
+predictivo). Publicado en la 0.3.3 (2026-12-08). Para probar: Móvil nuevo 13 y 15.
 
 **Lote «Base del móvil nuevo» (2026-12-08, Móvil nuevo 1 y 2):** la skill de Material 3 Expressive en el proyecto,
 la guía de diseño encima (`docs/DISENO.md`) y el aspecto elegido en Design: oscuro, con los colores de Twitch y los
