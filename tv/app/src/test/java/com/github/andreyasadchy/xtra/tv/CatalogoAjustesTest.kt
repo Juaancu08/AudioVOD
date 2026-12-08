@@ -40,11 +40,7 @@ class CatalogoAjustesTest {
 
     @Test
     fun cadaAjusteDeXtraEstaEnLosNuestrosOQuitado() {
-        val sinSitio = deXtra.filter {
-            it.clave !in CatalogoAjustes.claves &&
-                it.clave !in CatalogoAjustes.DESCARTADOS &&
-                !CatalogoAjustes.pendiente(it.archivo, it.clave)
-        }
+        val sinSitio = deXtra.filter { it.clave !in CatalogoAjustes.claves && it.clave !in CatalogoAjustes.DESCARTADOS }
         assertTrue(
             "Ajustes de Xtra que no están en nuestros Ajustes ni quitados (¿Xtra ha añadido alguno?): " +
                 sinSitio.joinToString { "${it.clave} (${it.archivo})" },
@@ -126,6 +122,44 @@ class CatalogoAjustesTest {
     fun laSesionDeTwitchNoSeToca() {
         listOf("user_id", "username", "token", "gql_token2", "gql_token_web", "gql_client_id2", "gql_headers").forEach {
             assertEquals("$it es de la sesión y no se fuerza", null, CatalogoAjustes.DESCARTADOS.getValue(it).valor)
+        }
+    }
+
+    // ----- El buscador (la lupa de Ajustes) -----
+
+    @Test
+    fun elBuscadorEncuentraPorElNombreSinMirarTildesNiMayusculas() {
+        val r = CatalogoAjustes.buscar("DONDE te")
+        assertTrue(r.any { it.fila.titulo == "Recordar dónde te quedaste" && it.pantalla == CatalogoAjustes.REPRODUCTOR })
+    }
+
+    @Test
+    fun elBuscadorMiraTambienLaExplicacionYDiceDondeEsta() {
+        val r = CatalogoAjustes.buscar("auriculares")
+        val f = r.single { it.fila.titulo == "Al quitar los auriculares" }
+        assertEquals("Reproductor · Pausar solo", f.donde)
+    }
+
+    @Test
+    fun elBuscadorEncuentraLasFilasHechasAMano() {
+        assertTrue(CatalogoAjustes.buscar("servidor").any { it.fila is CatalogoAjustes.Propio })
+    }
+
+    @Test
+    fun elBuscadorEncuentraLoDelChatYLasPestanas() {
+        assertTrue(CatalogoAjustes.buscar("emotes").any { it.pantalla == CatalogoAjustes.CHAT })
+        assertTrue(CatalogoAjustes.buscar("pestañas").any { it.pantalla == CatalogoAjustes.LISTAS })
+    }
+
+    @Test
+    fun sinTextoNoBuscaNada() {
+        assertTrue(CatalogoAjustes.buscar("  ").isEmpty())
+    }
+
+    @Test
+    fun cadaFilaSeEncuentraPorSuNombre() {
+        CatalogoAjustes.todas.filter { it.titulo.isNotBlank() }.forEach { a ->
+            assertTrue("«${a.titulo}» no sale al buscarlo", CatalogoAjustes.buscar(a.titulo).any { it.fila === a })
         }
     }
 

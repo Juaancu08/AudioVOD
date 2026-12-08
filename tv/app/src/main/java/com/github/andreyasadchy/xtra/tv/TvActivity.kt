@@ -58,9 +58,13 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     /** Hay dirección del servidor guardada en este dispositivo. */
     var servidorConfigurado by mutableStateOf(repo.servidor.isNotBlank())
 
-    /** Versión nueva publicada en GitHub, si la hay, y progreso de su descarga (null = sin descargar). */
-    var actualizacion by mutableStateOf<Version?>(null)
-    var progresoActualizacion by mutableStateOf<Float?>(null)
+    /** Versión nueva publicada en GitHub, si la hay, y progreso de su descarga (null = sin descargar): la misma pieza que en el móvil. */
+    val version = VersionNueva(
+        app, viewModelScope,
+        "Para actualizarse, Reswitch necesita permiso para instalar apps. Dáselo en los ajustes de la tele (Apps → Acceso especial).",
+    )
+    val actualizacion get() = version.nueva
+    val progresoActualizacion get() = version.progreso
     var recientes by mutableStateOf(repo.recientes())
     var usuario by mutableStateOf(repo.usuario)
     var canales by mutableStateOf<List<Canal>>(emptyList())
@@ -110,45 +114,12 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         abrir(Pantalla.Reproductor(Medio.Recorte(clip)))
     }
 
-    fun buscarActualizacion() {
-        viewModelScope.launch {
-            val v = Actualizador.ultima()
-            actualizacion = v?.takeIf { Actualizador.esMasNueva(it.numero, Actualizador.actual) }
-        }
-    }
+    fun buscarActualizacion() = version.buscar()
 
-    /** Se ha abierto el ajuste de Android para dejar instalar a AudioVOD; al volver, la actualización sigue sola. */
-    private var esperandoPermiso = false
-
-    fun instalarActualizacion() {
-        val v = actualizacion ?: return
-        if (progresoActualizacion != null) return
-        val app = getApplication<Application>()
-        if (!Actualizador.puedeInstalar(app)) {
-            esperandoPermiso = Actualizador.pedirPermiso(app)
-            val aviso = if (esperandoPermiso) "Para actualizarse, Reswitch necesita permiso para instalar apps: actívalo y vuelve atrás."
-            else "Para actualizarse, Reswitch necesita permiso para instalar apps. Dáselo en los ajustes de la tele (Apps → Acceso especial)."
-            android.widget.Toast.makeText(app, aviso, android.widget.Toast.LENGTH_LONG).show()
-            return
-        }
-        viewModelScope.launch {
-            progresoActualizacion = 0f
-            try {
-                Actualizador.instalar(getApplication(), v) { progresoActualizacion = it }
-            } catch (e: Exception) {
-                android.util.Log.w("AudioVOD", "descarga de la actualización fallida", e)
-                android.widget.Toast.makeText(getApplication(), "No se ha podido descargar la actualización", android.widget.Toast.LENGTH_LONG).show()
-            }
-            progresoActualizacion = null
-        }
-    }
+    fun instalarActualizacion() = version.instalar()
 
     /** Lo llama la actividad al volver a primer plano. */
-    fun alVolver() {
-        if (!esperandoPermiso) return
-        esperandoPermiso = false
-        if (Actualizador.puedeInstalar(getApplication())) instalarActualizacion()
-    }
+    fun alVolver() = version.alVolver()
 
     fun refrescar() {
         servidorConfigurado = repo.servidor.isNotBlank()

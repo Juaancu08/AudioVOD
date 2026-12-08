@@ -1,19 +1,26 @@
 package com.github.andreyasadchy.xtra.tv
 
+import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.util.C
 
 /**
  * Todos los Ajustes del móvil en un solo sitio (objetivo «Móvil nuevo», 10): qué pantallas hay, qué filas lleva cada
  * una, en qué clave de Xtra guarda cada fila (la misma que usaba Xtra, para que su motor la siga leyendo y nadie pierda
  * lo que tenía puesto) y su valor de fábrica. De aquí salen las pantallas (`AjustesActivity`), lo que se esconde en los
- * ajustes de Xtra (`AjustesMovil`) y la prueba que vigila que no falte ninguno (`CatalogoAjustesTest`).
+ * ajustes que se fuerzan al abrir la app (`AjustesMovil`), el buscador y la prueba que vigila que no falte ninguno
+ * (`CatalogoAjustesTest`). Desde el lote 2 de «Todos los ajustes» no queda ningún camino a los ajustes de Xtra.
  *
- * Sin nada de Android: así la prueba lo lee en el PC.
+ * Sin nada de Android (solo el número de un texto de `R`): así la prueba lo lee en el PC.
  */
 object CatalogoAjustes {
 
     /** Lo que necesita una fila para verse: si el aparato no lo tiene, no sale (como en Xtra). */
-    enum class Requisito { VENTANA_FLOTANTE, ANDROID_9, ANDROID_12 }
+    enum class Requisito {
+        VENTANA_FLOTANTE, ANDROID_9, ANDROID_12,
+
+        /** La traducción del chat (ML Kit) solo va en móviles de 64 bits ARM, como en Xtra. */
+        ARM64,
+    }
 
     /** Lo que hace Xtra al cambiar un ajuste, además de guardarlo. */
     enum class Efecto {
@@ -22,13 +29,22 @@ object CatalogoAjustes {
 
         /** Al encenderlo, pide a Android ser administrador del dispositivo para poder bloquear la pantalla. */
         PERMISO_DE_BLOQUEO,
+
+        /**
+         * Guarda también el ancho del chat en píxeles (`C.LANDSCAPE_CHAT_WIDTH`), que es lo que lee el reproductor, y
+         * rehace la pantalla de debajo, como Xtra.
+         */
+        ANCHO_DEL_CHAT,
     }
 
     /** Filas que hacen algo al tocarlas, sin guardar nada. */
-    enum class Accion { OLVIDAR_POSICIONES, IMPORTAR_DESCARGAS, ADMINISTRADOR_DEL_DISPOSITIVO }
+    enum class Accion {
+        OLVIDAR_POSICIONES, IMPORTAR_DESCARGAS, ADMINISTRADOR_DEL_DISPOSITIVO,
+        BORRAR_BUSQUEDAS, IDIOMAS_DESCARGADOS, GUARDAR_COPIA, RECUPERAR_COPIA, BUSCAR_VERSION,
+    }
 
     /** Filas hechas a mano en `AjustesActivity` (servidor, cuenta…): llevan su propia lógica. */
-    enum class Propia { SERVIDOR, DIRECCION, CUENTA, CALIDAD_2K, ACTUALIZAR_SOLA, ACERCA_DE, LOS_DE_XTRA }
+    enum class Propia { SERVIDOR, DIRECCION, CUENTA, CALIDAD_2K, ACTUALIZAR_SOLA, ACERCA_DE, TRADUCIR_A }
 
     sealed class Ajuste(
         /** La clave de Xtra donde se guarda (o la de la fila de Xtra a la que sustituye); null si no tiene. */
@@ -49,10 +65,14 @@ object CatalogoAjustes {
         override val deFabrica get() = encendido.toString()
     }
 
-    /** Una de varias opciones (valor guardado → nombre que se enseña). */
+    /**
+     * Una de varias opciones (valor guardado → nombre que se enseña). `recurso`: si el de fábrica depende del aparato
+     * (las columnas, más en una tableta), el texto de Xtra que lo dice; `valor` es entonces su nombre, como en el XML.
+     */
     class Eleccion(
         clave: String, titulo: String, val valor: String, val opciones: List<Pair<String, String>>, ico: Ico? = null,
-    ) : Ajuste(clave, titulo, null, ico, null) {
+        explicacion: String? = null, val recurso: Int? = null,
+    ) : Ajuste(clave, titulo, explicacion, ico, null) {
         override val deFabrica get() = valor
     }
 
@@ -67,6 +87,7 @@ object CatalogoAjustes {
         val minimo: Double? = null, val maximo: Double? = null,
         /** Si se puede dejar vacío, lo que se enseña entonces. */
         val vacio: String? = null,
+        val efecto: Efecto? = null,
     ) : Ajuste(clave, titulo, explicacion, ico, null) {
         override val deFabrica get() = valor
     }
@@ -77,17 +98,25 @@ object CatalogoAjustes {
         override val deFabrica get() = valor
     }
 
-    class Hacer(val accion: Accion, clave: String, titulo: String, explicacion: String?, ico: Ico? = null) :
-        Ajuste(clave, titulo, explicacion, ico, null)
+    class Hacer(
+        val accion: Accion, clave: String, titulo: String, explicacion: String?, ico: Ico? = null, requisito: Requisito? = null,
+    ) : Ajuste(clave, titulo, explicacion, ico, requisito)
 
     class Abrir(val pantalla: Pantalla, clave: String?, titulo: String, explicacion: String?, ico: Ico? = null) :
         Ajuste(clave, titulo, explicacion, ico, null)
 
-    class Propio(val cual: Propia, clave: String? = null) : Ajuste(clave, "", null, null, null)
+    /** Las pestañas de una pantalla de la app: abre el diálogo que las ordena (`Pestanas`). */
+    class Orden(val lista: Pestanas.Lista, clave: String) :
+        Ajuste(clave, lista.titulo, lista.nombres.values.joinToString(", "), null, null)
+
+    /** `titulo` y `explicacion` son para el buscador: la fila los pone a mano según su estado. */
+    class Propio(val cual: Propia, titulo: String, explicacion: String?, clave: String? = null, requisito: Requisito? = null) :
+        Ajuste(clave, titulo, explicacion, null, requisito)
 
     class Bloque(val titulo: String, val filas: List<Ajuste>)
 
-    class Pantalla(val titulo: String, bloques: () -> List<Bloque>) {
+    /** `rehaceLaDeDebajo`: lo que se cambie aquí se ve en las listas, así que la pantalla de debajo se vuelve a crear. */
+    class Pantalla(val titulo: String, val rehaceLaDeDebajo: Boolean = false, bloques: () -> List<Bloque>) {
         val bloques by lazy(bloques)
     }
 
@@ -122,6 +151,22 @@ object CatalogoAjustes {
         "480" to "480p", "360" to "360p", "160" to "160p",
         "audio_only" to "Solo audio",
         "chat_only" to "Solo el chat",
+    )
+
+    private val horas = listOf(
+        "0" to "9:05", "1" to "09:05", "2" to "9:05:30", "3" to "09:05:30",
+        "4" to "9:05 p. m.", "5" to "09:05 p. m.", "6" to "9:05:30 p. m.", "7" to "09:05:30 p. m.",
+    )
+    private val primerosMensajes = listOf(
+        "0" to "Con su etiqueta y otro fondo", "1" to "Solo con otro fondo", "2" to "Como un mensaje más",
+    )
+    private val calidadImagen = listOf("1" to "Normal (1×)", "2" to "2×", "3" to "3×", "4" to "La más nítida (4×)")
+    private val siguiendoAlAbrir = listOf("0" to "Siempre", "1" to "Si has entrado en Twitch", "2" to "Nunca")
+    private fun columnas(hasta: Int) = (1..hasta).map { "$it" to if (it == 1) "1 columna" else "$it columnas" }
+    private val sinVistaPrevia = listOf("all" to "Todos", "followed" to "Solo los que sigues", "disabled" to "Ninguno")
+    private val nombres = listOf("0" to "El nombre y el usuario", "1" to "Solo el nombre", "2" to "Solo el usuario")
+    private val botonSeguir = listOf(
+        "0" to "Seguir con tu cuenta de Twitch", "1" to "Seguir solo en este móvil", "2" to "Sin botón",
     )
 
     // ----- Las pantallas -----
@@ -178,7 +223,7 @@ object CatalogoAjustes {
             Bloque(
                 "Directos",
                 listOf(
-                    Propio(Propia.CALIDAD_2K, C.TOKEN_SUPPORTED_CODECS),
+                    Propio(Propia.CALIDAD_2K, "1440p cuando lo haya", "Apágalo si el móvil se traba con esa calidad", C.TOKEN_SUPPORTED_CODECS),
                     Interruptor(C.PLAYER_HIDE_ADS, "Tapar la imagen durante los anuncios", false, "El sonido del anuncio sigue", Ico.VideoTachado),
                     Interruptor(C.PLAYER_SHOW_STREAM_NOTIFICATION_SEEKBAR, "Barra de avance en la notificación", true, null, Ico.Campana),
                 ),
@@ -315,10 +360,152 @@ object CatalogoAjustes {
         )
     }
 
+    val CHAT = Pantalla("Chat") {
+        listOf(
+            Bloque(
+                "Al ver un vídeo",
+                listOf(
+                    Interruptor("chat_disable", "Quitar el chat", false, "No se conecta ni se ve"),
+                    Interruptor("player_keep_chat_open", "Seguir conectado con la app en segundo plano", false),
+                    Interruptor("chat_recent", "Cargar los mensajes de antes de entrar", true),
+                    Numero("chat_recent_limit", "Cuántos mensajes de antes", "100", "", entero = true, minimo = 1.0, maximo = 800.0),
+                    Numero("chat_limit", "Mensajes que se guardan a la vez", "600", "", "Los más viejos se van quitando", entero = true, minimo = 1.0, maximo = 1000.0),
+                ),
+            ),
+            Bloque(
+                "Tamaño",
+                listOf(
+                    Numero("chat_size_modifier", "Tamaño de todo el chat", "100", "%", entero = true, minimo = 1.0, maximo = 200.0),
+                    Numero("chat_text_size", "Letra", "14", "", decimales = true, minimo = 1.0),
+                    Numero("chat_emote_size", "Emotes", "29.5", "", decimales = true, minimo = 1.0),
+                    Numero("chat_badge_size", "Insignias", "18.5", "", decimales = true, minimo = 1.0),
+                    Numero("chat_gif_size", "GIF", "79.5", "", decimales = true, minimo = 1.0),
+                    Numero("chatWidth", "Ancho con el móvil tumbado", "30", "%", "Lo que ocupa de la pantalla", entero = true, minimo = 0.0, maximo = 100.0, efecto = Efecto.ANCHO_DEL_CHAT),
+                ),
+            ),
+            Bloque(
+                "Nombres y mensajes",
+                listOf(
+                    Interruptor("chat_boldnames", "Nombres en negrita", false),
+                    Interruptor("chat_randomcolor", "Un color al azar a quien no ha elegido uno", true),
+                    Interruptor("chat_theme_adapted_username_color", "Aclarar los colores que no se leen", true, "Sobre el fondo oscuro"),
+                    Interruptor("chat_timestamps", "Hora de cada mensaje", false),
+                    Eleccion("chat_timestamp_format", "Cómo se escribe la hora", "0", horas),
+                    Eleccion("chat_firstmsg_visibility", "Primeros mensajes y canjes con texto", "0", primerosMensajes),
+                    Interruptor("chat_show_usernotice", "Avisos de suscripciones e incursiones", true),
+                    Interruptor("chat_show_clearmsg", "Avisar cuando se borra un mensaje", true),
+                    Interruptor("chat_show_clearchat", "Avisar de expulsiones", true),
+                ),
+            ),
+            Bloque(
+                "Emotes e imágenes",
+                listOf(
+                    Interruptor("animatedGifEmotes", "Emotes animados", true),
+                    Interruptor("chat_zerowidth", "Emotes encima de otros", true, "Los que se ponen sobre el anterior"),
+                    Interruptor("chat_system_message_emotes", "Emotes en los avisos del chat", true),
+                    Interruptor("chat_show_gif_messages", "Mensajes con GIF", true),
+                    Eleccion("chat_image_quality", "Calidad de las imágenes", "4", calidadImagen),
+                    Interruptor("chat_use_webp", "Imágenes en WebP", true, "Pesan menos"),
+                ),
+            ),
+            Bloque(
+                "7TV, BTTV y FFZ",
+                listOf(
+                    Interruptor("chat_enable_stv", "Emotes de 7TV", true),
+                    Interruptor("chat_enable_bttv", "Emotes de BTTV", true),
+                    Interruptor("chat_enable_ffz", "Emotes de FFZ", true),
+                    Interruptor("chat_show_paints", "Colores de nombre de 7TV", true),
+                    Interruptor("chat_show_stv_badges", "Insignias de 7TV", true),
+                    Interruptor("chat_show_personal_emotes", "Emotes personales de 7TV", true),
+                    Interruptor("chat_stv_live_updates", "Emotes de 7TV al día mientras ves", true),
+                ),
+            ),
+            Bloque(
+                "Puntos, incursiones y encuestas",
+                listOf(
+                    Interruptor("chat_points_collect", "Recoger los puntos del canal solo", true),
+                    Interruptor("chat_points_notify", "Avisar al ganar puntos", false),
+                    Interruptor("chat_raids_show", "Enseñar las incursiones", true),
+                    Interruptor("chat_raids_auto_switch", "Ir al canal de la incursión solo", true),
+                    Interruptor("chat_polls_show", "Encuestas", true),
+                    Interruptor("chat_predictions_show", "Predicciones", true),
+                ),
+            ),
+            Bloque(
+                "Traducir",
+                listOf(
+                    Interruptor("chat_translate", "Traducir los mensajes", false, "Sin conexión, en el propio móvil", requisito = Requisito.ARM64),
+                    Propio(Propia.TRADUCIR_A, "Traducir a", "El idioma al que se traducen", "chat_translate_target", Requisito.ARM64),
+                    Hacer(Accion.IDIOMAS_DESCARGADOS, "downloaded_languages", "Idiomas descargados", "Los que se pueden traducir sin internet", requisito = Requisito.ARM64),
+                ),
+            ),
+        )
+    }
+
+    val LISTAS = Pantalla("Listas y pantallas", rehaceLaDeDebajo = true) {
+        listOf(
+            Bloque(
+                "Pestañas",
+                listOf(
+                    Orden(Pestanas.NAVEGACION, "ui_navigation_tab_list_dialog"),
+                    Orden(Pestanas.SIGUIENDO, "ui_following_tabs_dialog"),
+                    Orden(Pestanas.GUARDADO, "ui_saved_tabs_dialog"),
+                    Orden(Pestanas.CANAL, "ui_channel_tabs_dialog"),
+                    Orden(Pestanas.JUEGO, "ui_game_tabs_dialog"),
+                    Orden(Pestanas.BUSQUEDA, "ui_search_tabs_dialog"),
+                    Interruptor("ui_followpager", "«Siguiendo» con pestañas", true, "Si no, todo en una sola lista"),
+                    Interruptor("ui_savedpager", "«Guardado» con pestañas", true),
+                    Interruptor("ui_gamepager", "Los juegos con pestañas", true),
+                    Eleccion("ui_startonfollowed", "Abrir la app en «Siguiendo»", "1", siguiendoAlAbrir),
+                ),
+            ),
+            Bloque(
+                "Listas",
+                listOf(
+                    Eleccion(C.PORTRAIT_COLUMN_COUNT, "Columnas con el móvil de pie", "@string/portraitColumns", columnas(4), recurso = R.string.portraitColumns),
+                    Eleccion(C.LANDSCAPE_COLUMN_COUNT, "Columnas con el móvil tumbado", "@string/landscapeColumns", columnas(6), recurso = R.string.landscapeColumns),
+                    Eleccion(C.COMPACT_STREAMS, "Directos sin la imagen de vista previa", "disabled", sinVistaPrevia),
+                    Interruptor("ui_uptime", "Tiempo en directo", true),
+                    Interruptor("ui_tags", "Etiquetas", true),
+                    Interruptor("ui_broadcasterscount", "Cuántos emiten en cada juego", true),
+                    Interruptor("ui_truncateviewcount", "Números cortos", true, "1,2 mil en lugar de 1234"),
+                    Interruptor("ui_bookmark_time_left", "Lo que falta en los vídeos guardados", true),
+                    Interruptor("ui_rounduserimage", "Fotos de perfil redondas", true),
+                    Interruptor("ui_scrolltop", "Botón para volver arriba", true),
+                ),
+            ),
+            Bloque(
+                "Canales",
+                listOf(
+                    Eleccion("ui_name_display", "Nombre de los canales", "0", nombres, explicacion = "Si el nombre no coincide con el usuario"),
+                    Eleccion("ui_follow_button", "Botón de seguir", "0", botonSeguir),
+                    Interruptor("ui_activate_notifications_when_following", "Avisar de sus directos al seguir un canal", true),
+                ),
+            ),
+            Bloque(
+                "Búsquedas",
+                listOf(
+                    Interruptor("ui_store_recent_searches", "Recordar lo que buscas", true),
+                    Hacer(Accion.BORRAR_BUSQUEDAS, "delete_recent_searches", "Borrar las búsquedas recordadas", "Pregunta antes de borrarlas", Ico.Papelera),
+                ),
+            ),
+            Bloque(
+                "Pantalla",
+                listOf(Interruptor(C.UI_DRAW_BEHIND_CUTOUTS, "Usar también la zona de la cámara", false, "En los móviles con la cámara dentro de la pantalla", requisito = Requisito.ANDROID_9)),
+            ),
+        )
+    }
+
     val PRINCIPAL = Pantalla("Ajustes") {
         listOf(
-            Bloque("Audio recuperado", listOf(Propio(Propia.SERVIDOR), Propio(Propia.DIRECCION))),
-            Bloque("Cuenta", listOf(Propio(Propia.CUENTA))),
+            Bloque(
+                "Audio recuperado",
+                listOf(
+                    Propio(Propia.SERVIDOR, "Audio de mi servidor", "Recupera el audio que Twitch silencia"),
+                    Propio(Propia.DIRECCION, "Dirección del servidor", null),
+                ),
+            ),
+            Bloque("Cuenta", listOf(Propio(Propia.CUENTA, "Twitch", "Entrar o cerrar sesión"))),
             Bloque(
                 "Reproducción",
                 listOf(
@@ -338,31 +525,66 @@ object CatalogoAjustes {
             Bloque(
                 "Más",
                 listOf(
+                    Abrir(CHAT, "chat_settings", "Chat", "Tamaño, emotes, puntos y traducir", Ico.Bocadillo),
+                    Abrir(LISTAS, "ui_settings", "Listas y pantallas", "Pestañas, columnas y lo que se ve", Ico.Lista),
                     Abrir(DESCARGAS, "download_settings", "Descargas", "A la vez, solo con wifi y grabar directos", Ico.Descarga),
-                    Propio(Propia.LOS_DE_XTRA),
                 ),
             ),
-            Bloque("Aplicación", listOf(Propio(Propia.ACTUALIZAR_SOLA, C.UPDATE_CHECK_ENABLED), Propio(Propia.ACERCA_DE))),
+            Bloque(
+                "Copia de seguridad",
+                listOf(
+                    Hacer(Accion.GUARDAR_COPIA, "backup_settings", "Guardar una copia", "Tus ajustes, marcadores y descargas, en una carpeta", Ico.Copia),
+                    Hacer(Accion.RECUPERAR_COPIA, "restore_settings", "Recuperar una copia", "Sustituye lo de ahora por lo de la copia", Ico.Recuperar),
+                ),
+            ),
+            Bloque(
+                "Aplicación",
+                listOf(
+                    Propio(Propia.ACTUALIZAR_SOLA, "Actualizar sola", "Mira cada día si hay versión nueva", C.UPDATE_CHECK_ENABLED),
+                    Hacer(Accion.BUSCAR_VERSION, "check_updates", "Buscar versión nueva ahora", null, Ico.Buscar),
+                    Propio(Propia.ACERCA_DE, "Acerca de Reswitch", "Versión, licencia y código"),
+                ),
+            ),
         )
     }
 
+    /** Todas las pantallas: la principal y a las que se entra desde ella. */
+    val PANTALLAS: List<Pantalla> by lazy { listOf(PRINCIPAL, REPRODUCTOR, CARGA, BOTONES, MENU, CHAT, LISTAS, DESCARGAS) }
+
     /** Todas las filas de todas las pantallas. */
-    val todas: List<Ajuste> by lazy {
-        listOf(PRINCIPAL, REPRODUCTOR, CARGA, BOTONES, MENU, DESCARGAS).flatMap { p -> p.bloques.flatMap { it.filas } }
-    }
+    val todas: List<Ajuste> by lazy { PANTALLAS.flatMap { p -> p.bloques.flatMap { it.filas } } }
 
     /** Las claves de Xtra que están en nuestros Ajustes. */
     val claves: Set<String> by lazy { todas.mapNotNull { it.clave }.toSet() }
 
-    // ----- Lo que se queda para el lote 2 («Todos los ajustes» sigue abriendo estos en Xtra) -----
+    // ----- El buscador (la lupa) -----
 
-    private val PANTALLAS_DEL_LOTE_2 = setOf("chat_preferences.xml", "ui_preferences.xml")
-    private val FILAS_DEL_LOTE_2 = setOf(
-        C.UI_DRAW_BEHIND_CUTOUTS, "ui_settings", "chat_settings", "check_updates", "backup_settings", "restore_settings",
-    )
+    /** Una fila encontrada, con la pantalla y el bloque donde vive. */
+    class Encontrado(val pantalla: Pantalla, val bloque: Bloque, val fila: Ajuste) {
+        /** «Reproductor · Pausar solo», o solo el bloque si está en la principal. */
+        val donde get() = if (pantalla === PRINCIPAL) bloque.titulo else "${pantalla.titulo} · ${bloque.titulo}"
+    }
 
-    /** Lo que aún está solo en los ajustes de Xtra, hasta el lote 2 de «Todos los ajustes». */
-    fun pendiente(archivo: String, clave: String) = archivo in PANTALLAS_DEL_LOTE_2 || clave in FILAS_DEL_LOTE_2
+    /** Sin tildes ni mayúsculas, para que «donde» encuentre «dónde». */
+    private fun llano(t: String) =
+        java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}"), "")
+
+    /**
+     * Las filas cuyo nombre o explicación tienen todas las palabras buscadas, en el orden de las pantallas. Las de
+     * «Abrir» también salen: llevan a su pantalla.
+     */
+    fun buscar(texto: String): List<Encontrado> {
+        val palabras = llano(texto).split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (palabras.isEmpty()) return emptyList()
+        return PANTALLAS.flatMap { p ->
+            p.bloques.flatMap { b ->
+                b.filas.filter { a ->
+                    val donde = llano("${a.titulo} ${a.explicacion.orEmpty()}")
+                    palabras.all { it in donde }
+                }.map { Encontrado(p, b, it) }
+            }
+        }
+    }
 
     // ----- Lo quitado, con su valor seguro (decidido por el usuario el 2026-12-08, `docs/PLAN.md`) -----
 
@@ -371,7 +593,7 @@ object CatalogoAjustes {
     private const val TOKEN_API = "De «Token de la API»: técnico, y enseñaba tus claves de Twitch. La cuenta va en «Cuenta»."
     private const val SESION = "Es tu sesión de Twitch: la escribe la app al entrar y al salir de la cuenta."
     private const val TEMA = "Reswitch es solo oscuro, con su aspecto; las pantallas de Xtra que quedan se irán sustituyendo."
-    private const val CHAT = "Cómo se conecta el chat: cambiarlo solo puede romperlo."
+    private const val CHAT_TECNICO = "Cómo se conecta el chat: cambiarlo solo puede romperlo."
     private const val ACTUALIZAR = "Reswitch lo deja fijo: mira cada día en sus propias versiones."
 
     val DESCARTADOS: Map<String, Quitado> = mapOf(
@@ -434,10 +656,10 @@ object CatalogoAjustes {
         C.UI_THEME_BOTTOM_NAV_COLOR to Quitado.vuelveA(true, TEMA),
         C.UI_THEME_MATERIAL3 to Quitado.vuelveA(true, TEMA),
         // Chat técnico.
-        "chat_use_websocket" to Quitado.vuelveA(true, CHAT),
-        "chat_use_ssl" to Quitado.vuelveA(true, CHAT),
-        "chat_pubsub_enabled" to Quitado.vuelveA(true, CHAT),
-        "chat_recent_messages_url" to Quitado.vuelveA("https://recent-messages.robotty.de/api/v2/recent-messages/\$channel", CHAT),
+        "chat_use_websocket" to Quitado.vuelveA(true, CHAT_TECNICO),
+        "chat_use_ssl" to Quitado.vuelveA(true, CHAT_TECNICO),
+        "chat_pubsub_enabled" to Quitado.vuelveA(true, CHAT_TECNICO),
+        "chat_recent_messages_url" to Quitado.vuelveA("https://recent-messages.robotty.de/api/v2/recent-messages/\$channel", CHAT_TECNICO),
         C.CHAT_IMAGE_LIBRARY to Quitado.seQueda("Con qué pieza se cargan las imágenes del chat: cambiarlo solo puede romperlo. La elige la app según el móvil (los Android viejos no leen WebP)."),
     )
 }

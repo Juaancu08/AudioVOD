@@ -800,10 +800,10 @@ private fun Ajustes(m: Modelo) {
             m.repo.permitirHevc = hevc
         }
         FilaAjuste(
-            "Todos los ajustes de Xtra",
-            "Chat, emotes, reproductor, descargas, tema… El panel completo de opciones de Xtra.",
+            "Todos los ajustes",
+            "Chat, emotes, reproductor, listas, descargas, copia de seguridad… Los ajustes completos de Reswitch.",
             "Abrir ajustes",
-        ) { context.startActivity(AjustesActivity.todosLosDeXtra(context)) }
+        ) { context.startActivity(Intent(context, AjustesActivity::class.java)) }
         FilaAjuste(
             "Xtra clásico",
             "La interfaz original de Xtra, para lo que aún no está en esta: descargas, marcadores y escribir en el chat.",

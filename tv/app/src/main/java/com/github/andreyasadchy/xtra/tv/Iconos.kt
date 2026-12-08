@@ -27,6 +27,7 @@ enum class Ico {
     // Las de las demás filas de Ajustes, escritas como trazos de SVG (`TRAZOS`).
     OjoTachado, Flotante, Candado, Altavoz, SinAuriculares, Sol, Retroceder, Avanzar, Velocidad, Calidad, VideoTachado,
     Campana, Marcador, Papelera, Movil, Mover, Barras, Senal, Botones, Descarga,
+    Bocadillo, Lista, Copia, Recuperar, Buscar,
 }
 
 /**
@@ -54,6 +55,11 @@ private val TRAZOS = mapOf(
     Ico.Senal to "M4 20v-3M9 20v-7M14 20V9M19 20V4",
     Ico.Botones to "M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z",
     Ico.Descarga to "M12 3v12M7 10l5 5 5-5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3",
+    Ico.Bocadillo to "M5 4h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-9l-5 4v-4a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z",
+    Ico.Lista to "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+    Ico.Copia to "M12 15V3M7 8l5-5 5 5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3",
+    Ico.Recuperar to "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
+    Ico.Buscar to "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M20 20l-4.9-4.9",
 )
 
 /** Cada trazo, leído una sola vez. */

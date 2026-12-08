@@ -7,6 +7,16 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-08 · Todos los ajustes (lote 2)
+
+- **Todos los ajustes, ya en los de Reswitch:** pantallas nuevas Chat (tamaño, nombres, emotes, 7TV, puntos,
+  traducir) y Listas y pantallas (pestañas, columnas, lo que se ve en las listas, canales y búsquedas), con el mismo
+  aspecto. Las pestañas se ordenan con flechas, un círculo marca la que se abre primero y un interruptor si se ve.
+- **Copia de seguridad** (guardar y recuperar) y **«Buscar versión nueva ahora»** en la pantalla principal.
+- **Lupa** arriba en Ajustes: busca entre todos los ajustes, sin importar tildes, y se cambian ahí mismo.
+- Fuera «Otros ajustes»: ningún menú lleva ya a los ajustes de Xtra (en la tele, «Todos los ajustes» abre estos).
+- Pruebas nuevas: las pestañas se leen y se guardan como Xtra, y el buscador encuentra cada fila.
+
 ## 2026-12-08 · Todos los ajustes (lote 1)
 
 - **Ajustes del móvil, ampliados:** la pantalla principal con la calidad con datos móviles, seguir sonando al salir,

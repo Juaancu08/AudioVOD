@@ -119,14 +119,16 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
   `PantallaServidor.kt` (Ajustes de la tele), en `AjustesActivity` (Ajustes del móvil) o con `GuardarServidorActivity`
   (compartir texto o `audiovod://servidor?url=`). El texto del estado («Conectado · N grabaciones», «Sin conexión»,
   «Sin configurar») sale de `estadoServidor()` (`Tema.kt`), en la tele y en el móvil.
-- **Ajustes del móvil:** todos en `CatalogoAjustes` (pantallas, filas, clave de Xtra y valor de fábrica, y lo quitado
-  con su valor seguro); `AjustesActivity` los pinta con las piezas de `FilasAjustes.kt` y `AjustesMovil` los esconde
-  en Xtra. Un ajuste nuevo va en el catálogo; la prueba `CatalogoAjustesTest` avisa si Xtra trae uno que no está.
+- **Ajustes del móvil:** todos en `CatalogoAjustes` (pantallas, filas, clave de Xtra y valor de fábrica, lo quitado
+  con su valor seguro y el buscador); `AjustesActivity` los pinta con las piezas de `FilasAjustes.kt` y
+  `AjustesAcciones.kt`. Los ajustes de Xtra ya no se abren nunca: sus menús y «Todos los ajustes» de la tele llevan a
+  estos. Un ajuste nuevo va en el catálogo; la prueba `CatalogoAjustesTest` avisa si Xtra trae uno que no está.
 - **Audio en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos), dice qué suena (`suena`, «Audio
   completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` y marca las tarjetas con `etiquetar()`.
 - **Actualizaciones:** `Actualizador.ultima()` (solo el APK `ARCHIVO_APK` de la release, con `version()`), `esMasNueva()`, `puedeInstalar()` y `pedirPermiso()` (el permiso de
-  instalar, antes de descargar), `instalar()` con `PackageInstaller` y `ReceptorInstalacion`; la tele busca al abrir la
-  app. En el móvil, el actualizador de Xtra (`MainActivity`, compara la fecha del APK, cada día). En la extensión,
+  instalar, antes de descargar), `instalar()` con `PackageInstaller` y `ReceptorInstalacion`; `VersionNueva` lo lleva
+  en pantalla (buscar, preguntar, descargar) y la usan la tele (al abrir la app y en Ajustes) y el móvil («Buscar versión
+  nueva ahora»). Sola, en el móvil, sigue el actualizador de Xtra (`MainActivity`, compara la fecha del APK, cada día). En la extensión,
   `buscarVersion()` y `masNueva()` (`popup.js`, cada 6 horas). Android no deja que la app se vuelva a abrir sola tras
   actualizarse.
 - **Tramos silenciados:** `Repositorio.analizarVod()`, `tramos()`, con caché `tramosEnCache()` / `guardarTramos()`;

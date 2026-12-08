@@ -2,31 +2,13 @@ package com.github.andreyasadchy.xtra.tv
 
 import android.content.Context
 import androidx.core.content.edit
-import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
 import com.github.andreyasadchy.xtra.util.prefs
 
 /**
- * Los ajustes de Xtra frente a los nuestros (`CatalogoAjustes`): lo que ya está en nuestros Ajustes o se ha quitado se
- * esconde en las pantallas de Xtra, para que cada ajuste se cambie en un solo sitio, y lo quitado vuelve a su valor
- * seguro al abrir la app.
+ * Los ajustes de Xtra que no están en los nuestros (`CatalogoAjustes.DESCARTADOS`): vuelven a su valor seguro al abrir
+ * la app. Los ajustes de Xtra ya no se abren nunca (`AjustesActivity.desviar`), así que no hay nada que esconder en ellos.
  */
 object AjustesMovil {
-
-    private fun escondido(clave: String?) = clave != null && (clave in CatalogoAjustes.claves || clave in CatalogoAjustes.DESCARTADOS)
-
-    /** Se llama al crear cada pantalla de ajustes de Xtra que tiene alguno de ellos. */
-    fun preparar(fragment: PreferenceFragmentCompat) {
-        val raiz = fragment.preferenceScreen ?: return
-        fun recorrer(p: Preference) {
-            if (escondido(p.key)) p.isVisible = false
-            if (p is androidx.preference.PreferenceGroup) (0 until p.preferenceCount).forEach { recorrer(p.getPreference(it)) }
-        }
-        recorrer(raiz)
-    }
-
-    /** Para el buscador de los ajustes de Xtra, que lee las pantallas enteras: lo escondido no sale. */
-    fun oculto(clave: String?) = escondido(clave)
 
     /**
      * Pone cada ajuste quitado en su valor seguro (decidido por el usuario, `docs/PLAN.md`): así nadie se queda con uno

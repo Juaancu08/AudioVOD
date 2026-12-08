@@ -25,14 +25,17 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `ListasHls.kt` | Sin Android, probado en el PC (`app/src/test`): lista de audio con sus huecos, lista maestra con nuestra pista y la regla de cuándo suena Twitch en un hueco |
 | `FuenteAvod.kt` | Fuente de datos que sirve las listas `avod://` y antepone la etiqueta ID3 a cada trozo |
 | `AvodMovil.kt` | Interfaz de móvil: audio del servidor en el reproductor de Xtra, el de Twitch en los huecos de la grabación (y hasta el final si el servidor se cae), señal de qué audio suena y etiqueta «Audio completo» en las listas |
-| `CatalogoAjustes.kt` | Interfaz de móvil: todos los Ajustes en un solo sitio, sin Android (lo lee la prueba en el PC): pantallas, bloques y filas, la clave de Xtra de cada una con su valor de fábrica, y lo quitado con su valor seguro. Lo aún sin rehacer (lote 2: chat, listas y pantallas, copia de seguridad), en `pendiente` |
-| `AjustesActivity.kt` | Interfaz de móvil: los Ajustes, nuestros, pintados desde `CatalogoAjustes` (principal y subpantallas), con las filas propias (servidor, cuenta, 1440p, actualizar sola, acerca de, «Otros ajustes», los de Xtra que quedan) y lo que hacía Xtra al cambiar cada ajuste |
+| `CatalogoAjustes.kt` | Interfaz de móvil: todos los Ajustes en un solo sitio, sin Android (lo lee la prueba en el PC): pantallas, bloques y filas, la clave de Xtra de cada una con su valor de fábrica, lo quitado con su valor seguro y el buscador (`buscar`, sin tildes ni mayúsculas) |
+| `AjustesActivity.kt` | Interfaz de móvil: los Ajustes, nuestros, pintados desde `CatalogoAjustes` (principal y subpantallas, también desde la tele), con las filas propias (servidor, cuenta, 1440p, actualizar sola, acerca de), la lupa, la copia de seguridad y lo que hacía Xtra al cambiar cada ajuste |
+| `AjustesAcciones.kt` | Lo que hacen algunas filas de Ajustes: ordenar las pestañas, el idioma de la traducción del chat, los idiomas descargados y «Buscar versión nueva» (con `Actualizador`) |
+| `Pestanas.kt` | Las pestañas de cada pantalla (orden, la que se abre primero, cuáles se ven), leídas y guardadas como Xtra (probado en el PC) |
 | `FilasAjustes.kt` | Las piezas de los Ajustes del móvil: bloque, fila, interruptor, las filas del catálogo con sus diálogos y `FormatoAjustes` (números y velocidades, probado en el PC) |
-| `AjustesMovil.kt` | Esconde en los ajustes de Xtra lo que está en los nuestros o se ha quitado, y al arrancar devuelve lo quitado a su valor seguro (`forzar`) |
+| `AjustesMovil.kt` | Al arrancar, devuelve los ajustes quitados a su valor seguro (`forzar`) |
 | `TemaReswitch.kt` | El aspecto de las pantallas nuevas del móvil (Material 3 Expressive): colores, letra y formas de `docs/DISENO.md` |
 | `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Botones, tarjetas, iconos, colores, tipografías y formatos |
 | `Depuracion.kt` | Medición de sincronía en la tele y el móvil (sonido y fotogramas), desactivada salvo que se pida por adb |
 | `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub (solo `Reswitch.apk`, `ARCHIVO_APK`) y las instala |
+| `VersionNueva.kt` | Buscar e instalar a mano una versión nueva con su estado (en la tele y en Ajustes del móvil), dentro del ViewModel de cada uno |
 | `PantallaServidor.kt`, `GuardarServidorActivity.kt` | Poner la dirección del servidor en el dispositivo |
 
 Recursos propios (fuera de esa carpeta): `res/values/audiovod.xml` (estilo de la etiqueta del móvil),
@@ -61,10 +64,8 @@ Archivos de Xtra tocados, a propósito pocos:
   la barra del reproductor.
 - `ui/common/VideosAdapter.kt` y `res/layout/fragment_videos_list_item.xml`: la etiqueta «Audio completo» en las
   tarjetas de VOD.
-- `ui/settings/SettingsActivity.kt`: al abrirse desde un menú de Xtra, cambia sus ajustes por los nuestros
-  (`AjustesActivity.desviar`, que le pasa el encargo de devolver el resultado); «Otros ajustes» la abre completa. Al
-  crear la pantalla principal, la del reproductor, la de actualizaciones y la del chat, `AjustesMovil.preparar` esconde
-  lo que está en los nuestros o se ha quitado.
+- `ui/settings/SettingsActivity.kt`: al abrirse desde un menú de Xtra, cambia siempre sus ajustes por los nuestros
+  (`AjustesActivity.desviar`, que le pasa el encargo de devolver el resultado). Sus pantallas ya no se ven nunca.
 - `ui/main/MainActivity.kt`: tras `migrateSettings`, `AjustesMovil.forzar` devuelve los ajustes quitados a su valor
   seguro.
 - `ui/chat/ChatFragment.kt`: el chat de un VOD puede pedir la posición a la actividad de tele.
@@ -75,9 +76,9 @@ Archivos de Xtra tocados, a propósito pocos:
   `ic_launcher_foreground` y `notification_icon` se borraron: al traer novedades de Xtra, si vuelven, se borran.
 - `ui/main/MainActivity.kt`, `ui/settings/SettingsActivity.kt` y `res/xml/update_preferences.xml`:
   el actualizador de Xtra busca en las releases de Reswitch (`Actualizador.REPOSITORIO`; en el XML, escrita y vigilada
-  por el check), viene activado y mira cada día (Xtra, cada siete).
-  `ui/main/MainViewModel.kt` y `ui/settings/SettingsViewModel.kt`: solo toma el APK llamado
-  `Actualizador.ARCHIVO_APK` (una condición más en la búsqueda).
+  por el check, que no deja ninguna dirección de versiones de otro repositorio, así que la de `SettingsActivity`, que
+  ya no se abre, se queda), viene activado y mira cada día (Xtra, cada siete).
+  `ui/main/MainViewModel.kt`: solo toma el APK llamado `Actualizador.ARCHIVO_APK` (una condición más en la búsqueda).
 
 ## Compilar
 

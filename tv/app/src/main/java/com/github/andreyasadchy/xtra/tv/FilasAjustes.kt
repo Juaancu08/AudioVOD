@@ -165,6 +165,7 @@ fun cumple(context: Context, requisito: Requisito?) = when (requisito) {
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
     Requisito.ANDROID_9 -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
     Requisito.ANDROID_12 -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    Requisito.ARM64 -> Build.SUPPORTED_64_BIT_ABIS.firstOrNull() == "arm64-v8a"
 }
 
 /** Un interruptor del catálogo. `alCambiar` hace lo que Xtra hacía además de guardarlo (`Efecto`). */
@@ -184,12 +185,15 @@ fun FilaInterruptor(a: Interruptor, forma: Shape, alCambiar: (Boolean) -> Unit) 
 
 /** Una elección: la fila enseña la elegida y abre la lista. */
 @Composable
-fun FilaEleccion(a: Eleccion, forma: Shape) {
-    val prefs = LocalContext.current.prefs()
-    var valor by remember { mutableStateOf(prefs.getString(a.clave, a.valor) ?: a.valor) }
+fun FilaEleccion(a: Eleccion, forma: Shape, alCambiar: () -> Unit = {}) {
+    val context = LocalContext.current
+    val prefs = context.prefs()
+    // El de fábrica, si depende del aparato (las columnas), es el que dice Xtra para este.
+    val deFabrica = remember { a.recurso?.let(context::getString) ?: a.valor }
+    var valor by remember { mutableStateOf(prefs.getString(a.clave, deFabrica) ?: deFabrica) }
     var abierto by rememberSaveable { mutableStateOf(false) }
     Fila(
-        a.ico, a.titulo, a.opciones.firstOrNull { it.first == valor }?.second ?: valor, forma,
+        a.ico, a.titulo, listOfNotNull(a.opciones.firstOrNull { it.first == valor }?.second ?: valor, a.explicacion).joinToString(" · "), forma,
         accion = Modifier.clickable { abierto = true },
     ) { Flecha() }
     if (abierto) {
@@ -208,6 +212,7 @@ fun FilaEleccion(a: Eleccion, forma: Shape) {
                                     prefs.edit { putString(a.clave, v) }
                                     valor = v
                                     abierto = false
+                                    alCambiar()
                                 },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -224,7 +229,7 @@ fun FilaEleccion(a: Eleccion, forma: Shape) {
 
 /** Un número: la fila enseña el valor con su unidad y abre un diálogo para escribirlo. */
 @Composable
-fun FilaNumero(a: Numero, forma: Shape) {
+fun FilaNumero(a: Numero, forma: Shape, alCambiar: (String) -> Unit = {}) {
     val prefs = LocalContext.current.prefs()
     fun leer() = if (a.entero) prefs.getInt(a.clave, a.valor.toInt()).toString() else prefs.getString(a.clave, a.valor) ?: a.valor
     var guardado by remember { mutableStateOf(leer()) }
@@ -269,6 +274,7 @@ fun FilaNumero(a: Numero, forma: Shape) {
                             prefs.edit { if (a.entero) putInt(a.clave, r.guardar.toInt()) else putString(a.clave, r.guardar) }
                             guardado = r.guardar
                             abierto = false
+                            alCambiar(r.guardar)
                         }
                     }
                 }) { Text("Guardar") }
@@ -280,7 +286,7 @@ fun FilaNumero(a: Numero, forma: Shape) {
 
 /** La lista de velocidades del reproductor: una por línea, como la guarda Xtra. */
 @Composable
-fun FilaVelocidades(a: Velocidades, forma: Shape) {
+fun FilaVelocidades(a: Velocidades, forma: Shape, alCambiar: () -> Unit = {}) {
     val prefs = LocalContext.current.prefs()
     var guardado by remember { mutableStateOf(prefs.getString(a.clave, a.valor) ?: a.valor) }
     var abierto by rememberSaveable { mutableStateOf(false) }
@@ -319,6 +325,7 @@ fun FilaVelocidades(a: Velocidades, forma: Shape) {
                         prefs.edit { putString(a.clave, lista) }
                         guardado = lista
                         abierto = false
+                        alCambiar()
                     }
                 }) { Text("Guardar") }
             },

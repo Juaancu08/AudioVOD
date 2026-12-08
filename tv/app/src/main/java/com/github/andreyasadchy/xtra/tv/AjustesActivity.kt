@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,6 +64,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
@@ -73,7 +77,6 @@ import com.github.andreyasadchy.xtra.tv.CatalogoAjustes.Accion
 import com.github.andreyasadchy.xtra.tv.CatalogoAjustes.Efecto
 import com.github.andreyasadchy.xtra.tv.CatalogoAjustes.Propia
 import com.github.andreyasadchy.xtra.ui.login.LoginActivity
-import com.github.andreyasadchy.xtra.ui.settings.SettingsActivity
 import com.github.andreyasadchy.xtra.ui.settings.SettingsViewModel
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
@@ -84,17 +87,20 @@ import kotlinx.coroutines.launch
 
 /**
  * Los Ajustes de la interfaz de móvil, nuestros (objetivo «Móvil nuevo», 3 y 10): por bloques, en Material 3 Expressive
- * (`docs/DISENO.md`), con las pantallas y filas de `CatalogoAjustes`. Lo que aún no se ha rehecho sigue en los ajustes
- * de Xtra, en «Otros ajustes» (hasta el lote 2). Los menús de Xtra abren esta pantalla en lugar de la suya; lo que está
- * aquí, o se ha quitado, se esconde allí (`AjustesMovil`).
+ * (`docs/DISENO.md`), con las pantallas y filas de `CatalogoAjustes` y su buscador (la lupa). Están todos los ajustes de
+ * Xtra que se usan; los demás se han quitado (`AjustesMovil`). Los menús de Xtra abren esta pantalla en lugar de la
+ * suya, y ningún camino lleva ya a la de Xtra.
  */
 class AjustesActivity : ComponentActivity() {
 
     /** Sube al volver a la pantalla, para comprobar otra vez el servidor y la sesión. */
     private var vuelta by mutableIntStateOf(0)
 
-    /** El de los ajustes de Xtra: lo que hacen sus botones (olvidar posiciones, avisos de directos, traer descargas). */
+    /** El de los ajustes de Xtra: lo que hacen sus botones (olvidar posiciones, avisos de directos, descargas, copias…). */
     private val xtra by lazy { ViewModelProvider(this, SettingsViewModel.SettingsViewModelFactory)[SettingsViewModel::class.java] }
+
+    /** La búsqueda y descarga de versión nueva, que sigue al girar el móvil. */
+    private val modelo by lazy { ViewModelProvider(this)[ModeloAjustes::class.java] }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -104,6 +110,7 @@ class AjustesActivity : ComponentActivity() {
                 PantallaAjustes(
                     vuelta = vuelta,
                     xtra = xtra,
+                    modelo = modelo,
                     alSalir = ::finish,
                     // Como Xtra al volver de sus ajustes: si algo cambió (también el servidor, que marca las tarjetas),
                     // la pantalla de debajo se vuelve a crear.
@@ -122,35 +129,30 @@ class AjustesActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vuelta++
+        modelo.version.alVolver()
     }
 
     companion object {
-        /** Abre los ajustes de Xtra, los completos, sin pasar por esta pantalla. */
-        fun todosLosDeXtra(context: Context) = Intent(context, SettingsActivity::class.java).putExtra(TODOS, true)
-
-        private const val TODOS = "audiovod_todos_los_ajustes"
-
         /**
-         * El enganche en `SettingsActivity.onCreate` (los demás, en `AjustesMovil`): los menús de Xtra abren sus ajustes, y aquí se
-         * cambian por estos, pasándoles el encargo de devolver el resultado (así, si algo cambió, la pantalla de debajo
-         * se vuelve a crear como antes). Devuelve true si se ha desviado y Xtra no debe seguir.
+         * El enganche en `SettingsActivity.onCreate`: los menús de Xtra abren sus ajustes, y aquí se cambian siempre por
+         * estos, pasándoles el encargo de devolver el resultado (así, si algo cambió, la pantalla de debajo se vuelve a
+         * crear como antes). Xtra no sigue después.
          */
-        fun desviar(xtra: Activity): Boolean {
-            if (xtra.intent.getBooleanExtra(TODOS, false)) return false
+        fun desviar(xtra: Activity) {
             xtra.startActivity(Intent(xtra, AjustesActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT))
             xtra.finish()
-            return true
         }
     }
 }
 
 /** Las pantallas a las que se puede entrar desde la principal, por su título (es lo que se guarda al girar el móvil). */
-private val SUBPANTALLAS = with(CatalogoAjustes) { listOf(REPRODUCTOR, CARGA, BOTONES, MENU, DESCARGAS) }
+private val SUBPANTALLAS = CatalogoAjustes.PANTALLAS.filter { it !== CatalogoAjustes.PRINCIPAL }
 
 @Composable
 private fun PantallaAjustes(
     vuelta: Int,
     xtra: SettingsViewModel,
+    modelo: ModeloAjustes,
     alSalir: () -> Unit,
     alCambiar: () -> Unit,
     alCambiarCuenta: () -> Unit,
@@ -164,6 +166,14 @@ private fun PantallaAjustes(
     var pila by rememberSaveable { mutableStateOf(listOf<String>()) }
     val pantalla = pila.lastOrNull()?.let { t -> SUBPANTALLAS.firstOrNull { it.titulo == t } } ?: CatalogoAjustes.PRINCIPAL
     BackHandler(enabled = pila.isNotEmpty()) { pila = pila.dropLast(1) }
+
+    // ----- El buscador: mientras está abierto, la pantalla enseña lo encontrado; atrás lo cierra -----
+    var buscando by rememberSaveable { mutableStateOf(false) }
+    var busqueda by rememberSaveable { mutableStateOf("") }
+    BackHandler(enabled = buscando) {
+        buscando = false
+        busqueda = ""
+    }
 
     // ----- Servidor -----
     var direccion by remember { mutableStateOf(repo.direccionServidor) }
@@ -205,8 +215,25 @@ private fun PantallaAjustes(
     // ----- Las filas hechas a mano -----
     var actualizarSola by remember { mutableStateOf(prefs.getBoolean(C.UPDATE_CHECK_ENABLED, true)) }
     var calidad2k by remember { mutableStateOf(repo.permitirHevc) }
-    val todos = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (it.resultCode == Activity.RESULT_OK) alCambiar()
+    val buscarVersion = BuscadorDeVersion(modelo)
+    var pestanas by rememberSaveable { mutableStateOf<String?>(null) } // la clave de la lista que se está ordenando
+
+    // ----- Copia de seguridad: la hace y la recupera Xtra (sus ajustes y su base de datos), como antes -----
+    val guardarCopia = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { carpeta ->
+        if (carpeta != null) {
+            xtra.backupSettings(carpeta.toString())
+            Toast.makeText(context, "Guardando la copia en la carpeta elegida…", Toast.LENGTH_SHORT).show()
+        }
+    }
+    val recuperarCopia = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { archivos ->
+        if (archivos.isNotEmpty()) {
+            xtra.restoreSettings(
+                list = archivos.map { it.toString() },
+                networkLibrary = prefs.getString(C.NETWORK_LIBRARY, C.OKHTTP),
+                gqlHeaders = TwitchApiHelper.getGQLHeaders(context, true),
+                helixHeaders = TwitchApiHelper.getHelixHeaders(context),
+            )
+        }
     }
 
     @Composable
@@ -264,17 +291,18 @@ private fun PantallaAjustes(
             Ico.Info, "Acerca de Reswitch", "Mvrex · basada en Xtra (AGPL-3.0)", forma,
             accion = Modifier.clickable { dialogo = Dialogo.AcercaDe },
         ) { Flecha() }
-        // Hasta el lote 2 de «Todos los ajustes»: lo que aún no se ha rehecho aquí.
-        Propia.LOS_DE_XTRA -> Fila(
-            Ico.Engranaje, "Otros ajustes", "Chat, listas y pantallas y copia de seguridad", forma,
-            accion = Modifier.clickable { todos.launch(AjustesActivity.todosLosDeXtra(context)) },
-        ) { Flecha() }
+        Propia.TRADUCIR_A -> FilaTraducirA(forma)
     }
 
-    /** Lo que hacía Xtra al cambiar el ajuste, además de guardarlo. */
-    fun efecto(cual: Efecto?, encendidoAhora: Boolean) {
+    /** Lo que hacía Xtra al cambiar el ajuste, además de guardarlo. `valor`: lo guardado (sí/no o el texto del número). */
+    fun efecto(cual: Efecto?, valor: Any) {
+        val encendidoAhora = valor == true
         when (cual) {
             null -> Unit
+            Efecto.ANCHO_DEL_CHAT -> {
+                guardarAnchoDelChat(context, valor.toString())
+                alCambiar()
+            }
             Efecto.AVISOS_DE_DIRECTOS -> {
                 val actividad = context as? Activity
                 if (actividad != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -301,6 +329,15 @@ private fun PantallaAjustes(
 
     fun hacer(accion: Accion) {
         when (accion) {
+            Accion.BORRAR_BUSQUEDAS -> dialogo = Dialogo.BorrarBusquedas
+            Accion.IDIOMAS_DESCARGADOS -> dialogo = Dialogo.Idiomas
+            Accion.GUARDAR_COPIA -> try {
+                guardarCopia.launch(null)
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(context, "Este móvil no tiene dónde elegir la carpeta", Toast.LENGTH_SHORT).show()
+            }
+            Accion.RECUPERAR_COPIA -> dialogo = Dialogo.RecuperarCopia
+            Accion.BUSCAR_VERSION -> buscarVersion()
             Accion.OLVIDAR_POSICIONES -> dialogo = Dialogo.OlvidarPosiciones
             Accion.IMPORTAR_DESCARGAS -> {
                 xtra.importDownloads()
@@ -314,52 +351,110 @@ private fun PantallaAjustes(
         }
     }
 
-    key(pantalla.titulo) {
+    /** Una fila del catálogo, viva: lee y guarda su ajuste y hace lo que hacía Xtra al cambiarlo. */
+    @Composable
+    fun fila(a: CatalogoAjustes.Ajuste, de: CatalogoAjustes.Pantalla, forma: Shape) {
+        // Lo de «Listas y pantallas» se ve en las listas de debajo: al volver, se vuelven a crear.
+        val avisar = { if (de.rehaceLaDeDebajo) alCambiar() }
+        when (a) {
+            is CatalogoAjustes.Interruptor -> FilaInterruptor(a, forma) {
+                efecto(a.efecto, it)
+                avisar()
+            }
+            is CatalogoAjustes.Eleccion -> FilaEleccion(a, forma, avisar)
+            is CatalogoAjustes.Numero -> FilaNumero(a, forma) {
+                efecto(a.efecto, it)
+                avisar()
+            }
+            is CatalogoAjustes.Velocidades -> FilaVelocidades(a, forma, avisar)
+            is CatalogoAjustes.Hacer -> Fila(a.ico, a.titulo, a.explicacion, forma, accion = Modifier.clickable { hacer(a.accion) })
+            is CatalogoAjustes.Abrir -> Fila(
+                a.ico, a.titulo, a.explicacion, forma,
+                accion = Modifier.clickable {
+                    buscando = false
+                    busqueda = ""
+                    pila = pila + a.pantalla.titulo
+                },
+            ) { Flecha() }
+            is CatalogoAjustes.Orden -> Fila(
+                null, a.titulo, Pestanas.leer(prefs.getString(a.lista.clave, null), a.lista).filter { it.visible }.joinToString(", ") { it.nombre },
+                forma,
+                accion = Modifier.clickable { pestanas = a.lista.clave },
+            ) { Flecha() }
+            is CatalogoAjustes.Propio -> propia(a.cual, forma)
+        }
+    }
+
+    // Cada pantalla recuerda hasta dónde se había bajado: al volver de una subpantalla, se sigue donde se estaba.
+    val desplazamientos = remember { HashMap<String, ScrollState>() }
+    key(pantalla.titulo, buscando) {
         Column(
             Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(if (buscando) rememberScrollState() else desplazamientos.getOrPut(pantalla.titulo) { ScrollState(0) })
                 .padding(bottom = 32.dp),
         ) {
-            Box(Modifier.height(64.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
+            Row(Modifier.height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
-                    onClick = { if (pila.isEmpty()) alSalir() else pila = pila.dropLast(1) },
+                    onClick = {
+                        when {
+                            buscando -> {
+                                buscando = false
+                                busqueda = ""
+                            }
+                            pila.isEmpty() -> alSalir()
+                            else -> pila = pila.dropLast(1)
+                        }
+                    },
                     modifier = Modifier.size(48.dp).semantics { contentDescription = "Volver" },
                 ) {
                     Icono(Ico.Atras, MaterialTheme.colorScheme.onSurface, 24)
                 }
-            }
-            Text(
-                pantalla.titulo,
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp).semantics { heading() },
-            )
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                pantalla.bloques.forEach { bloque ->
-                    Bloque(
-                        bloque.titulo,
-                        filasVisibles(context, bloque.filas).map { a ->
-                            @Composable { forma: Shape ->
-                                when (a) {
-                                    is CatalogoAjustes.Interruptor -> FilaInterruptor(a, forma) { efecto(a.efecto, it) }
-                                    is CatalogoAjustes.Eleccion -> FilaEleccion(a, forma)
-                                    is CatalogoAjustes.Numero -> FilaNumero(a, forma)
-                                    is CatalogoAjustes.Velocidades -> FilaVelocidades(a, forma)
-                                    is CatalogoAjustes.Hacer -> Fila(a.ico, a.titulo, a.explicacion, forma, accion = Modifier.clickable { hacer(a.accion) })
-                                    is CatalogoAjustes.Abrir -> Fila(
-                                        a.ico, a.titulo, a.explicacion, forma,
-                                        accion = Modifier.clickable { pila = pila + a.pantalla.titulo },
-                                    ) { Flecha() }
-                                    is CatalogoAjustes.Propio -> propia(a.cual, forma)
-                                }
-                            }
-                        },
-                    )
+                if (buscando) {
+                    CampoDeBusqueda(busqueda, { busqueda = it }, Modifier.weight(1f).padding(end = 12.dp))
+                } else {
+                    Box(Modifier.weight(1f))
+                    IconButton(
+                        onClick = { buscando = true },
+                        modifier = Modifier.size(48.dp).semantics { contentDescription = "Buscar un ajuste" },
+                    ) {
+                        Icono(Ico.Buscar, MaterialTheme.colorScheme.onSurface, 24)
+                    }
                 }
             }
+            if (buscando) {
+                ResultadosDeBusqueda(busqueda) { e, forma -> fila(e.fila, e.pantalla, forma) }
+            } else {
+                Text(
+                    pantalla.titulo,
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp).semantics { heading() },
+                )
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    pantalla.bloques.forEach { bloque ->
+                        Bloque(
+                            bloque.titulo,
+                            filasVisibles(context, bloque.filas).map { a -> @Composable { forma: Shape -> fila(a, pantalla, forma) } },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    pestanas?.let { clave ->
+        Pestanas.porClave(clave)?.let { lista ->
+            DialogoPestanas(
+                lista,
+                alCerrar = { pestanas = null },
+                alGuardar = {
+                    pestanas = null
+                    alCambiar()
+                },
+            )
         }
     }
 
@@ -398,6 +493,40 @@ private fun PantallaAjustes(
             },
             dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
         )
+        Dialogo.BorrarBusquedas -> AlertDialog(
+            onDismissRequest = { dialogo = null },
+            title = { Text("Borrar las búsquedas") },
+            text = { Text("Se olvidan todas las búsquedas recordadas. ¿Las borro?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    dialogo = null
+                    xtra.deleteRecentSearches()
+                }) { Text("Borrar") }
+            },
+            dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
+        )
+        Dialogo.RecuperarCopia -> AlertDialog(
+            onDismissRequest = { dialogo = null },
+            title = { Text("Recuperar una copia") },
+            text = {
+                Text(
+                    "Elige a la vez los dos archivos de la copia: el de ajustes (termina en «_preferences.xml») y el de " +
+                        "datos («database»). Lo de ahora se sustituye y Reswitch se vuelve a abrir con lo de la copia.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    dialogo = null
+                    try {
+                        recuperarCopia.launch(arrayOf("*/*"))
+                    } catch (e: ActivityNotFoundException) {
+                        Toast.makeText(context, "Este móvil no tiene dónde elegir los archivos", Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text("Elegir los archivos") }
+            },
+            dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
+        )
+        Dialogo.Idiomas -> DialogoIdiomas(alCerrar = { dialogo = null })
         Dialogo.AcercaDe -> AlertDialog(
             onDismissRequest = { dialogo = null },
             title = { Text("Reswitch ${Actualizador.actual}") },
@@ -419,7 +548,55 @@ private fun PantallaAjustes(
     }
 }
 
-private enum class Dialogo { Direccion, CerrarSesion, OlvidarPosiciones, AcercaDe }
+private enum class Dialogo { Direccion, CerrarSesion, OlvidarPosiciones, BorrarBusquedas, RecuperarCopia, Idiomas, AcercaDe }
+
+/**
+ * Lo que hacía Xtra al cambiar el ancho del chat: además del tanto por ciento, guarda los píxeles que ocupa con el móvil
+ * tumbado (el lado largo de la pantalla), que es lo que lee el reproductor.
+ */
+private fun guardarAnchoDelChat(context: Context, porCiento: String) {
+    val pantalla = context.resources.displayMetrics
+    val ancho = (maxOf(pantalla.widthPixels, pantalla.heightPixels) * ((porCiento.toIntOrNull() ?: 30) / 100f)).toInt()
+    context.prefs().edit { putInt(C.LANDSCAPE_CHAT_WIDTH, ancho) }
+}
+
+/** El campo de la lupa: se abre con el teclado puesto. */
+@Composable
+private fun CampoDeBusqueda(texto: String, alCambiar: (String) -> Unit, modifier: Modifier) {
+    val foco = remember { FocusRequester() }
+    LaunchedEffect(Unit) { foco.requestFocus() }
+    OutlinedTextField(
+        value = texto,
+        onValueChange = alCambiar,
+        singleLine = true,
+        placeholder = { Text("Buscar un ajuste") },
+        shape = RoundedCornerShape(28.dp),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        modifier = modifier.focusRequester(foco),
+    )
+}
+
+/** Lo encontrado, agrupado por dónde vive cada fila («Reproductor · Pausar solo»), con las filas de verdad. */
+@Composable
+private fun ResultadosDeBusqueda(texto: String, fila: @Composable (CatalogoAjustes.Encontrado, Shape) -> Unit) {
+    val context = LocalContext.current
+    val encontrado = remember(texto) { CatalogoAjustes.buscar(texto).filter { cumple(context, it.fila.requisito) } }
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        when {
+            texto.isBlank() -> Unit
+            encontrado.isEmpty() -> Text(
+                "No hay ningún ajuste con «${texto.trim()}»",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
+            else -> encontrado.groupBy { it.donde }.forEach { (donde, filas) ->
+                // Con la clave de cada fila: al cambiar lo buscado, cada una lee su propio ajuste y no el del hueco anterior.
+                Bloque(donde, filas.map { e -> @Composable { forma: Shape -> key(e.fila) { fila(e, forma) } } })
+            }
+        }
+    }
+}
 
 /**
  * Lo mismo que hace Xtra al encender «Actualizar sola»: en Android 14, si aún no tiene el permiso de instalar apps (y no

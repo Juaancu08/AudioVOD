@@ -49,8 +49,11 @@ móvil nuevos, con el interruptor del servidor. Publicado en la 0.3.1 (2026-12-0
 Lo siguiente: Móvil nuevo 10 y 11, rehacer en nuestros Ajustes todos los de Xtra.
 
 **Lote «Todos los ajustes» 1 (2026-12-08, Móvil nuevo 10 y 11):** los ajustes del reproductor, sus botones y las
-descargas, rehechos en nuestros Ajustes; lo quitado vuelve a su valor seguro. Para probar: Móvil nuevo 10 (su nota) y
-11. Lo siguiente: el lote 2 (chat, listas y pantallas, copia de seguridad y buscador).
+descargas, rehechos en nuestros Ajustes; lo quitado vuelve a su valor seguro.
+
+**Lote «Todos los ajustes» 2 (2026-12-08, Móvil nuevo 10):** Chat, Listas y pantallas (con las pestañas), la copia de
+seguridad, «Buscar versión nueva» y la lupa, en nuestros Ajustes; fuera «Otros ajustes». Se publica con el lote 1 en
+la 0.3.2 cuando digas. Para probar: Móvil nuevo 10 (su nota) y 11.
 
 **Lote «Base del móvil nuevo» (2026-12-08, Móvil nuevo 1 y 2):** la skill de Material 3 Expressive en el proyecto,
 la guía de diseño encima (`docs/DISENO.md`) y el aspecto elegido en Design: oscuro, con los colores de Twitch y los
@@ -104,6 +107,9 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > abrirla desde el inicio de la tele».
 - [~] Móvil · La interfaz de móvil busca versión nueva cada día, no cada siete (cuando puedas)
   > Para ti: en un móvil con la app, una versión publicada ayer se ofrece hoy al abrirla.
+- [ ] Interno · El móvil busca versión sola con el actualizador de Xtra y a mano con el de la tele: dejar solo el de la tele
+  > Hecho cuando al abrir la app del móvil busca con `VersionNueva` (como la tele, comparando el número de versión) y el
+  > de Xtra ya no se usa. Visto en la revisión del lote «Todos los ajustes» 2.
 
 ## Conectar fácil
 
@@ -235,8 +241,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > en pastel, con el icono de la app como marca de audio completo; los valores, en `docs/DISENO.md`.
 - [~] Móvil · Ajustes del móvil, nuestra, en Expressive, con el interruptor del servidor
   > Probado en el móvil virtual con un servidor de prueba: «Conectado · 1 grabación», apagado dice «Apagado · suena el
-  > audio de Twitch» y la dirección sigue guardada, y «Otros ajustes» abre los de Xtra que quedan. Los menús de Xtra abren
-  > estos. Para ti, en el móvil, ⋮ → Ajustes: los bloques como en la propuesta; al apagar «Audio de mi servidor», los VOD
+  > audio de Twitch» y la dirección sigue guardada. Los menús de Xtra abren estos. Para ti, en el móvil, ⋮ → Ajustes: los bloques como en la propuesta; al apagar «Audio de mi servidor», los VOD
   > suenan con Twitch, y al encenderlo vuelve el audio completo sin escribir nada. La calidad al empezar, seguir sonando
   > con la pantalla apagada y actualizar sola hacen lo mismo que antes en los ajustes de Xtra. No está hecha hasta
   > Móvil nuevo 10: todos los ajustes de Xtra rehechos aquí (decidido por ti, `docs/PLAN.md`).
@@ -263,17 +268,23 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > nueva puesta encima sin desinstalar. La extensión, solo en la hoja de iconos a tamaño real (no cargada en un Chrome
   > aparte). Para ti, al publicar: el icono del móvil, el pequeño de las notificaciones, el cartel y la cabecera de la
   > tele, y en Chrome, tras recargar la extensión, el icono de la barra.
-- [>] Móvil · Todos los ajustes de Xtra, rehechos en nuestros Ajustes, y fuera «Todos los ajustes»
+- [~] Móvil · Todos los ajustes de Xtra, rehechos en nuestros Ajustes, y fuera «Todos los ajustes»
   > Decidido por ti (`docs/PLAN.md`): ninguno se queda con el aspecto viejo. Hecho cuando cada ajuste de Xtra que se
   > usa está en nuestros Ajustes, con el mismo aspecto, y no queda ningún camino a los de Xtra. Va en dos lotes: el 1,
   > la pantalla principal nueva, Reproductor (con Carga del vídeo), Botones del reproductor, Descargas y la prueba de
-  > las claves; el 2, Chat, Listas y pantallas, la copia de seguridad, el buscador y fuera «Todos los ajustes». Para
-  > ti, del lote 1, en el móvil, ⋮ → Ajustes:
-  > Reproductor (como la muestra de Design), Botones del reproductor, Descargas y, dentro de Reproductor, Carga del
-  > vídeo; lo que tenías puesto sigue igual. «Todos los ajustes» se llama ahora «Otros ajustes» y solo tiene lo del
-  > lote 2.
+  > las claves; el 2, Chat, Listas y pantallas, la copia de seguridad, el buscador y fuera «Todos los ajustes». Probado
+  > en el móvil virtual (copia guardada y recuperada, pestañas que la app aplica, lupa) y en la tele virtual. Para ti,
+  > en el móvil, ⋮ → Ajustes: Reproductor (con Carga del vídeo), Botones del reproductor, Chat, Listas y pantallas y
+  > Descargas, con lo que tenías puesto igual; en Listas y pantallas → Pestañas de abajo, cambia el orden y guarda: la
+  > barra de abajo cambia; la lupa de arriba encuentra cualquier ajuste («pausa», «emotes»); Guardar una copia y
+  > Recuperar una copia; ya no hay «Otros ajustes». En Chat, el bloque «Traducir» (solo sale en un móvil de verdad).
+  > En la tele, Ajustes → Todos los ajustes abre estos.
 - [~] Móvil · «Calidad al empezar» dice «La última que usaste» en lugar de «Valor guardado»
   > Para ti: en Ajustes, «Calidad al empezar» y «Calidad con datos móviles».
+- [ ] Móvil · Recuperar una copia con solo el archivo de ajustes no se ve hasta cerrar la app (viene de Xtra)
+  > Hecho cuando, al elegir solo el de ajustes, Reswitch se vuelve a abrir con ellos, y una copia elegida desde
+  > «Descargas» (direcciones sin «.xml») se reconoce bien. Con los dos archivos ya va. Visto en la revisión del lote
+  > «Todos los ajustes» 2.
 
 ## Servidor
 
