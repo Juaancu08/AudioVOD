@@ -39,7 +39,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +72,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModelProvider
+import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.tv.CatalogoAjustes.Accion
 import com.github.andreyasadchy.xtra.tv.CatalogoAjustes.Efecto
 import com.github.andreyasadchy.xtra.tv.CatalogoAjustes.Propia
@@ -103,6 +103,8 @@ class AjustesActivity : ComponentActivity() {
     private val modelo by lazy { ViewModelProvider(this)[ModeloAjustes::class.java] }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // El fondo de la ventana, mientras se pinta la pantalla, ya en el tema que toca (`TemaMovil`).
+        setTheme(if (TemaMovil.oscuro(this)) R.style.DarkTheme else R.style.LightTheme)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
@@ -241,7 +243,7 @@ private fun PantallaAjustes(
         Propia.SERVIDOR -> Fila(
             Ico.Servidor, "Audio de mi servidor", estado, forma,
             principal = true,
-            punto = if (encendido && conectado == true) Reswitch.conectado else MaterialTheme.colorScheme.outline,
+            punto = if (encendido && conectado == true) LocalPaleta.current.conectado else MaterialTheme.colorScheme.outline,
             accion = Modifier.toggleable(encendido, role = Role.Switch) { quiere ->
                 if (quiere && !hayDireccion) {
                     dialogo = Dialogo.Direccion
@@ -361,7 +363,7 @@ private fun PantallaAjustes(
                 efecto(a.efecto, it)
                 avisar()
             }
-            is CatalogoAjustes.Eleccion -> FilaEleccion(a, forma, avisar)
+            is CatalogoAjustes.Eleccion -> FilaEleccion(a, forma) { if (de.rehaceLaDeDebajo || a.rehaceLaDeDebajo) alCambiar() }
             is CatalogoAjustes.Numero -> FilaNumero(a, forma) {
                 efecto(a.efecto, it)
                 avisar()
@@ -469,7 +471,7 @@ private fun PantallaAjustes(
                 alCambiar()
             },
         )
-        Dialogo.CerrarSesion -> AlertDialog(
+        Dialogo.CerrarSesion -> DialogoAjustes(
             onDismissRequest = { dialogo = null },
             title = { Text("Cerrar sesión") },
             text = { Text(if (usuario != null) "¿Cerrar la sesión de Twitch de $usuario en este dispositivo?" else "¿Cerrar la sesión de Twitch en este dispositivo?") },
@@ -481,7 +483,7 @@ private fun PantallaAjustes(
             },
             dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
         )
-        Dialogo.OlvidarPosiciones -> AlertDialog(
+        Dialogo.OlvidarPosiciones -> DialogoAjustes(
             onDismissRequest = { dialogo = null },
             title = { Text("Olvidar dónde te quedaste") },
             text = { Text("Todos los vídeos volverán a empezar desde el principio. ¿Lo borro?") },
@@ -493,7 +495,7 @@ private fun PantallaAjustes(
             },
             dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
         )
-        Dialogo.BorrarBusquedas -> AlertDialog(
+        Dialogo.BorrarBusquedas -> DialogoAjustes(
             onDismissRequest = { dialogo = null },
             title = { Text("Borrar las búsquedas") },
             text = { Text("Se olvidan todas las búsquedas recordadas. ¿Las borro?") },
@@ -505,7 +507,7 @@ private fun PantallaAjustes(
             },
             dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
         )
-        Dialogo.RecuperarCopia -> AlertDialog(
+        Dialogo.RecuperarCopia -> DialogoAjustes(
             onDismissRequest = { dialogo = null },
             title = { Text("Recuperar una copia") },
             text = {
@@ -527,7 +529,7 @@ private fun PantallaAjustes(
             dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
         )
         Dialogo.Idiomas -> DialogoIdiomas(alCerrar = { dialogo = null })
-        Dialogo.AcercaDe -> AlertDialog(
+        Dialogo.AcercaDe -> DialogoAjustes(
             onDismissRequest = { dialogo = null },
             title = { Text("Reswitch ${Actualizador.actual}") },
             text = {
@@ -624,7 +626,7 @@ private fun DialogoDireccion(repo: Repositorio, alCerrar: () -> Unit, alGuardar:
     var error by remember { mutableStateOf<String?>(null) }
     var comprobando by remember { mutableStateOf(false) }
     val alcance = rememberCoroutineScope()
-    AlertDialog(
+    DialogoAjustes(
         onDismissRequest = { if (!comprobando) alCerrar() },
         title = { Text("Servidor de grabaciones") },
         text = {

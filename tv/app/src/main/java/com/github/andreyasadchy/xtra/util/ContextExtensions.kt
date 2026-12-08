@@ -3,7 +3,6 @@ package com.github.andreyasadchy.xtra.util
 import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
-import android.content.res.Configuration
 import android.os.Build
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
@@ -33,14 +32,8 @@ fun Activity.applyTheme() {
             }
         )
     }
-    val theme = if (prefs().getBoolean(C.UI_THEME_FOLLOW_SYSTEM, false)) {
-        when (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
-            Configuration.UI_MODE_NIGHT_YES -> prefs().getString(C.UI_THEME_DARK_ON, "0") ?: "0"
-            else -> prefs().getString(C.UI_THEME_DARK_OFF, "2") ?: "2"
-        }
-    } else {
-        prefs().getString(C.THEME, "0") ?: "0"
-    }
+    // Reswitch: el tema lo elige su fila «Tema» (claro u oscuro; en la tele, siempre oscuro).
+    val theme = com.github.andreyasadchy.xtra.tv.TemaMovil.temaXtra(this)
     if (prefs().getBoolean(C.UI_THEME_MATERIAL3, true)) {
         val reducedPadding = prefs().getBoolean(C.UI_THEME_REDUCED_PADDING, false)
         val compactText = prefs().getBoolean(C.UI_THEME_COMPACT_TEXT, false)

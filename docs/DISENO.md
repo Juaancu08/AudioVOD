@@ -13,11 +13,14 @@ con la misma intención.
 
 ## Lo que Reswitch pone encima
 
-- **Solo oscuro.** Una sola paleta oscura propia, fija: sin tema claro y sin color dinámico del fondo de pantalla. Es
-  la versión de la skill de «un `expressiveDarkColorScheme()` como respaldo», elegida siempre.
-- **Los colores salen de la paleta de Twitch, con los acentos en pastel** (`docs/PLAN.md`): sus fondos, grises y
-  textos oscuros tal cual, y como morado los tonos claros de su propia escala, con texto morado oscuro encima. Nada
-  azul. El icono de la app conserva su morado `#A66BFF`, más intenso, para destacar entre los demás iconos.
+- **Oscuro y claro en el móvil; la tele, siempre oscura** (`docs/PLAN.md`). Dos paletas propias y fijas, sin color
+  dinámico del fondo de pantalla. El usuario elige en Ajustes → Aspecto → Tema: «Automático» (viene puesto; sigue al
+  móvil), «Claro» u «Oscuro». Toda la app lo sigue, también las pantallas de Xtra que quedan (con su tema claro u
+  oscuro), para que nunca haya una en claro y otra en oscuro. La regla vive en un solo sitio (`TemaMovil`).
+- **Los colores salen de la paleta de Twitch** (`docs/PLAN.md`). En oscuro, sus fondos, grises y textos oscuros tal
+  cual, y como morado los tonos claros de su propia escala (pastel), con texto morado oscuro encima. En claro, los de
+  su modo claro, con bloques blancos sobre un fondo gris muy claro, y el morado de Twitch con texto blanco encima (el
+  pastel no se lee sobre blanco). Nada azul. El icono de la app conserva su morado `#A66BFF`, más intenso, para destacar entre los demás iconos.
 - **El morado, solo donde hace falta:** interruptores encendidos, botones, barras de progreso, insignias y algún texto
   destacado. **Los iconos van sin color**, en el gris claro del texto secundario y sin círculo detrás (como los iconos
   de una lista en Material 3); los títulos de apartado, también en gris.
@@ -43,29 +46,31 @@ con la misma intención.
 
 ## Los valores
 
-Los de la propuesta A, la elegida por el usuario en Design el 2026-12-08 (objetivo «Móvil nuevo», tarea 2). Son los
-únicos que se usan en el código: en un solo sitio del tema, nunca sueltos por las pantallas. Entre paréntesis, el
-contraste medido.
+Los de la propuesta A (oscuro), elegida por el usuario en Design el 2026-12-08 (objetivo «Móvil nuevo», tarea 2), y los
+del tema claro, aprobado en Design el 2026-12-08 (tarea 14). Son los únicos que se usan en el código: en un solo sitio
+del tema (`TemaReswitch.kt`), nunca sueltos por las pantallas. Entre paréntesis, el contraste medido.
 
 **Colores** (con su papel de Material 3):
 
-| Para qué | Papel | Valor |
-|---|---|---|
-| Botones, interruptor encendido, barras de progreso y texto morado destacado (p. ej. «SEGUIR VIENDO») | `primary` | `#D1B3FF` (tono 12 de Twitch; como texto, 9,1:1 sobre bloque) |
-| Texto e iconos sobre ese morado; bola del interruptor | `onPrimary` | `#23094E` (9,5:1) |
-| Fondo morado, si hace falta uno | `primaryContainer` / `onPrimaryContainer` | `#330C6E` / `#E3D1FF` (10,4:1) |
-| Fondo de pantalla | `background`, `surface` | `#0E0E10` |
-| Barras y paneles | `surfaceContainerLow` | `#18181B` |
-| Bloques de Ajustes | `surfaceContainer` | `#1F1F23` |
-| Miniaturas vacías, bloque alto | `surfaceContainerHigh` | `#26262C` |
-| Pista del interruptor apagado, botón secundario | `surfaceContainerHighest` | `#323239` |
-| Texto | `onSurface` | `#EFEFF1` (14,3:1) |
-| Texto 2, iconos y títulos de apartado | `onSurfaceVariant` | `#ADADB8` (7,4:1) |
-| Contorno; bola y borde del interruptor apagado | `outline` | `#848494` |
-| Separaciones finas | `outlineVariant` | `#3B3B44` |
-| En directo (fondo) y su texto | `enDirecto` (propio) / `background` | `#FF8280` / `#0E0E10` (8,0:1) |
-| Conectado (punto) | `conectado` (propio) | `#5CFFBE` |
-| Foco en la tele (fondo o anillo) y su texto | `onSurface` / `background` | `#EFEFF1` / `#0E0E10` |
+| Para qué | Papel | Oscuro | Claro |
+|---|---|---|---|
+| Botones, interruptor encendido, barras de progreso y texto morado destacado (p. ej. «SEGUIR VIENDO») | `primary` | `#D1B3FF` (tono 12 de Twitch; como texto, 9,1:1 sobre bloque) | `#772CE8` (el de Twitch) |
+| Texto e iconos sobre ese morado; bola del interruptor | `onPrimary` | `#23094E` (9,5:1) | `#FFFFFF` (6,1:1) |
+| Fondo morado, si hace falta uno | `primaryContainer` / `onPrimaryContainer` | `#330C6E` / `#E3D1FF` (10,4:1) | `#E3D1FF` / `#330C6E` |
+| Fondo de pantalla | `background`, `surface` | `#0E0E10` | `#F7F7F8` |
+| Lo más bajo (por si Material lo pide) | `surfaceContainerLowest` | `#0E0E10` | `#FFFFFF` |
+| Barras y paneles | `surfaceContainerLow` | `#18181B` | `#EFEFF1` |
+| Bloques de Ajustes | `surfaceContainer` | `#1F1F23` | `#FFFFFF` |
+| Miniaturas vacías, bloque alto | `surfaceContainerHigh`, `surfaceVariant` | `#26262C` | `#E6E6EA` |
+| Pista del interruptor apagado, botón secundario | `surfaceContainerHighest` | `#323239` | `#E6E6EA` |
+| Fondo de los diálogos | `dialogo` (propio) | `#2A2A30` | `#FFFFFF` |
+| Texto | `onSurface` | `#EFEFF1` (14,3:1) | `#0E0E10` |
+| Texto 2, iconos y títulos de apartado | `onSurfaceVariant` | `#ADADB8` (7,4:1) | `#53535F` |
+| Contorno; bola y borde del interruptor apagado | `outline` | `#848494` | `#848494` |
+| Separaciones finas | `outlineVariant` | `#3B3B44` | `#D3D3D9` |
+| En directo (fondo) y su texto | `enDirecto` / `sobreDirecto` (propios) | `#FF8280` / `#0E0E10` (8,0:1) | `#E91916` / `#FFFFFF` |
+| Conectado (punto) | `conectado` (propio) | `#5CFFBE` | `#00A86B` |
+| Foco en la tele (fondo o anillo) y su texto | `onSurface` / `background` | `#EFEFF1` / `#0E0E10` | (la tele no tiene claro) |
 
 **Redondeo:** 4 en la unión entre bloques pegados · 16 en las tarjetas y miniaturas · 20 por fuera de los bloques de
 Ajustes · 28 en la imagen de portada de la tele · entero (píldora) en botones, interruptores, pestañas e insignias.
@@ -76,7 +81,7 @@ Inter: 18 seminegrita para el ajuste principal, 16 media para el nombre de un aj
 (texto 2) y 13 negrita espaciada para las etiquetas. Son las fuentes que ya lleva la app.
 
 **Interruptor:** pista de 52 × 32; encendido, pista `primary` y bola de 24 en `onPrimary` con un tic `primary`;
-apagado, pista `surfaceContainerHighest` con borde de 2 en `outline` y bola de 16 en `outline`.
+apagado, pista `surfaceContainerHighest` con borde de 2 en `outline` y bola de 16 en `outline`. Igual en los dos temas.
 
 ## Cómo se propone un cambio de aspecto
 

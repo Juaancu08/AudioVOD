@@ -142,7 +142,10 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
   `Grotesk`, `Inter`, `reloj()`, `duracionLarga()`, `diaCorto()`, `cifra()`.
 - **Chat de Xtra dentro de la tele:** `ChatXtra` (`PantallaReproductor.kt`) con `AnfitrionChat` para la posición del VOD.
 - **Aspecto (móvil y tele):** las normas de Material 3 Expressive, en la skill del proyecto
-  `.claude/skills/m3-expressive/`, y lo propio de Reswitch encima, en `docs/DISENO.md`.
+  `.claude/skills/m3-expressive/`, y lo propio de Reswitch encima, en `docs/DISENO.md`. Las dos paletas del móvil
+  (oscura y clara), en `TemaReswitch.kt` (`Reswitch.oscuro`, `Reswitch.claro`, `LocalPaleta` para los colores propios
+  y `DialogoAjustes` para los diálogos). **Claro u oscuro** lo decide solo `TemaMovil` (la fila «Tema», guardada en
+  `reswitch_tema`; la tele, siempre oscura): lo usan nuestras pantallas y, con un enganche en `applyTheme`, las de Xtra.
 - **Medir la sincronía:** `Depuracion.kt` (tele y móvil, por adb) y `tools/medir-sincronia.js`, que la calcula contra
   el vídeo (ver `docs/HERRAMIENTAS.md`).
 - **Iconos:** todos (app, cartel de la tele, marca de la cabecera, notificación, icono temático y extensión) salen de

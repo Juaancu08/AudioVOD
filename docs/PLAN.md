@@ -87,7 +87,7 @@ usuario y de su hermano.
   pantalla, sobre el motor de Xtra. De la app de Twitch se toma solo el orden de las cosas, no su diseño. El reproductor
   sigue de momento siendo el de Xtra con lo nuestro enganchado dentro.
 - **La tele y el móvil, con el mismo aspecto (2026-12-07):** oscuro, como las apps de streaming, con los mismos colores,
-  redondeo y letra. No gustan el azul ni los colores de la tele de ahora. La tele no pasa a Expressive: sigue pensada para
+  redondeo y letra. El móvil tiene además tema claro (2026-12-08, abajo); la tele, siempre oscura. No gustan el azul ni los colores de la tele de ahora. La tele no pasa a Expressive: sigue pensada para
   el mando, solo con ese aspecto.
 - **Activar o desactivar, con interruptor o tic (2026-12-07)**, nunca con texto.
 - **Color fijo, morado, a partir de los de Twitch (2026-12-08).** La app no usa los colores del sistema de cada
@@ -96,6 +96,10 @@ usuario y de su hermano.
 - **Aspecto elegido: la propuesta A en pastel (2026-12-08).** Elegida en Design: fondos y grises de Twitch, morados
   claros de su escala solo en interruptores, botones, barras, insignias y algún texto destacado; iconos y títulos de
   apartado sin color. El icono de la app conserva su morado. Los valores exactos están en `docs/DISENO.md`.
+- **Tema claro y oscuro en el móvil (2026-12-08).** Idea del usuario («podriamos hacer claro y oscuro»); propuesta
+  aprobada en Design («vale.. me gusta»). En Ajustes → Aspecto → Tema: «Automático» (viene puesto, sigue al móvil),
+  «Claro» u «Oscuro», y toda la app lo sigue, también las pantallas de Xtra que quedan. En claro, los colores del modo
+  claro de Twitch y su morado (el pastel no se lee sobre blanco). La tele sigue siempre en oscuro.
 - **La marca de audio completo (2026-12-08):** en la tele y en el móvil, lo que tiene el audio recuperado se marca con
   el icono real de la app en su forma redonda (el icono A en un círculo), sin texto, en lugar de la insignia «Audio
   completo». Los mismos estados en los dos: con grabación (también con huecos), el icono; sin grabación, nada; en

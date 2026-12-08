@@ -158,6 +158,23 @@ fun Interruptor(encendido: Boolean) {
 @Composable
 fun Flecha() = Icono(Ico.Siguiente, MaterialTheme.colorScheme.onSurfaceVariant, 20)
 
+/** Un diálogo de Ajustes, con el fondo de diálogo de la paleta en uso (`Paleta.dialogo`). */
+@Composable
+fun DialogoAjustes(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null,
+    title: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null,
+) = AlertDialog(
+    onDismissRequest = onDismissRequest,
+    confirmButton = confirmButton,
+    dismissButton = dismissButton,
+    title = title,
+    text = text,
+    containerColor = LocalPaleta.current.dialogo,
+)
+
 /** Si este aparato tiene lo que la fila necesita (como Xtra, que esconde lo que no se puede usar). */
 fun cumple(context: Context, requisito: Requisito?) = when (requisito) {
     null -> true
@@ -166,6 +183,7 @@ fun cumple(context: Context, requisito: Requisito?) = when (requisito) {
     Requisito.ANDROID_9 -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
     Requisito.ANDROID_12 -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     Requisito.ARM64 -> Build.SUPPORTED_64_BIT_ABIS.firstOrNull() == "arm64-v8a"
+    Requisito.MOVIL -> !TemaMovil.esTele(context)
 }
 
 /** Un interruptor del catálogo. `alCambiar` hace lo que Xtra hacía además de guardarlo (`Efecto`). */
@@ -197,7 +215,7 @@ fun FilaEleccion(a: Eleccion, forma: Shape, alCambiar: () -> Unit = {}) {
         accion = Modifier.clickable { abierto = true },
     ) { Flecha() }
     if (abierto) {
-        AlertDialog(
+        DialogoAjustes(
             onDismissRequest = { abierto = false },
             title = { Text(a.titulo) },
             text = {
@@ -217,7 +235,12 @@ fun FilaEleccion(a: Eleccion, forma: Shape, alCambiar: () -> Unit = {}) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             RadioButton(selected = valor == v, onClick = null, modifier = Modifier.padding(horizontal = 8.dp))
-                            Text(nombre, style = MaterialTheme.typography.bodyLarge)
+                            Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(nombre, style = MaterialTheme.typography.bodyLarge)
+                                a.notas[v]?.let {
+                                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
                     }
                 }
@@ -245,7 +268,7 @@ fun FilaNumero(a: Numero, forma: Shape, alCambiar: (String) -> Unit = {}) {
         }
         var error by remember { mutableStateOf<String?>(null) }
         val foco = remember { FocusRequester() }
-        AlertDialog(
+        DialogoAjustes(
             onDismissRequest = { abierto = false },
             title = { Text(a.titulo) },
             text = {
@@ -297,7 +320,7 @@ fun FilaVelocidades(a: Velocidades, forma: Shape, alCambiar: () -> Unit = {}) {
         }
         var error by remember { mutableStateOf<String?>(null) }
         val foco = remember { FocusRequester() }
-        AlertDialog(
+        DialogoAjustes(
             onDismissRequest = { abierto = false },
             title = { Text(a.titulo) },
             text = {

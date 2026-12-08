@@ -31,7 +31,8 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `Pestanas.kt` | Las pestañas de cada pantalla (orden, la que se abre primero, cuáles se ven), leídas y guardadas como Xtra (probado en el PC) |
 | `FilasAjustes.kt` | Las piezas de los Ajustes del móvil: bloque, fila, interruptor, las filas del catálogo con sus diálogos y `FormatoAjustes` (números y velocidades, probado en el PC) |
 | `AjustesMovil.kt` | Al arrancar, devuelve los ajustes quitados a su valor seguro (`forzar`) |
-| `TemaReswitch.kt` | El aspecto de las pantallas nuevas del móvil (Material 3 Expressive): colores, letra y formas de `docs/DISENO.md` |
+| `TemaReswitch.kt` | El aspecto de las pantallas nuevas del móvil (Material 3 Expressive): las dos paletas (oscura y clara), letra y formas de `docs/DISENO.md` |
+| `TemaMovil.kt` | Claro u oscuro: la fila «Tema» (Automático, Claro, Oscuro) y la regla que siguen nuestras pantallas y las de Xtra; la tele, siempre oscura (probado en el PC) |
 | `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Botones, tarjetas, iconos, colores, tipografías y formatos |
 | `Depuracion.kt` | Medición de sincronía en la tele y el móvil (sonido y fotogramas), desactivada salvo que se pida por adb |
 | `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub (solo `Reswitch.apk`, `ARCHIVO_APK`) y las instala |
@@ -69,6 +70,8 @@ Archivos de Xtra tocados, a propósito pocos:
 - `ui/main/MainActivity.kt`: tras `migrateSettings`, `AjustesMovil.forzar` devuelve los ajustes quitados a su valor
   seguro.
 - `ui/chat/ChatFragment.kt`: el chat de un VOD puede pedir la posición a la actividad de tele.
+- `util/ContextExtensions.kt`: `applyTheme` toma su tema (su «Oscuro» o su «Claro») de `TemaMovil.temaXtra` en vez de
+  sus ajustes de tema, que ya no se ven. Así las pantallas de Xtra siguen la fila «Tema» de Reswitch.
 - El icono, sustituido por el de Reswitch con `../tools/iconos/GenerarIconos.java` (nunca a mano):
   `res/drawable/ic_launcher_foreground.xml` y `ic_launcher_monochrome.xml`, `res/drawable/notification_icon.xml`
   (el de las notificaciones), `res/mipmap-*/ic_launcher.png` (Android 7), el color `ic_launcher_background` y

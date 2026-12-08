@@ -7,6 +7,11 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-08 · Tema claro (Móvil nuevo 14)
+
+- **Tema claro en el móvil:** Ajustes → Aspecto → Tema, con «Automático» (viene puesto; sigue al modo del móvil),
+  «Claro» y «Oscuro». Cambia toda la app al momento, también las pantallas de Xtra que quedan. La tele, siempre oscura.
+
 ## 0.3.2 · 2026-12-08 · Todos los ajustes, en los de Reswitch
 
 - **Todos los ajustes del móvil, con el aspecto de Reswitch:** además de la pantalla principal, ahora hay

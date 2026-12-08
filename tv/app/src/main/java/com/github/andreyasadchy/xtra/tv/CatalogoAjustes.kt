@@ -20,6 +20,9 @@ object CatalogoAjustes {
 
         /** La traducción del chat (ML Kit) solo va en móviles de 64 bits ARM, como en Xtra. */
         ARM64,
+
+        /** Solo en el móvil: en la tele no hace nada (el tema, que allí es siempre oscuro). */
+        MOVIL,
     }
 
     /** Lo que hace Xtra al cambiar un ajuste, además de guardarlo. */
@@ -72,7 +75,12 @@ object CatalogoAjustes {
     class Eleccion(
         clave: String, titulo: String, val valor: String, val opciones: List<Pair<String, String>>, ico: Ico? = null,
         explicacion: String? = null, val recurso: Int? = null,
-    ) : Ajuste(clave, titulo, explicacion, ico, null) {
+        /** Una línea debajo de alguna opción de la lista (valor guardado → texto). */
+        val notas: Map<String, String> = emptyMap(),
+        requisito: Requisito? = null,
+        /** Lo que se cambie se ve en toda la app: la pantalla de debajo se vuelve a crear. */
+        val rehaceLaDeDebajo: Boolean = false,
+    ) : Ajuste(clave, titulo, explicacion, ico, requisito) {
         override val deFabrica get() = valor
     }
 
@@ -507,6 +515,15 @@ object CatalogoAjustes {
             ),
             Bloque("Cuenta", listOf(Propio(Propia.CUENTA, "Twitch", "Entrar o cerrar sesión"))),
             Bloque(
+                "Aspecto",
+                listOf(
+                    Eleccion(
+                        TemaMovil.CLAVE, "Tema", TemaMovil.AUTOMATICO, TemaMovil.opciones, Ico.Tema,
+                        notas = TemaMovil.notas, requisito = Requisito.MOVIL, rehaceLaDeDebajo = true,
+                    ),
+                ),
+            ),
+            Bloque(
                 "Reproducción",
                 listOf(
                     Eleccion(C.PLAYER_DEFAULT_QUALITY, "Calidad al empezar", "saved", calidades, Ico.Video),
@@ -592,7 +609,7 @@ object CatalogoAjustes {
     private const val DEPURAR = "De «Depurar»: para programadores."
     private const val TOKEN_API = "De «Token de la API»: técnico, y enseñaba tus claves de Twitch. La cuenta va en «Cuenta»."
     private const val SESION = "Es tu sesión de Twitch: la escribe la app al entrar y al salir de la cuenta."
-    private const val TEMA = "Reswitch es solo oscuro, con su aspecto; las pantallas de Xtra que quedan se irán sustituyendo."
+    private const val TEMA = "El tema lo elige «Tema» (Aspecto), con los colores de Reswitch y en toda la app (`TemaMovil`): sin los del fondo de pantalla, AMOLED ni azul."
     private const val CHAT_TECNICO = "Cómo se conecta el chat: cambiarlo solo puede romperlo."
     private const val ACTUALIZAR = "Reswitch lo deja fijo: mira cada día en sus propias versiones."
 
@@ -645,7 +662,7 @@ object CatalogoAjustes {
         C.UPDATE_USE_BROWSER to Quitado.vuelveA(false, ACTUALIZAR),
         // Tema.
         "theme_settings" to Quitado.sinValor(TEMA),
-        C.THEME to Quitado.vuelveA("0", "$TEMA «Oscuro», sin los colores del fondo de pantalla (`docs/DISENO.md`)."),
+        C.THEME to Quitado.vuelveA("0", "$TEMA Xtra ya no lo lee: su tema sale de `TemaMovil`."),
         C.UI_THEME_FOLLOW_SYSTEM to Quitado.vuelveA(false, TEMA),
         C.UI_THEME_DARK_ON to Quitado.vuelveA("0", TEMA),
         C.UI_THEME_DARK_OFF to Quitado.vuelveA("2", TEMA),

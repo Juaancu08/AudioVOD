@@ -28,6 +28,8 @@ enum class Ico {
     OjoTachado, Flotante, Candado, Altavoz, SinAuriculares, Sol, Retroceder, Avanzar, Velocidad, Calidad, VideoTachado,
     Campana, Marcador, Papelera, Movil, Mover, Barras, Senal, Botones, Descarga,
     Bocadillo, Lista, Copia, Recuperar, Buscar,
+    // El tema: un círculo con la mitad izquierda rellena.
+    Tema,
 }
 
 /**
@@ -199,6 +201,10 @@ fun Icono(ico: Ico, color: Color, tam: Int = 22, modifier: Modifier = Modifier) 
                 },
                 color, style = linea(u),
             )
+            Ico.Tema -> {
+                drawCircle(color, 9 * u, Offset(12 * u, 12 * u), style = linea(u))
+                drawArc(color, 90f, 180f, true, Offset(3 * u, 3 * u), Size(18 * u, 18 * u))
+            }
             Ico.Info -> {
                 val t = linea(u)
                 drawCircle(color, 9 * u, Offset(12 * u, 12 * u), style = t)

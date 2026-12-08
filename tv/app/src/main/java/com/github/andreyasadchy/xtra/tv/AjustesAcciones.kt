@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -67,7 +66,7 @@ fun DialogoPestanas(lista: Pestanas.Lista, alCerrar: () -> Unit, alGuardar: () -
     // Se guarda como texto (el mismo formato de Xtra) para que lo que se lleva ordenado siga al girar el móvil.
     var texto by rememberSaveable { mutableStateOf(Pestanas.guardar(Pestanas.leer(prefs.getString(lista.clave, null), lista))) }
     val pestanas = Pestanas.leer(texto, lista)
-    AlertDialog(
+    DialogoAjustes(
         onDismissRequest = alCerrar,
         title = { Text(lista.titulo) },
         text = {
@@ -152,7 +151,7 @@ fun DialogoIdiomas(alCerrar: () -> Unit) {
             if (marcadosTexto == null) marcadosTexto = l.joinToString(",")
         }
     }
-    AlertDialog(
+    DialogoAjustes(
         onDismissRequest = alCerrar,
         title = { Text("Idiomas descargados") },
         text = {
@@ -213,7 +212,7 @@ fun BuscadorDeVersion(modelo: ModeloAjustes): () -> Unit {
     val v = version.nueva
     val progreso = version.progreso
     if (v != null && progreso != null) {
-        AlertDialog(
+        DialogoAjustes(
             onDismissRequest = {},
             title = { Text("Descargando la ${v.numero}") },
             text = {
@@ -225,7 +224,7 @@ fun BuscadorDeVersion(modelo: ModeloAjustes): () -> Unit {
             confirmButton = { TextButton(onClick = version::cancelar) { Text("Cancelar") } },
         )
     } else if (v != null && modelo.preguntar) {
-        AlertDialog(
+        DialogoAjustes(
             onDismissRequest = { modelo.preguntar = false },
             title = { Text("Hay una versión nueva") },
             text = { Text("La ${v.numero} (tienes la ${Actualizador.actual}). Al instalarse, Reswitch se cerrará: vuelve a abrirla.") },

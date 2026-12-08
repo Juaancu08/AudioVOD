@@ -55,6 +55,9 @@ descargas, rehechos en nuestros Ajustes; lo quitado vuelve a su valor seguro.
 seguridad, «Buscar versión nueva» y la lupa, en nuestros Ajustes; fuera «Otros ajustes». Publicado con el lote 1 en
 la 0.3.2 (2026-12-08). Para probar: Móvil nuevo 10 (su nota) y 11.
 
+**Lote «Tema claro» (2026-12-08, Móvil nuevo 14):** el móvil con tema claro y oscuro, elegido en Ajustes → Aspecto →
+Tema (Automático viene puesto); la tele, siempre oscura. Sin publicar. Para probar: Móvil nuevo 14.
+
 **Lote «Base del móvil nuevo» (2026-12-08, Móvil nuevo 1 y 2):** la skill de Material 3 Expressive en el proyecto,
 la guía de diseño encima (`docs/DISENO.md`) y el aspecto elegido en Design: oscuro, con los colores de Twitch y los
 morados en pastel.
@@ -292,10 +295,13 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Hecho cuando, al elegir solo el de ajustes, Reswitch se vuelve a abrir con ellos, y una copia elegida desde
   > «Descargas» (direcciones sin «.xml») se reconoce bien. Con los dos archivos ya va. Visto en la revisión del lote
   > «Todos los ajustes» 2.
-- [ ] Móvil · Tema claro además del oscuro, con el ajuste «Automático» (sigue al sistema), «Claro» y «Oscuro»
-  > Idea tuya (2026-12-08): «podriamos hacer claro y oscuro». La paleta clara se propone primero en Design; la tele
-  > sigue siempre en oscuro. Va antes de «Las demás pantallas del móvil», para que cada pantalla nueva salga ya con
-  > los dos. Hoy el tema está fijo en oscuro (quitado en «Todos los ajustes» 1): esto lo vuelve a abrir.
+- [~] Móvil · Tema claro además del oscuro, con el ajuste «Automático» (sigue al sistema), «Claro» y «Oscuro»
+  > Idea tuya (2026-12-08): «podriamos hacer claro y oscuro». Paleta clara aprobada en Design y puesta en la guía; la
+  > tele sigue siempre en oscuro. Probado en el móvil y la tele virtuales. Para ti, en el móvil, ⋮ → Ajustes →
+  > Aspecto → Tema: con «Claro» u «Oscuro» cambia al momento toda la app (Ajustes y, al volver, Inicio y las demás
+  > pantallas de Xtra); con «Automático» (viene puesto) sigue al modo claro u oscuro del móvil: si tu móvil está en
+  > claro, al actualizar la app se verá en claro («Oscuro» la deja como antes). Los demás ajustes siguen igual. En la
+  > tele, nada cambia y la fila Tema no sale.
 - [ ] Tele · Al abrir el reproductor no se ve dónde está el foco hasta pulsar OK
   > Lo dijiste el 2026-12-08: «le tengo que dar al ok cuando sale el reproductor para ver el foco». Reproducido en la
   > tele virtual con la versión de ahora: al abrir un directo, ningún botón está marcado; al pulsar OK aparece el foco en
