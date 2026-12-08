@@ -26,8 +26,10 @@ la instala.
   tiempo son las de la grabación. Así el grabador se puede poner al día aunque haya directo
   (`actualizar.sh --aunque-haya-directo`).
 - Varios dominios en el servidor (`actualizar.sh --dominio`) y el registro del dominio propio al día solo en Cloudflare
-  (`cloudflare_dns.py`, cada 5 min), con el token que pone el usuario (`actualizar.sh --cloudflare`). Sin poner aún en
-  el servidor.
+  (`cloudflare_dns.py`, cada 5 min), con el token que pone el usuario (`actualizar.sh --cloudflare`).
+- Puesto en el servidor el 2026-12-08, durante un directo y con el sí del usuario (`actualizar.sh
+  --aunque-haya-directo`): el reinicio duró unos 5 s y no dejó hueco (la lista del directo aún tenía esos trozos), y
+  S11 rellenó a los 9 s de arrancar el hueco de 18 s que esa grabación tenía al principio. Sin huecos después.
 
 ## 2026-12-08 · Extensión y seguir por donde ibas, parte 1 (Seguir donde lo dejé 1 y 2, Móvil nuevo 36 y 37)
 

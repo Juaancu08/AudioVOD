@@ -54,6 +54,9 @@ usuario y de su hermano.
   cuando todavía está en directo? Twitch, hasta que no sube el VOD completo una vez terminado el directo, no silencia
   nada» y «avísame cuando termine la primera tanda, hacemos eso y ya continuamos y somos felices, y para otra
   actualización que hagamos ya tenemos ese paracaídas de cogerlo del VOD generado».
+  El 2026-12-08 el usuario autorizó expresamente poner 2a durante un directo, avisado de que la norma dice nunca y de
+  que quedaría un hueco que S11 rellena a los pocos minutos («si», a «¿Lo pongo en el servidor ahora, aunque haya
+  directo?»). Vale para esa vez: la próxima, se vuelve a preguntar.
 - **Mejorar todo el servidor y que el audio cargue al momento al saltar (2026-12-08).** Las mejoras S1 a S10 de
   `docs/REVISION.md` y medir y arreglar la espera del audio al adelantar o retrasar. Palabras del usuario: «¿no se puede
   mejorar aún más el código de, por ejemplo, que cuando le doy a las flechas de dirección para adelantar o retrasar el
