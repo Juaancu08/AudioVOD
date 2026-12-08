@@ -20,6 +20,15 @@ usuario y de su hermano.
 
 ## Decisiones tomadas
 
+- **El orden de la tele nueva (2026-12-08).** Primero las propuestas en Design de las pantallas de la tele que faltan
+  (Siguiendo, Explorar, Buscar, la página del canal y el reproductor), como láminas únicas enganchadas a
+  `TelePrototipo`. Después se programa en dos lotes: A, Inicio, Ajustes como lista única, el foco al abrir el
+  reproductor y el anillo de foco; B, las demás pantallas. La tele nueva se publica solo con los dos lotes hechos, para
+  que nunca se vea a medias. Al final, los ajustes se conectan al reproductor de la tele. Palabras del usuario: «vale».
+- **La extensión, con la estética de Reswitch (2026-12-08).** Su ventana y lo que pinta en la página de Twitch, con los
+  colores, la letra, el redondeo y los interruptores de Reswitch, en claro y oscuro según Chrome. Se propone en Design
+  junto con la tele y se programa después de ella. Palabras del usuario: «la extensión la tenemos olvidada, no se puede
+  modernizar al nuevo estilo?».
 - **Interruptor apagado algo más oscuro en claro (2026-12-08).** De `#848494` a `#828292`, lo mínimo para llegar a
   3:1 sobre su pista. Palabras del usuario: «sí a las dos, oscurécelo y publica la 0.3.4».
 - **La paleta completa, sin colores nuevos (2026-12-08).** Los errores van en el rojo de «En directo» de Twitch y los

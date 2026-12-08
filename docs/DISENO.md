@@ -45,6 +45,13 @@ la librería.
   como interruptor, no como casilla.
 - **Al pulsar, cambia la forma:** los botones de texto y de icono (la flecha, la lupa, los de los diálogos) se cuadran
   un poco (de píldora a 12) mientras se pulsan.
+- **El título de cada pantalla se encoge al bajar:** la barra grande de Material (`LargeFlexibleTopAppBar`): el título
+  grande se va y uno pequeño (Space Grotesk 22) se queda arriba junto a la flecha y la lupa, con la barra en
+  `surfaceContainerLow`; al volver arriba, se hace grande otra vez.
+- **La lupa abre el buscador de Material a pantalla completa** (`ExpandedFullScreenContainedSearchBar`), que crece desde
+  la lupa: la caja redondeada en `surfaceContainerHigh` con la flecha y la X de borrar, el teclado puesto y lo encontrado
+  debajo mientras se escribe, con las filas de verdad. Se cierra con la flecha o con el gesto de atrás, que lo encoge
+  siguiendo el dedo.
 - **Esperas con onda:** «Comprobando…» y la descarga de una versión llevan la barra o la rueda ondulada de Material.
 - **Vibración:** un toque corto al encender y otro al apagar cada interruptor; al guardar algo escrito (la dirección
   del servidor, un número), un toque de «hecho» si vale y uno de «no» si está mal.
@@ -114,7 +121,8 @@ La skill manda (`references/motion.md`, muelles dentro de cada pantalla; `transi
   dedo como pide la guía de Android (se encoge del 100 % al 90 %, se redondea y deja ver la anterior, que pasa del 110 %
   al 100 %; el avance va suavizado al principio) y, si se suelta antes, vuelve a su sitio. En la primera pantalla de una actividad no se coge el gesto: sale
   la animación de Android de volver a la pantalla anterior o al inicio.
-- **Lo que aparece dentro de una pantalla** (la lupa, un bloque que cambia) se funde, sin saltos.
+- **Lo que aparece dentro de una pantalla** (un bloque que cambia) se funde, sin saltos; el buscador crece desde la lupa
+  con el movimiento propio de Material.
 - **Dentro de una pantalla, los muelles de Material** (`MaterialTheme.motionScheme`, el esquema «expressive»):
   `default…EffectsSpec` para aparecer y apagarse, `…SpatialSpec` para mover o cambiar de tamaño.
 - **Entre pantallas, curvas y duraciones de Material, sin rebote** (la skill, `transitions.md`), en un solo sitio:
@@ -142,7 +150,7 @@ material3 1.5.0). Cada fila nombra su archivo de `references/`.
 | Paso entre pantallas (`transitions.md`) | Sí | «Adelante y atrás» con deslizamiento y fundido, con las curvas de Material y sin rebote (`PilaAnimada` y `Reswitch.transicion`, «Movimiento», arriba). |
 | Atrás predictivo (`predictive-back.md`) | Sí | En todas las pantallas nuestras menos la primera, con `PilaAnimada`, con las escalas de la guía de Android (90 % y 110 %). |
 | Elementos compartidos (`transitions.md`) | Sí, cuando haya | Al pasar de una lista a su detalle (las demás pantallas del móvil); hoy no hay ninguno. |
-| Componentes Expressive (`components.md`) | Sí | La pieza estable que toque: hoy, la lista segmentada en Ajustes, los botones que cambian de forma y las esperas onduladas. `LoadingIndicator`, no (en pruebas). |
+| Componentes Expressive (`components.md`) | Sí | La pieza estable que toque: hoy, la lista segmentada en Ajustes, los botones que cambian de forma, las esperas onduladas, la barra grande que se encoge y el buscador a pantalla completa (`BarraAjustes.kt`). `LoadingIndicator`, no (en pruebas). |
 | Estados al pulsar y con foco (`states.md`) | Sí | La onda de Material en cada fila y botón; en la tele, el foco de «Lo que Reswitch pone encima». |
 | Vibración (`haptics.md`) | Sí | Un toque corto al encender y otro al apagar cada interruptor (`vibrarAlternar`); «hecho» o «no» al guardar algo escrito (`vibrarGuardar`). |
 | Accesibilidad (`accessibility.md`) | Sí | Filas de 72 o más y botones de 48, cada fila con interruptor es un solo toque; contrastes medidos en la tabla; textos y descripciones en español. Ajustes, probado con la letra al 200 % (2026-12-08): nada se corta. |

@@ -26,13 +26,14 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `FuenteAvod.kt` | Fuente de datos que sirve las listas `avod://` y antepone la etiqueta ID3 a cada trozo |
 | `AvodMovil.kt` | Interfaz de móvil: audio del servidor en el reproductor de Xtra, el de Twitch en los huecos de la grabación (y hasta el final si el servidor se cae), señal de qué audio suena y etiqueta «Audio completo» en las listas |
 | `CatalogoAjustes.kt` | Interfaz de móvil: todos los Ajustes en un solo sitio, sin Android (lo lee la prueba en el PC): pantallas, bloques y filas, la clave de Xtra de cada una con su valor de fábrica, lo quitado con su valor seguro y el buscador (`buscar`, sin tildes ni mayúsculas) |
-| `AjustesActivity.kt` | Interfaz de móvil: los Ajustes, nuestros, pintados desde `CatalogoAjustes` (principal y subpantallas, también desde la tele), con las filas propias (servidor, cuenta, 1440p, actualizar sola, acerca de), la lupa, la copia de seguridad y lo que hacía Xtra al cambiar cada ajuste |
+| `AjustesActivity.kt` | Interfaz de móvil: los Ajustes, nuestros, pintados desde `CatalogoAjustes` (principal y subpantallas, también desde la tele), con las filas propias (servidor, cuenta, 1440p, actualizar sola, acerca de), lo que sale al buscar, la copia de seguridad y lo que hacía Xtra al cambiar cada ajuste |
 | `AjustesAcciones.kt` | Lo que hacen algunas filas de Ajustes: ordenar las pestañas, el idioma de la traducción del chat, los idiomas descargados y «Buscar versión nueva» (con `Actualizador`) |
 | `Pestanas.kt` | Las pestañas de cada pantalla (orden, la que se abre primero, cuáles se ven), leídas y guardadas como Xtra (probado en el PC) |
 | `FilasAjustes.kt` | Las piezas de los Ajustes del móvil: bloque, fila, interruptor, las filas del catálogo con sus diálogos y `FormatoAjustes` (números y velocidades, probado en el PC) |
 | `AjustesMovil.kt` | Al arrancar, devuelve los ajustes quitados a su valor seguro (`forzar`) |
 | `TemaReswitch.kt` | El aspecto de las pantallas nuevas del móvil (Material 3 Expressive): las dos paletas (oscura y clara), letra y formas de `docs/DISENO.md` |
 | `Navegacion.kt` | El movimiento entre pantallas del móvil (`PilaAnimada`): entrar, volver y el atrás predictivo que sigue al dedo |
+| `BarraAjustes.kt` | Cada pantalla de Ajustes del móvil con la barra grande de Material que encoge el título al bajar (`PantallaDeAjustes`), y la lupa con el buscador a pantalla completa (`LupaDeAjustes`, `BuscadorDeAjustes`) |
 | `TemaMovil.kt` | Claro u oscuro: la fila «Tema» (Automático, Claro, Oscuro) y la regla que siguen nuestras pantallas y las de Xtra; la tele, siempre oscura (probado en el PC) |
 | `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Botones, tarjetas, iconos, colores, tipografías y formatos |
 | `Depuracion.kt` | Medición de sincronía en la tele y el móvil (sonido y fotogramas), desactivada salvo que se pida por adb |

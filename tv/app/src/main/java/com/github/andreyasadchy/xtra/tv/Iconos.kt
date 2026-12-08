@@ -27,7 +27,7 @@ enum class Ico {
     // Las de las demás filas de Ajustes, escritas como trazos de SVG (`TRAZOS`).
     OjoTachado, Flotante, Candado, Altavoz, SinAuriculares, Sol, Retroceder, Avanzar, Velocidad, Calidad, VideoTachado,
     Campana, Marcador, Papelera, Movil, Mover, Barras, Senal, Botones, Descarga,
-    Bocadillo, Lista, Copia, Recuperar, Buscar,
+    Bocadillo, Lista, Copia, Recuperar, Buscar, Borrar,
     // El tema: un círculo con la mitad izquierda rellena.
     Tema,
 }
@@ -62,6 +62,7 @@ private val TRAZOS = mapOf(
     Ico.Copia to "M12 15V3M7 8l5-5 5 5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3",
     Ico.Recuperar to "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
     Ico.Buscar to "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M20 20l-4.9-4.9",
+    Ico.Borrar to "M6 6l12 12M18 6L6 18",
 )
 
 /** Cada trazo, leído una sola vez. */

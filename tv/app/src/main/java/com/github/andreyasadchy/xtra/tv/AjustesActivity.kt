@@ -14,36 +14,25 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.TopAppBarState
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,12 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
@@ -88,9 +71,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Los Ajustes de la interfaz de móvil, nuestros (objetivo «Móvil nuevo», 3 y 10): por bloques, en Material 3 Expressive
- * (`docs/DISENO.md`), con las pantallas y filas de `CatalogoAjustes` y su buscador (la lupa). Están todos los ajustes de
- * Xtra que se usan; los demás se han quitado (`AjustesMovil`). Los menús de Xtra abren esta pantalla en lugar de la
- * suya, y ningún camino lleva ya a la de Xtra.
+ * (`docs/DISENO.md`), con las pantallas y filas de `CatalogoAjustes`, su barra de título y su buscador (la lupa,
+ * `BarraAjustes.kt`). Están todos los ajustes de Xtra que se usan; los demás se han quitado (`AjustesMovil`). Los menús
+ * de Xtra abren esta pantalla en lugar de la suya, y ningún camino lleva ya a la de Xtra.
  */
 class AjustesActivity : ComponentActivity() {
 
@@ -170,13 +153,10 @@ private fun PantallaAjustes(
     fun pantallaDe(claves: List<String>) =
         claves.lastOrNull()?.let { t -> SUBPANTALLAS.firstOrNull { it.titulo == t } } ?: CatalogoAjustes.PRINCIPAL
 
-    // ----- El buscador: mientras está abierto, la pantalla enseña lo encontrado; atrás lo cierra -----
-    var buscando by rememberSaveable { mutableStateOf(false) }
-    var busqueda by rememberSaveable { mutableStateOf("") }
-    BackHandler(enabled = buscando) {
-        buscando = false
-        busqueda = ""
-    }
+    // ----- El buscador (la lupa): se abre a pantalla completa encima de todo; atrás lo cierra (`BuscadorDeAjustes`) -----
+    val busqueda = rememberSearchBarState()
+    val textoBuscado = rememberTextFieldState()
+    val alcance = rememberCoroutineScope()
 
     // ----- Servidor -----
     var direccion by remember { mutableStateOf(repo.direccionServidor) }
@@ -374,8 +354,7 @@ private fun PantallaAjustes(
             is CatalogoAjustes.Abrir -> Fila(
                 a.ico, a.titulo, a.explicacion, forma,
                 pulsar = Pulsar.Tocar {
-                    buscando = false
-                    busqueda = ""
+                    if (busqueda.currentValue == SearchBarValue.Expanded) alcance.launch { busqueda.animateToCollapsed() }
                     pila = pila + a.pantalla.titulo
                 },
             ) { Flecha() }
@@ -388,76 +367,35 @@ private fun PantallaAjustes(
         }
     }
 
-    // Cada pantalla recuerda hasta dónde se había bajado: al volver de una subpantalla, se sigue donde se estaba.
+    // Cada pantalla recuerda hasta dónde se había bajado y si su título estaba encogido: al volver de una subpantalla,
+    // se sigue donde se estaba.
     val desplazamientos = remember { HashMap<String, ScrollState>() }
-    PilaAnimada(pila, atras = { pila = pila.dropLast(1) }, gesto = !buscando) { claves ->
+    val barras = remember { HashMap<String, TopAppBarState>() }
+    PilaAnimada(pila, atras = { pila = pila.dropLast(1) }) { claves ->
         val pantalla = pantallaDe(claves)
-        // La lupa solo vale en la pantalla de arriba; abrirla y cerrarla funde una vista con la otra.
-        val conLupa = buscando && claves == pila
-        val movimiento = MaterialTheme.motionScheme
-        AnimatedContent(
-            conLupa,
-            transitionSpec = { fadeIn(movimiento.defaultEffectsSpec()) togetherWith fadeOut(movimiento.defaultEffectsSpec()) },
-            label = "lupa",
-        ) { lupa ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(if (lupa) rememberScrollState() else desplazamientos.getOrPut(pantalla.titulo) { ScrollState(0) })
-                .padding(bottom = 32.dp),
+        PantallaDeAjustes(
+            titulo = pantalla.titulo,
+            estadoBarra = barras.getOrPut(pantalla.titulo) { TopAppBarState(-Float.MAX_VALUE, 0f, 0f) },
+            desplazamiento = desplazamientos.getOrPut(pantalla.titulo) { ScrollState(0) },
+            alVolver = { if (pila.isEmpty()) alSalir() else pila = pila.dropLast(1) },
+            acciones = {
+                // El buscador crece desde la lupa de la pantalla de arriba; la de debajo (en el gesto de atrás), solo la dibuja.
+                LupaDeAjustes(busqueda, activa = claves == pila)
+            },
         ) {
-            Row(Modifier.height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    shapes = formasBotonIcono(),
-                    onClick = {
-                        when {
-                            buscando -> {
-                                buscando = false
-                                busqueda = ""
-                            }
-                            pila.isEmpty() -> alSalir()
-                            else -> pila = pila.dropLast(1)
-                        }
-                    },
-                    modifier = Modifier.size(48.dp).semantics { contentDescription = "Volver" },
-                ) {
-                    Icono(Ico.Atras, MaterialTheme.colorScheme.onSurface, 24)
-                }
-                if (lupa) {
-                    CampoDeBusqueda(busqueda, { busqueda = it }, Modifier.weight(1f).padding(end = 12.dp))
-                } else {
-                    Box(Modifier.weight(1f))
-                    IconButton(
-                        shapes = formasBotonIcono(),
-                        onClick = { buscando = true },
-                        modifier = Modifier.size(48.dp).semantics { contentDescription = "Buscar un ajuste" },
-                    ) {
-                        Icono(Ico.Buscar, MaterialTheme.colorScheme.onSurface, 24)
-                    }
-                }
-            }
-            if (lupa) {
-                ResultadosDeBusqueda(busqueda) { e, forma -> fila(e.fila, e.pantalla, forma) }
-            } else {
-                Text(
-                    pantalla.titulo,
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp).semantics { heading() },
-                )
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    pantalla.bloques.forEach { bloque ->
-                        Bloque(
-                            bloque.titulo,
-                            filasVisibles(context, bloque.filas).map { a -> @Composable { forma: ListItemShapes -> fila(a, pantalla, forma) } },
-                        )
-                    }
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                pantalla.bloques.forEach { bloque ->
+                    Bloque(
+                        bloque.titulo,
+                        filasVisibles(context, bloque.filas).map { a -> @Composable { forma: ListItemShapes -> fila(a, pantalla, forma) } },
+                    )
                 }
             }
         }
-        }
+    }
+
+    BuscadorDeAjustes(busqueda, textoBuscado) { texto ->
+        ResultadosDeBusqueda(texto) { e, forma -> fila(e.fila, e.pantalla, forma) }
     }
 
     pestanas?.let { clave ->
@@ -575,22 +513,6 @@ private fun guardarAnchoDelChat(context: Context, porCiento: String) {
     context.prefs().edit { putInt(C.LANDSCAPE_CHAT_WIDTH, ancho) }
 }
 
-/** El campo de la lupa: se abre con el teclado puesto. */
-@Composable
-private fun CampoDeBusqueda(texto: String, alCambiar: (String) -> Unit, modifier: Modifier) {
-    val foco = remember { FocusRequester() }
-    LaunchedEffect(Unit) { foco.requestFocus() }
-    OutlinedTextField(
-        value = texto,
-        onValueChange = alCambiar,
-        singleLine = true,
-        placeholder = { Text("Buscar un ajuste") },
-        shape = MaterialTheme.shapes.extraLarge,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        modifier = modifier.focusRequester(foco),
-    )
-}
-
 /** Lo encontrado, agrupado por dónde vive cada fila («Reproductor · Pausar solo»), con las filas de verdad. */
 @Composable
 private fun ResultadosDeBusqueda(texto: String, fila: @Composable (CatalogoAjustes.Encontrado, ListItemShapes) -> Unit) {
@@ -598,9 +520,15 @@ private fun ResultadosDeBusqueda(texto: String, fila: @Composable (CatalogoAjust
     val encontrado = remember(texto) { CatalogoAjustes.buscar(texto).filter { cumple(context, it.fila.requisito) } }
     Column(Modifier.padding(horizontal = 16.dp)) {
         when {
-            texto.isBlank() -> Unit
+            texto.isBlank() -> Text(
+                "Escribe el nombre de un ajuste o lo que hace: «pausa», «emotes», «tema»… Busca en todos, sin importar " +
+                    "tildes ni mayúsculas.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
             encontrado.isEmpty() -> Text(
-                "No hay ningún ajuste con «${texto.trim()}»",
+                "Ningún ajuste tiene «${texto.trim()}».",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp),

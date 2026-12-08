@@ -181,6 +181,9 @@ object Reswitch {
         headlineSmall = TextStyle(fontFamily = Grotesk, fontWeight = FontWeight.W700, fontSize = 24.sp, lineHeight = 32.sp),
     )
 
+    /** El título de una pantalla con la barra encogida al bajar (`PantallaDeAjustes`): Space Grotesk 700, 22 con 28. */
+    val tituloPequeno = TextStyle(fontFamily = Grotesk, fontWeight = FontWeight.W700, fontSize = 22.sp, lineHeight = 28.sp)
+
     /**
      * El paso entre pantallas (la skill, `transitions.md`): Material lo sigue haciendo con curvas y duraciones, no con
      * muelles, y sin rebote. Dentro de una pantalla, los muelles de `MaterialTheme.motionScheme`.

@@ -74,7 +74,11 @@ Material 3 Expressive, con la tele del mismo aspecto oscuro (objetivo «Móvil n
 **Lote «Material 3 1.5.0 y lo pequeño de la skill» (2026-12-08, Móvil nuevo 16 y 22 a 31):** la app con Material 3
 Expressive estable (material3 1.5.0) y, en Ajustes del móvil, la lista de Material, botones que cambian de forma al
 pulsar, esperas onduladas, las curvas de Material entre pantallas, el gesto de atrás como pide Android y vibración al
-guardar. Publicado en la 0.3.4 (2026-12-08). Para probar: Móvil nuevo 22 a 28 y 30. Después: Móvil nuevo 32 y 33, cada uno con su propuesta en Design.
+guardar. Publicado en la 0.3.4 (2026-12-08). Para probar: Móvil nuevo 22 a 28 y 30.
+
+**Lote «Título que se encoge y lupa nueva» (2026-12-08, Móvil nuevo 32 y 33):** en los Ajustes del móvil, el título
+grande se encoge al bajar y la lupa abre el buscador de Material a pantalla completa, como en la propuesta aprobada en
+Design. Para probar: Móvil nuevo 32 y 33.
 
 **Espera por ti.**
 
@@ -264,8 +268,11 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > tele la quiero con la misma estetica que la app no solo que cambien los colores». Se propone primero en Design.
   > Ajustes de la tele (decidido por ti, `docs/PLAN.md`): una sola lista con todos los ajustes, los de la tele y los
   > del móvil, del mismo catálogo; sin «Todos los ajustes» ni dos columnas; se esconden los que en la tele no sirven.
-  > Los del reproductor que sirven en la tele se conectan a su reproductor para que funcionen de verdad. Va en dos
-  > lotes: 1, el aspecto y la lista única de Ajustes; 2, conectar esos ajustes al reproductor de la tele.
+  > Los del reproductor que sirven en la tele se conectan a su reproductor para que funcionen de verdad. El orden
+  > (decidido por ti el 2026-12-08, `docs/PLAN.md`): primero las propuestas de las pantallas que faltan (tarea de las
+  > propuestas de la tele, al final de este objetivo); luego dos lotes de programar: A, Inicio, Ajustes como lista
+  > única, el foco al abrir el reproductor y el anillo de foco; B, las demás pantallas. La tele nueva se publica solo
+  > con los dos lotes hechos, para que nunca se vea a medias. Al final, conectar los ajustes al reproductor de la tele.
   > Con el icono redondo de Reswitch en las tarjetas (`docs/DISENO.md`), hecho con el dibujo real del icono de la app.
   > Con el anillo de foco de Material en las filas de Ajustes cuando se abren en la tele (hoy solo un velo muy suave;
   > punto 10 de la lista de la skill, decidido por ti el 2026-12-08 para este lote).
@@ -392,15 +399,35 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > llegan a 4,5:1 (o lo que no llegue está arreglado). Todos los textos llegan. La bola del interruptor apagado sobre
   > su pista se quedaba en 2,96:1 (pide 3:1): oscurecida un punto en claro, de `#848494` a `#828292` (3,04:1), con tu sí
   > del 2026-12-08.
-- [ ] Móvil · El título grande de cada pantalla de Ajustes se encoge al bajar y se queda arriba
-  > Punto 7, después de este lote (`LargeFlexibleTopAppBar`). Hecho cuando apruebas la propuesta en Design y, en el
-  > móvil, al desplazar el título se hace pequeño y se queda arriba.
-- [ ] Móvil · La lupa de Ajustes con el buscador de Material, a pantalla completa
-  > Punto 8, después de este lote (`SearchBar`). Hecho cuando apruebas la propuesta en Design y, en el móvil, la lupa
-  > se abre a pantalla completa con su animación y se cierra con el gesto de atrás.
+- [~] Móvil · El título grande de cada pantalla de Ajustes se encoge al bajar y se queda arriba
+  > Punto 7 (`LargeFlexibleTopAppBar`). Hecho cuando apruebas la propuesta en Design (en la lámina de cada pantalla y
+  > en el prototipo, bajando en una pantalla) y, en el móvil, en todas las pantallas de Ajustes: al bajar, el título
+  > grande se hace pequeño y se queda arriba junto a la flecha y la lupa, con la barra en otro tono que el fondo; al
+  > volver arriba, se hace grande otra vez. En claro y en oscuro, con capturas o una grabación corta. Propuesta
+  > aprobada por ti el 2026-12-08. Probado en el móvil virtual (claro, oscuro, letra al 200 %) y en la tele virtual con
+  > el mando. Para ti, en el móvil, ⋮ → Ajustes: baja en la principal y en Reproductor y vuelve arriba.
+- [~] Móvil · La lupa de Ajustes con el buscador de Material, a pantalla completa
+  > Punto 8 (`SearchBar`). Hecho cuando apruebas la propuesta en Design (la lámina Buscador y el prototipo, abriendo la
+  > lupa) y, en el móvil, la lupa abre el buscador a pantalla completa creciendo desde ella, con el teclado puesto;
+  > los resultados salen mientras escribes, se cambian ahí mismo y los que abren una pantalla llevan a ella; la
+  > flecha, la tecla atrás y el gesto de atrás
+  > (que sigue al dedo) lo cierran. En claro y en oscuro, con capturas o una grabación corta. Propuesta aprobada por ti
+  > el 2026-12-08. Probado en el móvil y la tele virtuales. Para ti, en el móvil: toca la lupa, escribe «pausa»,
+  > cambia un interruptor desde ahí, toca «Reproductor» (lleva a su pantalla) y, otra vez en la lupa, arrastra despacio
+  > desde el borde: se encoge con el dedo y, al soltar, se cierra.
 - [ ] Interno · Pruebas de accesibilidad automáticas en el check (tamaño de toque, contraste, etiquetas)
   > Punto 14. Hecho cuando el check falla si una fila o botón de Ajustes es menor de 48, un texto no llega al contraste
   > o un botón de icono no tiene descripción.
+- [ ] Tele · Las propuestas en Design de las pantallas de la tele que faltan
+  > Siguiendo, Explorar, Buscar, la página del canal y el reproductor de la tele, cada una como lámina única enganchada
+  > a `TelePrototipo.dc.html`, con la estética del móvil adaptada al mando. Va antes de programar la tele (Móvil nuevo
+  > 4, decidido por ti el 2026-12-08). Hecho cuando apruebas cada propuesta en Design.
+- [ ] Chrome · La extensión con la estética de Reswitch
+  > Idea tuya (2026-12-08): «la extensión la tenemos olvidada, no se puede modernizar al nuevo estilo?». La ventana de
+  > la extensión y lo que pinta en la página de Twitch, con los colores, la letra, el redondeo y los interruptores de
+  > Reswitch, en claro y oscuro según Chrome. Se propone antes en Design (lámina y prototipo), junto con las
+  > propuestas de la tele, y se programa después de la tele. Hecho cuando apruebas la propuesta y, en un Chrome
+  > aparte, la ventana y la página se ven como en ella.
 
 ## Servidor
 

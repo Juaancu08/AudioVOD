@@ -47,13 +47,12 @@ import kotlinx.coroutines.launch
  *
  * `pila`: las claves de las pantallas abiertas encima de la principal (vacía = la principal). `atras`: quita la de
  * arriba. En la principal no se coge el gesto: sale el de Android, el de volver a la pantalla anterior de la app.
- * `gesto`: false mientras otra cosa de la pantalla se queda con el atrás (la lupa abierta).
+ * Con el buscador abierto, el atrás es suyo (es una ventana encima).
  */
 @Composable
 fun PilaAnimada(
     pila: List<String>,
     atras: () -> Unit,
-    gesto: Boolean = true,
     contenido: @Composable (pila: List<String>) -> Unit,
 ) {
     val alcance = rememberCoroutineScope()
@@ -67,7 +66,7 @@ fun PilaAnimada(
 
     // La pila de ahora, también dentro de un gesto que empezó antes de que cambiara.
     val pilaActual by rememberUpdatedState(pila)
-    PredictiveBackHandler(enabled = gesto && pila.isNotEmpty()) { eventos ->
+    PredictiveBackHandler(enabled = pila.isNotEmpty()) { eventos ->
         val inicio = pilaActual
         conGesto = inicio
         salida.snapTo(0f)

@@ -7,6 +7,15 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-08 · Título que se encoge y lupa nueva (Móvil nuevo 32 y 33)
+
+- **El título de cada pantalla de Ajustes se encoge al bajar** y se queda arriba, pequeño, junto a la flecha y la lupa,
+  con la barra en otro tono que el fondo (`LargeFlexibleTopAppBar`, en `BarraAjustes.kt`). Propuesto y aprobado en Design.
+- **La lupa abre el buscador de Material a pantalla completa**, que crece desde ella, con el teclado puesto; lo
+  encontrado se cambia ahí mismo o lleva a su pantalla, y se cierra con la flecha o con el gesto de atrás, que lo
+  encoge siguiendo el dedo. Sustituye a la lupa que cambiaba la pantalla por un campo de texto.
+- Probado en el móvil virtual (claro, oscuro, letra al 200 %) y en la tele virtual con el mando.
+
 ## 0.3.4 · 2026-12-08 · Material 3 Expressive
 
 - **Ajustes, con las piezas nuevas de Material 3 Expressive:** las filas se redondean un poco al pulsarlas, los
