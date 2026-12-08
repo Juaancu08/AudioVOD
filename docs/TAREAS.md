@@ -45,7 +45,8 @@ propios, y el proyecto a `github.com/Mvrex/Reswitch`. Publicado con «Nombre e i
 cambio en cada aparato lo haces tú, con `docs/MUDANZA.md`.
 
 **Lote «Icono A y Ajustes del móvil» (2026-12-08, Móvil nuevo 3 y 9):** el icono A en todas partes y los Ajustes del
-móvil nuevos, con el interruptor del servidor. Para probar: Móvil nuevo 3 y 9.
+móvil nuevos, con el interruptor del servidor. Publicado en la 0.3.1 (2026-12-08). Para probar: Móvil nuevo 3 y 9.
+Lo siguiente: Móvil nuevo 10 y 11, rehacer en nuestros Ajustes todos los de Xtra.
 
 **Lote «Base del móvil nuevo» (2026-12-08, Móvil nuevo 1 y 2):** la skill de Material 3 Expressive en el proyecto,
 la guía de diseño encima (`docs/DISENO.md`) y el aspecto elegido en Design: oscuro, con los colores de Twitch y los
@@ -233,7 +234,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > audio de Twitch» y la dirección sigue guardada, y «Todos los ajustes» abre los de Xtra. Los menús de Xtra abren
   > estos. Para ti, en el móvil, ⋮ → Ajustes: los bloques como en la propuesta; al apagar «Audio de mi servidor», los VOD
   > suenan con Twitch, y al encenderlo vuelve el audio completo sin escribir nada. La calidad al empezar, seguir sonando
-  > con la pantalla apagada y actualizar sola hacen lo mismo que antes en los ajustes de Xtra.
+  > con la pantalla apagada y actualizar sola hacen lo mismo que antes en los ajustes de Xtra. No está hecha hasta
+  > Móvil nuevo 10: todos los ajustes de Xtra rehechos aquí (decidido por ti, `docs/PLAN.md`).
 - [ ] Tele · La tele con los mismos colores y formas
   > Con el icono redondo de Reswitch en las tarjetas (`docs/DISENO.md`), hecho con el dibujo real del icono de la app.
 - [ ] Móvil · El interruptor de audio (servidor o Twitch) en el menú del reproductor del móvil
@@ -255,6 +257,10 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > nueva puesta encima sin desinstalar. La extensión, solo en la hoja de iconos a tamaño real (no cargada en un Chrome
   > aparte). Para ti, al publicar: el icono del móvil, el pequeño de las notificaciones, el cartel y la cabecera de la
   > tele, y en Chrome, tras recargar la extensión, el icono de la barra.
+- [ ] Móvil · Todos los ajustes de Xtra, rehechos en nuestros Ajustes, y fuera «Todos los ajustes»
+  > Decidido por ti (`docs/PLAN.md`): ninguno se queda con el aspecto viejo. Hecho cuando cada ajuste de Xtra que se
+  > usa está en nuestros Ajustes, con el mismo aspecto, y no queda ningún camino a los de Xtra.
+- [ ] Móvil · «Calidad al empezar» dice «La última que usaste» en lugar de «Valor guardado»
 
 ## Servidor
 

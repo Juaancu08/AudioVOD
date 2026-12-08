@@ -20,6 +20,10 @@ usuario y de su hermano.
 
 ## Decisiones tomadas
 
+- **Todos los ajustes, rehechos en los nuestros (2026-12-08).** Los ajustes de Xtra se rehacen todos en los Ajustes
+  de Reswitch, con el mismo aspecto, y desaparece «Todos los ajustes», que lleva a los viejos. Palabras del usuario:
+  «no, los quiero todos reechos»; poner solo una parte con nuestro aspecto y dejar el resto como estaba «no es lo que
+  hemos dicho».
 - **Sincronía por la marca de tiempo interna del audio**, no a ojo: las tramas del directo y del VOD son las mismas, y
   solo hay que guardar el ancla. El ajuste fino de la extensión queda para casos raros.
 - **El servidor, en Google Cloud** (una máquina pequeña con Ubuntu), con un nombre de DuckDNS, HTTPS con Caddy y la clave
