@@ -249,6 +249,10 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Con la misma estética que el móvil, no solo los colores: la misma letra, las mismas formas, piezas y colores,
   > adaptados al mando y a la pantalla grande (foco bien visible, tamaños de tele). Tus palabras (2026-12-08): «la
   > tele la quiero con la misma estetica que la app no solo que cambien los colores». Se propone primero en Design.
+  > Ajustes de la tele (decidido por ti, `docs/PLAN.md`): una sola lista con todos los ajustes, los de la tele y los
+  > del móvil, del mismo catálogo; sin «Todos los ajustes» ni dos columnas; se esconden los que en la tele no sirven.
+  > Los del reproductor que sirven en la tele se conectan a su reproductor para que funcionen de verdad. Va en dos
+  > lotes: 1, el aspecto y la lista única de Ajustes; 2, conectar esos ajustes al reproductor de la tele.
   > Con el icono redondo de Reswitch en las tarjetas (`docs/DISENO.md`), hecho con el dibujo real del icono de la app.
 - [ ] Móvil · El interruptor de audio (servidor o Twitch) en el menú del reproductor del móvil
 - [ ] Móvil · Los tramos silenciados marcados en la barra del reproductor
@@ -292,6 +296,11 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Idea tuya (2026-12-08): «podriamos hacer claro y oscuro». La paleta clara se propone primero en Design; la tele
   > sigue siempre en oscuro. Va antes de «Las demás pantallas del móvil», para que cada pantalla nueva salga ya con
   > los dos. Hoy el tema está fijo en oscuro (quitado en «Todos los ajustes» 1): esto lo vuelve a abrir.
+- [ ] Tele · Al abrir el reproductor no se ve dónde está el foco hasta pulsar OK
+  > Lo dijiste el 2026-12-08: «le tengo que dar al ok cuando sale el reproductor para ver el foco». Reproducido en la
+  > tele virtual con la 0.3.2: al abrir un directo, ningún botón está marcado; al pulsar OK aparece el foco en
+  > «Reproducir». Hecho cuando, al abrir el reproductor, el foco se ve ya en un botón sin pulsar nada. Va en el lote de
+  > la tele (Móvil nuevo 4), con el foco del mando.
 
 ## Servidor
 

@@ -31,6 +31,17 @@ usuario y de su hermano.
   navegador de las actualizaciones y cinco ajustes técnicos del chat. Un ajuste quitado vuelve a su valor seguro (el
   que necesita Reswitch o el de fábrica de Xtra), para que nadie se quede con uno que ya no puede cambiar. Se hace en
   dos lotes; «Todos los ajustes» se queda hasta el segundo. Respuesta del usuario: «ok».
+- **Los Ajustes de la tele, todos en la tele y en una sola lista (2026-12-08).** En la tele, Ajustes es una sola
+  columna con todos los ajustes: los propios de la tele y todos los del móvil (Reproductor, Chat, Listas y pantallas,
+  Descargas…), del mismo catálogo que el móvil, no una copia, con la estética nueva y el foco del mando. Fuera el
+  botón «Todos los ajustes» y las dos columnas. Se esconden solo los que en la tele no sirven. Palabras del usuario:
+  «quiero que sten todos los ajustes en la tv tambien y que sea una lista».
+- **Los ajustes del reproductor, de verdad en la tele (2026-12-08).** Los que sirven en la tele (saltos, velocidades,
+  calidad, dónde te quedaste, carga del vídeo…) se conectan a su propio reproductor para que funcionen; los que allí
+  no tienen sentido (segundo plano, ventana flotante, notificación, botones del reproductor del móvil…) no salen.
+  Palabras del usuario: «si, claro habra que hacerlos que funcionen, no?» y «los del grupo 1 no tienen sentido,
+  entoces para que ponerlos?». El lote de la tele va en dos partes: primero el aspecto y la lista única de Ajustes;
+  después, conectar esos ajustes al reproductor de la tele.
 - **Sincronía por la marca de tiempo interna del audio**, no a ojo: las tramas del directo y del VOD son las mismas, y
   solo hay que guardar el ancla. El ajuste fino de la extensión queda para casos raros.
 - **El servidor, en Google Cloud** (una máquina pequeña con Ubuntu), con un nombre de DuckDNS, HTTPS con Caddy y la clave
