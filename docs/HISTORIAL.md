@@ -15,7 +15,7 @@ la instala.
   pulsar), los botones se cuadran un poco al pulsarlos y «Comprobando…» y la descarga de una versión llevan la espera
   ondulada.
 - **El paso entre pantallas, con las curvas de Material**, y el gesto de atrás como lo pide Android: la pantalla de
-  debajo crece del 110 % al 100 % mientras la de arriba se encoge.
+  debajo crece del 110 % al 100 % mientras la de arriba se encoge (sin pintar encima de la barra de gestos).
 - **Vibración al guardar:** un toque de «hecho» al guardar la dirección del servidor o un número, y uno de «no» si está
   mal.
 - Ajustes probados con la letra al 200 % (arreglado el punto de «Conectado»); contrastes del tema claro medidos en la

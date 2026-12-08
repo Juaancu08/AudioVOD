@@ -13,8 +13,11 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -26,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -106,19 +110,26 @@ fun PilaAnimada(
             val s = salida.value
             val lado = if (borde == BackEventCompat.EDGE_LEFT) 1f else -1f
             val velo = MaterialTheme.colorScheme.scrim
-            // La de debajo, del 110 % al 100 % con el gesto (y del todo al completarse), con un velo que se aclara al
-            // completarse para que se distinga de la de arriba.
+            // La de debajo, del 110 % al 100 % con el gesto (y del todo al completarse). Crece solo dentro de la zona
+            // segura: así no pinta encima de la barra de gestos ni de la de arriba, que quedan con el fondo. Encima, un
+            // velo que se aclara al completarse para que se distinga de la de arriba.
             Box(
-                Modifier.fillMaxSize().graphicsLayer {
-                    val escala = 1.1f - 0.1f * p
-                    val final = escala + (1f - escala) * s
-                    scaleX = final
-                    scaleY = final
-                },
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .clipToBounds(),
             ) {
-                contenido(enGesto.dropLast(1))
-                Box(Modifier.fillMaxSize().background(velo.copy(alpha = Reswitch.transicion.veloGesto * (1f - s))))
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        val escala = 1.1f - 0.1f * p
+                        val final = escala + (1f - escala) * s
+                        scaleX = final
+                        scaleY = final
+                    },
+                ) { contenido(enGesto.dropLast(1)) }
             }
+            Box(Modifier.fillMaxSize().background(velo.copy(alpha = Reswitch.transicion.veloGesto * (1f - s))))
             // La de arriba se encoge, se redondea y se aparta; al completarse, se va del todo.
             Box(
                 Modifier.fillMaxSize().graphicsLayer {
