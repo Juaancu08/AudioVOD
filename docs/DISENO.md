@@ -10,9 +10,9 @@ contradigan la skill.
 **Material 3 Expressive es estable** desde material3 1.5.0 (18-11-2026; BOM 2026.11.01 y posteriores): se usa todo,
 menos lo que en esa versión sigue en pruebas (`LoadingIndicator` y `ContainedLoadingIndicator`, `MaterialShapes` con
 `toShape`/`toPath`, `AppBarWithSearch`, el paralaje del carrusel y la hoja inferior fija). La skill se escribió para la
-versión de pruebas de 2025 y lo marca todo como experimental (`@OptIn(ExperimentalMaterial3ExpressiveApi::class)`, que
-ya no existe): esa marca no vale. La app aún está en la BOM 2026.09.00 (material3 1.4.0), que no trae las piezas
-estables; mientras no se suba (objetivo «Móvil nuevo», tarea 16), se hace lo mismo con las piezas de la 1.4.0 y la
+versión de pruebas de 2025 y lo marca todo como experimental (`@OptIn(ExperimentalMaterial3ExpressiveApi::class)`):
+desde la 1.5.0 esa anotación solo hace falta en las piezas de la lista, que siguen en pruebas. La app aún está en la
+BOM 2026.09.00 (material3 1.4.0), que no trae Expressive (se sacó de la rama 1.4 y volvió en la 1.5.0); mientras no se suba (objetivo «Móvil nuevo», tarea 16), se hace lo mismo con las piezas de la 1.4.0 y la
 misma intención. Si un nombre de la skill no existe o cambió, se usa el de la librería.
 
 ## Lo que Reswitch pone encima
@@ -128,7 +128,7 @@ Lo que se decidió de cada parte de la skill (2026-12-08). «Al subir» = con ma
 | Accesibilidad: tamaño táctil, contraste, lector de pantalla | Sí | Filas de 72 o más y botones de 48; contrastes medidos en la tabla; textos y descripciones en español. |
 | Movimiento reducido | Sí | Con las animaciones quitadas en Android, todo cambia al momento (Compose lo respeta solo; `LocalReduceMotion` de la skill no existe). |
 | Rendimiento (`graphicsLayer`, muelles fijos, claves estables) | Sí | Tal cual. |
-| Errores comunes | Sí | Menos el 1 (`@OptIn`, ya no hace falta), el 8 y el 14 (no usamos esquemas expressive ni color dinámico). |
+| Errores comunes | Sí | Menos el 1 (el `@OptIn` solo hace falta en las piezas aún en pruebas, que no usamos), el 8 y el 14 (no usamos esquemas expressive ni color dinámico). |
 
 ## Cómo se propone un cambio de aspecto
 
