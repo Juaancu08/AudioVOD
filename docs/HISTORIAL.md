@@ -7,6 +7,19 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 0.3.2 · 2026-12-08 · Todos los ajustes, en los de Reswitch
+
+- **Todos los ajustes del móvil, con el aspecto de Reswitch:** además de la pantalla principal, ahora hay
+  Reproductor (con Carga del vídeo), Botones del reproductor (con el menú ⋮), Chat, Listas y pantallas y Descargas.
+  Lo que tenías puesto se queda igual.
+- **Ordenar las pestañas** de cada pantalla (abajo, Siguiendo, Guardado, canal, juego y búsqueda): con flechas, un
+  círculo para la que se abre primero y un interruptor para las que se ven.
+- **Lupa en Ajustes:** busca entre todos los ajustes, sin importar tildes, y se cambian ahí mismo.
+- **Copia de seguridad** (guardar y recuperar) y **«Buscar versión nueva ahora»** en la pantalla principal.
+- Ya no hay «Todos los ajustes» de Xtra: en la tele, Ajustes → «Todos los ajustes» abre estos.
+- Fuera lo que en Reswitch no hacía nada o era técnico (intermediarios, token de la API, depurar, tema, idioma…).
+- «Calidad al empezar» dice «La última que usaste» en lugar de «Valor guardado».
+
 ## 2026-12-08 · Todos los ajustes (lote 2)
 
 - **Todos los ajustes, ya en los de Reswitch:** pantallas nuevas Chat (tamaño, nombres, emotes, 7TV, puntos,

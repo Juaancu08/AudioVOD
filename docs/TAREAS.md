@@ -52,8 +52,8 @@ Lo siguiente: Móvil nuevo 10 y 11, rehacer en nuestros Ajustes todos los de Xtr
 descargas, rehechos en nuestros Ajustes; lo quitado vuelve a su valor seguro.
 
 **Lote «Todos los ajustes» 2 (2026-12-08, Móvil nuevo 10):** Chat, Listas y pantallas (con las pestañas), la copia de
-seguridad, «Buscar versión nueva» y la lupa, en nuestros Ajustes; fuera «Otros ajustes». Se publica con el lote 1 en
-la 0.3.2 cuando digas. Para probar: Móvil nuevo 10 (su nota) y 11.
+seguridad, «Buscar versión nueva» y la lupa, en nuestros Ajustes; fuera «Otros ajustes». Publicado con el lote 1 en
+la 0.3.2 (2026-12-08). Para probar: Móvil nuevo 10 (su nota) y 11.
 
 **Lote «Base del móvil nuevo» (2026-12-08, Móvil nuevo 1 y 2):** la skill de Material 3 Expressive en el proyecto,
 la guía de diseño encima (`docs/DISENO.md`) y el aspecto elegido en Design: oscuro, con los colores de Twitch y los
