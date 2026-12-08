@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -12,6 +14,20 @@ kotlin {
     jvmToolchain(21)
 }
 
+// AudioVOD: la firma de Reswitch. En este PC, privado/firma/firma.properties (la crea tools/crear-firma.ps1); en GitHub,
+// el almacén y la contraseña llegan por RESWITCH_ALMACEN_ARCHIVO y RESWITCH_CONTRASENA (.github/workflows/publicar.yml).
+// Sin ella no se compila la versión final: con otra firma, los aparatos no podrían actualizarse.
+val firmaReswitch: Map<String, String>? = System.getenv("RESWITCH_ALMACEN_ARCHIVO")?.takeIf { it.isNotBlank() }?.let {
+    mapOf("almacen" to it, "contrasena" to System.getenv("RESWITCH_CONTRASENA").orEmpty(), "alias" to "reswitch")
+} ?: rootProject.file("../privado/firma/firma.properties").takeIf { it.exists() }?.let { f ->
+    val p = Properties().apply { f.reader(Charsets.UTF_8).use { load(it) } }
+    mapOf(
+        "almacen" to File(f.parentFile, p.getProperty("almacen", "reswitch.jks")).path,
+        "contrasena" to p.getProperty("contrasena", ""),
+        "alias" to p.getProperty("alias", "reswitch"),
+    )
+}
+
 android {
     signingConfigs {
         getByName("debug") {
@@ -20,12 +36,20 @@ android {
             storeFile = file("debug-keystore.jks")
             storePassword = "123456"
         }
+        if (firmaReswitch != null) {
+            create("reswitch") {
+                storeFile = file(firmaReswitch.getValue("almacen"))
+                storePassword = firmaReswitch.getValue("contrasena")
+                keyAlias = firmaReswitch.getValue("alias")
+                keyPassword = firmaReswitch.getValue("contrasena")
+            }
+        }
     }
     namespace = "com.github.andreyasadchy.xtra"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.audiovod.tv" // AudioVOD: identificador propio para convivir con Xtra
+        applicationId = "com.mvrex.reswitch" // AudioVOD: el paquete de Reswitch (hasta la 0.2.3, com.audiovod.tv)
         minSdk = 24
         targetSdk = 37
         // AudioVOD: la versión sale del archivo VERSION de la raíz del repositorio (la misma para la extensión).
@@ -48,7 +72,7 @@ android {
             isShrinkResources = true
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("reswitch")
         }
     }
     buildFeatures {
@@ -137,6 +161,16 @@ dependencies {
     // AudioVOD: pruebas en el PC de la lógica sin Android (app/src/test, las lanza tools/check.ps1)
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+}
+
+// AudioVOD: sin la firma de Reswitch, la versión final no se empaqueta (saldría sin firmar o con otra).
+tasks.configureEach {
+    if (name == "packageRelease") doFirst {
+        if (firmaReswitch == null) throw GradleException(
+            "Falta la firma de Reswitch: privado/firma/firma.properties (tools/crear-firma.ps1) o, en GitHub, " +
+                "los secretos RESWITCH_ALMACEN y RESWITCH_CONTRASENA. Ver docs/HERRAMIENTAS.md."
+        )
+    }
 }
 
 apollo {

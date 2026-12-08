@@ -45,8 +45,41 @@ cd tv
 $env:JAVA_HOME = "$env:USERPROFILE\.jdks\ms-21"; .\gradlew.bat :app:assembleRelease
 ```
 
-El APK queda en `tv/app/build/outputs/apk/release/app-release.apk`, firmado con `tv/app/debug-keystore.jks`. No lleva
-ningún dato privado. Los `*.apk` no van a git.
+El APK queda en `tv/app/build/outputs/apk/release/app-release.apk`, firmado con la firma de Reswitch
+(`privado/firma/`, ver abajo): sin ella, la versión final no se compila y lo dice. Las de depuración
+(`assembleDebug`, paquete `com.mvrex.reswitch.debug`) se firman con `tv/app/debug-keystore.jks`, la de pruebas de Xtra.
+No lleva ningún dato privado. Los `*.apk` no van a git.
+
+## La firma de Reswitch
+
+Desde la 0.3.0 la app se firma con una clave propia (paquete `com.mvrex.reswitch`). Android solo instala una versión
+nueva encima si lleva la misma firma: **perderla obliga a desinstalar y volver a instalar en todos los aparatos**, con
+otro paquete, y Google no deja registrar el paquete sin ella.
+
+- **Dónde vive:** solo en `privado/firma/` (fuera de git; el check vigila que ninguna clave entre) y en los secretos de
+  GitHub. `reswitch.jks` es el almacén con la clave; `firma.properties`, su contraseña, para compilar en este PC;
+  `huella-sha256.txt` y `reswitch-certificado.pem` son públicos.
+- **Crearla (una vez, ya hecho):** `powershell -ExecutionPolicy Bypass -File tools\crear-firma.ps1`, en la ventana del
+  usuario: la contraseña la escribe él y no pasa por Claude. No sobrescribe una firma que ya exista.
+- **Copia de seguridad:** `privado\firma\reswitch.jks` en un USB o en la nube personal del usuario, y la contraseña en
+  su gestor de contraseñas o en papel.
+- **GitHub:** `powershell -ExecutionPolicy Bypass -File tools\secretos-github.ps1` deja el almacén copiado para pegarlo
+  en Settings → Secrets and variables → Actions como `RESWITCH_ALMACEN`; `RESWITCH_CONTRASENA` la escribe el usuario.
+  Sin los dos, la publicación falla y lo dice. GitHub no deja volver a leerlos: si se cambian, se vuelven a pegar. El
+  script deja el almacén en el portapapeles sin pasar por su historial (Win+V) ni por la nube.
+- **Probar la firma sin publicar:** en `github.com/Mvrex/Reswitch`, Actions → «Probar firma» → Run workflow
+  (`.github/workflows/probar-firma.yml`). Compila con los secretos y comprueba la huella; verde si está bien, rojo con
+  el motivo si no. No crea release ni guarda el APK. El check hace lo mismo en el PC con `privado/firma/`.
+- **La huella pública** está en `tools/huella-firma.txt` (la registrada en Google); si alguna vez cambia la firma,
+  se cambia ahí.
+- **Google:** el paquete está registrado con la huella SHA-256 en la Android Developer Console del usuario (cuenta
+  gratis de distribución limitada, hasta 50 aparatos autorizados). Los aparatos se autorizan en «Devices»: un nombre,
+  el código QR escaneado con el propio aparato (o el enlace, que caduca a los 7 días) y el código que da el aparato.
+  Por adb se puede instalar siempre sin registrar.
+- **En otro PC:** copiar `privado/` entero (lleva la firma).
+- **Si se pierde:** no hay forma de recuperarla. Se crea otra con otro paquete y, en cada aparato, se desinstala
+  Reswitch y se instala la nueva (como en `docs/MUDANZA.md`). Si solo se pierde `firma.properties` pero se sabe la
+  contraseña, se rehace a mano con las líneas `almacen=reswitch.jks`, `alias=reswitch` y `contrasena=…`.
 
 ## Publicar una versión
 
@@ -59,9 +92,10 @@ Solo con el sí del usuario: al publicarla, todos los aparatos la ven y se actua
 4. `git tag vX.Y.Z` y `git push origin vX.Y.Z`.
 
 GitHub compila solo (`.github/workflows/publicar.yml`): comprueba que la etiqueta coincide con `VERSION`, compila la
-app, empaqueta la extensión con ese número y crea la release con `AudioVOD-tv.apk`, `AudioVOD-extension.zip` e
-`instalar-extension.cmd`, y las notas de `docs/HISTORIAL.md` más un enlace a `LEEME.md`. Lanzado a mano (sin etiqueta)
-no publica: deja los archivos como artefacto. Si falla, los registros solo se ven con sesión en GitHub; las anotaciones
+app con la firma de sus secretos y comprueba que el APK lleva la firma registrada (`tools/huella-firma.txt`; si no,
+para sin publicar), empaqueta la extensión con ese número y crea la release con `Reswitch.apk`,
+`AudioVOD-extension.zip` e `instalar-extension.cmd`, y las notas de `docs/HISTORIAL.md` más un enlace a `LEEME.md`.
+Compilar y comprobar la firma es `.github/actions/compilar`, que comparte con «Probar firma». Si falla, los registros solo se ven con sesión en GitHub; las anotaciones
 de error sí se leen sin sesión (`/check-runs/{id}/annotations` de la API).
 
 Después:
@@ -80,18 +114,19 @@ Por adb, con la dirección de cada uno de `privado/PRIVADO.md`. **Antes de abrir
 qué hay en primer plano** (`adb -s <aparato> shell dumpsys activity activities | findstr topResumedActivity`).
 
 ```powershell
-adb -s <aparato> install -r AudioVOD-tv.apk
+adb -s <aparato> install -r Reswitch.apk
 ```
 
 ```powershell
-adb -s <aparato> shell cmd package compile -m speed -f com.audiovod.tv
+adb -s <aparato> shell cmd package compile -m speed -f com.mvrex.reswitch
 ```
 
 La segunda la deja compilada por adelantado para que vaya fluida (se pierde con cada instalación). La primera vez en
 cada aparato hay que poner la dirección del servidor: en Ajustes → Servidor de grabaciones, o por adb sin enseñarla:
 `adb -s <aparato> shell am start -a android.intent.action.VIEW -d "audiovod://servidor?url=<dirección>"`.
-La numeración empezó de nuevo en la 0.1.0 (2026-12-06): un aparato con una AudioVOD 1.x no deja instalar la 0.1.0
-encima; hay que desinstalarla antes (se pierden el servidor y la sesión de Twitch, que se vuelven a poner).
+La app de antes (AudioVOD, `com.audiovod.tv`, hasta la 0.2.3) es otra app para Android: se desinstala a mano
+(`docs/MUDANZA.md`). Antes de instalar Reswitch en un aparato nuevo, el paquete tiene que estar registrado en Google
+(«La firma de Reswitch»).
 
 ## Probar la app
 
@@ -148,8 +183,10 @@ viejas. Nada de esto va a git: se compila, se copia el APK fuera y se deja todo 
   --enable-unsafe-extension-debugging --user-data-dir=<carpeta>`), cargar una copia de `extension/` con la versión
   bajada (`Extensions.loadUnpacked` por el protocolo de depuración), abrir su `popup.html` y leer `#nueva`. Chrome ya no
   admite `--load-extension`.
-- **El permiso de instalar:** una instalación nueva por adb no lo tiene; `adb shell appops set com.audiovod.tv
+- **El permiso de instalar:** una instalación nueva por adb no lo tiene; `adb shell appops set com.mvrex.reswitch
   REQUEST_INSTALL_PACKAGES allow` lo da sin pasar por la pantalla.
+- **La firma:** las copias de prueba se compilan con la firma de verdad (`privado/firma/`): así la actualización de
+  prueba se instala encima como lo hará la de verdad.
 
 ## Una grabación de prueba con un hueco
 
@@ -203,11 +240,11 @@ en los archivos de Xtra tocados (`tv/AUDIOVOD.md`).
 
 ## Llevar AudioVOD a otro equipo
 
-Clonar `https://github.com/Juaancu08/AudioVOD` y copiar o rehacer lo que no está en git:
+Clonar `https://github.com/Mvrex/Reswitch` y copiar o rehacer lo que no está en git:
 
 | Qué | Qué hacer |
 |---|---|
-| `privado/` | Copiar: datos de la instalación y capturas personales. |
+| `privado/` | Copiar: datos de la instalación, capturas personales y **la firma de Reswitch** (`privado/firma/`). Sin ella no se compila la versión final. |
 | Clave SSH del servidor | Copiar (ruta en `privado/PRIVADO.md`). Sin ella no se entra al servidor. |
 | `tv/local.properties` | Rehacer desde `tv/local.properties.ejemplo`. |
 | Java 21, SDK de Android, Python, Node | Instalar según «Lo que hace falta en el PC». |

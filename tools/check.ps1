@@ -40,11 +40,54 @@ function Invoke-Paso([string]$nombre, [string]$carpeta, [scriptblock]$orden) {
 # --- Repositorio: es público, así que nada privado puede estar dentro
 if (-not (Invoke-Paso 'Repositorio: nada privado en git' $root {
     $dentro = @(git ls-files -- privado tv/local.properties servidor/config.json)
+    # Ninguna clave de firma (la de Reswitch vive solo en privado/firma); la única permitida es la de pruebas de Xtra,
+    # que es pública y firma las compilaciones de depuración.
+    # Se miran también los archivos nuevos sin ignorar, que entrarían con el próximo commit (.gitignore ya las ignora).
+    $claves = '*.jks', '*.keystore', '*.p12', '*.pfx', '*firma.properties'
+    $dentro += @(git ls-files -- $claves) + @(git ls-files --others --exclude-standard -- $claves) |
+        Where-Object { $_ -and $_ -ne 'tv/app/debug-keystore.jks' }
     if ($dentro.Count -gt 0) {
         Write-Host ('   En git y no debería: ' + ($dentro -join ', ')) -ForegroundColor Red
         $global:LASTEXITCODE = 1
     }
 })) { $fallos += 'Repositorio: datos privados en git' }
+
+# --- Direcciones: el repositorio es Mvrex/Reswitch. La cuenta vieja solo vale en la historia (GitHub redirige mientras
+# nadie coja ese nombre; si alguien lo coge, lo que apunte allí deja de ver actualizaciones).
+if (-not (Invoke-Paso 'Direcciones: el repositorio de siempre, sin la cuenta vieja' $root {
+    $vieja = 'Juaancu' + '08'
+    $restos = @(git grep -l -i $vieja -- . ':!docs/HISTORIAL.md')
+    $restos += @(git ls-files --others --exclude-standard | Where-Object { (Get-Content -Raw $_ -ErrorAction SilentlyContinue) -match $vieja })
+    if ($restos.Count -gt 0) {
+        Write-Host ('   Siguen apuntando a la cuenta vieja: ' + ($restos -join ', ')) -ForegroundColor Red
+        $global:LASTEXITCODE = 1
+    }
+    # Y todas las que buscan versiones apuntan al mismo repositorio que Actualizador.REPOSITORIO
+    $repo = [regex]::Match((Get-Content -Raw tv\app\src\main\java\com\github\andreyasadchy\xtra\tv\Actualizador.kt),
+        'const val REPOSITORIO = "([^"]+)"').Groups[1].Value
+    # (tv/README.md es el de Xtra, con sus propias versiones)
+    $otras = @(git grep -h -o -E 'github\.com/(repos/)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases' -- . ':!docs/HISTORIAL.md' ':!tv/README.md') |
+        ForEach-Object { $_ -replace '^github\.com/(repos/)?', '' -replace '/releases$', '' }
+    $otras += [regex]::Match((Get-Content -Raw extension\popup.js), "const REPOSITORIO = '([^']+)'").Groups[1].Value
+    $otras = $otras | Where-Object { $_ -ne $repo } | Sort-Object -Unique
+    if (-not $repo -or $otras) {
+        Write-Host ("   Direcciones de versiones que no son $($repo): " + ($otras -join ', ')) -ForegroundColor Red
+        $global:LASTEXITCODE = 1
+    }
+})) { $fallos += 'Direcciones: repositorio' }
+
+# --- Publicación: la release lleva el APK con el nombre que buscan la app y la interfaz de móvil
+if (-not (Invoke-Paso 'Publicación: el APK de la release es el que busca la app' $root {
+    $buscado = [regex]::Match((Get-Content -Raw tv\app\src\main\java\com\github\andreyasadchy\xtra\tv\Actualizador.kt),
+        'const val ARCHIVO_APK = "([^"]+)"').Groups[1].Value
+    $flujo = Get-Content -Raw .github\workflows\publicar.yml
+    if (-not $buscado -or $flujo -notmatch [regex]::Escape("app-release.apk salida/$buscado")) {
+        Write-Host "   publicar.yml no deja en la release el «$buscado» que busca Actualizador.ARCHIVO_APK" -ForegroundColor Red
+        $global:LASTEXITCODE = 1
+    } else {
+        Write-Host "   $buscado"
+    }
+})) { $fallos += 'Publicación: nombre del APK' }
 
 # --- Versión: la misma en VERSION y en la extensión (la app la lee de VERSION al compilar)
 if (-not (Invoke-Paso 'Versión: VERSION y extensión iguales' $root {
@@ -127,6 +170,21 @@ if (-not $SinApp) {
         }
         if (-not (Invoke-Paso 'App: compilar la versión final' (Join-Path $root 'tv') { .\gradlew.bat :app:assembleRelease --console=plain -q })) {
             $fallos += 'App: compilar'
+        } elseif (-not (Invoke-Paso 'App: firmada con la firma registrada en Google' $root {
+            # La misma comprobación que hace GitHub antes de publicar (.github/actions/compilar)
+            $bt = Get-ChildItem (Join-Path $env:ANDROID_HOME 'build-tools') -Directory | Sort-Object { [version]($_.Name -replace '[^0-9.]', '') } | Select-Object -Last 1
+            # Con la entrada vacía: apksigner.bat se queda esperando si hereda la de la consola
+            $salida = $null | & (Join-Path $bt.FullName 'apksigner.bat') verify --print-certs tv\app\build\outputs\apk\release\app-release.apk
+            $real = ([regex]::Match(($salida -join "`n"), 'certificate SHA-256 digest: ([0-9a-f]+)')).Groups[1].Value
+            $esperada = ((Get-Content -Raw tools\huella-firma.txt) -replace '[:\s]', '').ToLower()
+            if (-not $real -or $real -ne $esperada) {
+                Write-Host '   El APK no lleva la firma de tools/huella-firma.txt: privado/firma no es la firma registrada.' -ForegroundColor Red
+                $global:LASTEXITCODE = 1
+            } else {
+                Write-Host '   la de tools/huella-firma.txt'
+            }
+        })) {
+            $fallos += 'App: firma'
         }
     }
 }

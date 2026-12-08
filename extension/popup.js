@@ -249,7 +249,7 @@ $('copiar').addEventListener('click', async () => {
 // ------------------------------------------------------------ versión nueva
 
 // Las versiones se publican en las «releases» del repositorio público de AudioVOD.
-const REPOSITORIO = 'Juaancu08/AudioVOD';
+const REPOSITORIO = 'Mvrex/Reswitch';
 
 function masNueva(a, b) {
   const x = a.replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);

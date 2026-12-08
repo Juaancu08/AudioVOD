@@ -28,7 +28,7 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `AjustesMovil.kt` | Interfaz de móvil: «Servidor de grabaciones» en Ajustes, con su estado y la dirección; esconde los ajustes de intermediarios, que no se usan |
 | `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Botones, tarjetas, iconos, colores, tipografías y formatos |
 | `Depuracion.kt` | Medición de sincronía en la tele y el móvil (sonido y fotogramas), desactivada salvo que se pida por adb |
-| `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub y las instala |
+| `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub (solo `Reswitch.apk`, `ARCHIVO_APK`) y las instala |
 | `PantallaServidor.kt`, `GuardarServidorActivity.kt` | Poner la dirección del servidor en el dispositivo |
 
 Recursos propios (fuera de esa carpeta): `res/values/audiovod.xml` (estilo de la etiqueta del móvil),
@@ -37,9 +37,10 @@ Recursos propios (fuera de esa carpeta): `res/values/audiovod.xml` (estilo de la
 
 Archivos de Xtra tocados, a propósito pocos:
 
-- `app/build.gradle.kts` y `gradle/libs.versions.toml`: Compose, identificador `com.audiovod.tv`,
-  versión leída del archivo `VERSION` de la raíz y lo de las pruebas del PC (JUnit, `org.json` y
-  `isReturnDefaultValues`).
+- `app/build.gradle.kts` y `gradle/libs.versions.toml`: Compose, paquete `com.mvrex.reswitch` (hasta la 0.2.3,
+  `com.audiovod.tv`), la firma de Reswitch en la versión final (de `../privado/firma/firma.properties` o, en GitHub, de
+  sus secretos; sin ella no se empaqueta), versión leída del archivo `VERSION` de la raíz y lo de las pruebas del PC
+  (JUnit, `org.json` y `isReturnDefaultValues`). La depuración sigue firmada con `debug-keystore.jks`, la de Xtra.
 - `app/src/main/AndroidManifest.xml`: `TvActivity` como entrada desde el inicio de Android TV, el nombre de la app
   («Reswitch», el que enseña Android al instalar y en el inicio del móvil) y las actividades y receptores propios.
 - `ui/player/ExoPlayerService.kt`: carga del VOD con la pista de audio del servidor y, si falla, sigue con la de
@@ -64,7 +65,10 @@ Archivos de Xtra tocados, a propósito pocos:
   `res/mipmap-anydpi-v26/ic_launcher.xml`, que toma el primer plano de `drawable`. Los PNG de Xtra
   `ic_launcher_foreground` y `notification_icon` se borraron: al traer novedades de Xtra, si vuelven, se borran.
 - `ui/main/MainActivity.kt`, `ui/settings/SettingsActivity.kt` y `res/xml/update_preferences.xml`:
-  el actualizador de Xtra busca en las releases de AudioVOD, viene activado y mira cada día (Xtra, cada siete).
+  el actualizador de Xtra busca en las releases de Reswitch (`Actualizador.REPOSITORIO`; en el XML, escrita y vigilada
+  por el check), viene activado y mira cada día (Xtra, cada siete).
+  `ui/main/MainViewModel.kt` y `ui/settings/SettingsViewModel.kt`: solo toma el APK llamado
+  `Actualizador.ARCHIVO_APK` (una condición más en la búsqueda).
 
 ## Compilar
 
@@ -76,8 +80,9 @@ compila GitHub al subir una etiqueta: ver `../docs/HERRAMIENTAS.md`.
 $env:JAVA_HOME = "<carpeta de Java 21>"; .\gradlew.bat :app:assembleRelease
 ```
 
-El APK queda en `app/build/outputs/apk/release/app-release.apk`. No lleva ningún dato privado:
-la dirección del servidor la pide la app y la guarda en cada dispositivo.
+El APK queda en `app/build/outputs/apk/release/app-release.apk`, firmado con la firma de Reswitch: sin
+`../privado/firma/` no se compila la versión final (`../docs/HERRAMIENTAS.md`, «La firma de Reswitch»). No lleva
+ningún dato privado: la dirección del servidor la pide la app y la guarda en cada dispositivo.
 
 ## Traer novedades de Xtra
 

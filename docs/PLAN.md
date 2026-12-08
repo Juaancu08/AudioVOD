@@ -29,12 +29,12 @@ usuario y de su hermano.
 - **La app, sobre Xtra** (AGPL-3.0), metida como subárbol de git. En la tele, interfaz propia («A · Cartelera»: Inicio,
   Siguiendo, Explorar, Buscar y Ajustes); en el móvil, la de Xtra con el audio del servidor. **Nunca se sube nada a
   Xtra.**
-- **Un solo repositorio público** (2026-12-06, `github.com/Juaancu08/AudioVOD`), para que la app, la interfaz de móvil y
-  la extensión se actualicen solas desde las releases de GitHub. El antiguo `AudioVOD-tv` se borró. Los commits van con
+- **Un solo repositorio público** (2026-12-06; desde el 2026-12-08, `github.com/Mvrex/Reswitch`), para que la app,
+  la interfaz de móvil y la extensión se actualicen solas desde las releases de GitHub. El antiguo `AudioVOD-tv` se borró. Los commits van con
   el correo anónimo de GitHub. La historia se rehízo limpia ese día, sin datos privados.
 - **La dirección del servidor no va en el APK:** cada aparato la pide una vez y la guarda.
-- **La firma de la app es la de pruebas de Xtra** (`debug-keystore.jks`, pública), la misma que tenían los aparatos: así
-  se instala encima.
+- **Hasta la 0.2.3, la firma de la app fue la de pruebas de Xtra** (`debug-keystore.jks`, pública), la misma que tenían
+  los aparatos, para poder instalar encima. Desde la 0.3.0, la propia de Reswitch (la mudanza, más abajo).
 - **La extensión no va a la Chrome Web Store:** se instala en modo desarrollador con `instalar-extension.cmd`, que baja la
   última release.
 - **Una versión común** para la app y la extensión, en el archivo `VERSION`.
@@ -54,8 +54,9 @@ usuario y de su hermano.
   y al acabar vuelve la grabación, con un salto corto de imagen en cada cambio. Antes, en el móvil, un solo hueco
   hacía que sonara Twitch en todo el VOD.
 - **Nombre: Reswitch (2026-12-07, confirmado el 2026-12-08).** Rima con Twitch y es lo que hace: volver a cambiar el
-  audio. Sin «Twitch» ni su logo en el nombre o el icono, porque es una marca. El nombre interno de la app (el paquete),
-  el repositorio y los archivos de la release no cambian, para que las actualizaciones sigan llegando.
+  audio. Sin «Twitch» ni su logo en el nombre o el icono, porque es una marca. El repositorio pasa a
+  `github.com/Mvrex/Reswitch` (2026-12-08, lo renombró el usuario); el paquete y la firma cambian una vez, en la
+  mudanza (más abajo).
 - **Logo: la idea C (2026-12-08).** Un interruptor encendido con una onda dentro, el círculo en morado (#A66BFF) sobre
   fondo casi negro. En la tele, el cartel lleva el dibujo y «Reswitch» con «Re» en morado. Elegida entre tres en Design,
   vistas a tamaño real.
@@ -70,9 +71,17 @@ usuario y de su hermano.
   propio y la app se firma con una clave propia, en el objetivo «Móvil nuevo», y se registra en la verificación de
   desarrolladores de Google. Motivo: la firma de ahora es la clave de prueba pública de Xtra (certificado de Andrey
   Asadchy, con la contraseña en su código): Play Protect avisa en cada instalación y cualquiera podría firmar una app
-  falsa con ella. Lo que dice Google (su blog y su ayuda; confirmarlo al hacerlo): la verificación será obligatoria en
-  2027 fuera de Brasil, Indonesia, Singapur y Tailandia; habrá una cuenta gratis para particulares, sin documento de
-  identidad, para hasta 20 aparatos, e instalar por adb seguirá siendo posible.
+  falsa con ella. Lo que dice la ayuda de Google (leída el 2026-12-08): la verificación será obligatoria en 2027 fuera
+  de Brasil, Indonesia, Singapur y Tailandia; la cuenta gratis de distribución limitada no pide documento de identidad
+  y admite hasta 50 aparatos autorizados; instalar por adb seguirá siendo posible.
+- **Cómo es la mudanza (2026-12-08).** Paquete nuevo `com.mvrex.reswitch`. La clave la crea el usuario en su ventana
+  (`tools/crear-firma.ps1`), vive solo en `privado/firma/` con su copia de seguridad, y las releases se firman en
+  GitHub con ella guardada como secreto, que el usuario mete a mano en la web del repositorio. Sin versión puente ni
+  aviso de mudanza: la app vieja solo está en la tele y el móvil del usuario, y él la desinstala a mano, instala
+  Reswitch, pone el servidor y vuelve a entrar en Twitch. La primera release de la app nueva es la 0.3.0, con
+  `Reswitch.apk`; la app vieja ya no se actualiza.
+- **Nombre de desarrollador público: Mvrex (2026-12-08).** Es el que va donde haga falta un autor o desarrollador
+  («Acerca de», el autor de la extensión, la ficha de Google). Es un alias público y puede ir a git; nada más personal.
 - **Propuestas de diseño (2026-12-07):** primero en Design (un artefacto) y después se comprueban con capturas.
 - **Uso personal:** las grabaciones y la dirección con su clave son solo para el usuario y su hermano.
 - **Método de trabajo (2026-12-06):** el de Nexus y AceFlow: lotes por objetivos, documentos en `docs/` y dos chats,

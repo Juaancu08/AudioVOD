@@ -314,7 +314,8 @@ class SettingsViewModel(
                         }
                     }
                     response["assets"]?.jsonArray?.find {
-                        it.jsonObject.getValue("content_type").jsonPrimitive.contentOrNull == "application/vnd.android.package-archive"
+                        it.jsonObject.getValue("content_type").jsonPrimitive.contentOrNull == "application/vnd.android.package-archive" &&
+                            it.jsonObject["name"]?.jsonPrimitive?.contentOrNull == com.github.andreyasadchy.xtra.tv.Actualizador.ARCHIVO_APK // AudioVOD: solo el APK de Reswitch
                     }?.jsonObject?.let { obj ->
                         obj.getValue("updated_at").jsonPrimitive.contentOrNull?.let {
                             Instant.parseOrNull(it)?.toEpochMilliseconds()?.takeIf { ms -> ms > 0 }

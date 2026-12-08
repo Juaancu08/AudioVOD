@@ -1,0 +1,86 @@
+# Compila la versión final de la app con la firma de Reswitch y comprueba que el APK lleva la firma registrada en
+# Google (tools/huella-firma.txt). Lo usan publicar.yml y probar-firma.yml, después de sacar el repositorio.
+# Deja el APK en tv/app/build/outputs/apk/release/app-release.apk. No publica ni sube nada.
+
+name: Compilar y firmar Reswitch
+description: Compila la app con la firma de Reswitch y comprueba su huella.
+
+inputs:
+  almacen:
+    description: El almacén de la firma en base64 (secreto RESWITCH_ALMACEN)
+    required: true
+  contrasena:
+    description: Su contraseña (secreto RESWITCH_CONTRASENA)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    # Los servidores de GitHub ya traen el SDK de Android; solo se añaden la plataforma y las
+    # herramientas que usa la app (si fallara, Gradle las descarga por su cuenta).
+    - name: Componentes del SDK de Android
+      shell: bash
+      run: |
+        echo "sdk.dir=$ANDROID_HOME" > tv/local.properties
+        SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+        yes | "$SDKM" --licenses > /dev/null || true
+        "$SDKM" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null || echo "::warning::sdkmanager no pudo instalar los componentes"
+
+    - uses: gradle/actions/setup-gradle@v4
+
+    - name: Firma de Reswitch
+      shell: bash
+      env:
+        ALMACEN: ${{ inputs.almacen }}
+        RESWITCH_CONTRASENA: ${{ inputs.contrasena }}
+      run: |
+        if [ -z "$ALMACEN" ]; then
+          echo "::error::Falta el secreto RESWITCH_ALMACEN (docs/HERRAMIENTAS.md, «La firma de Reswitch»)"
+          exit 1
+        fi
+        if [ -z "$RESWITCH_CONTRASENA" ]; then
+          echo "::error::Falta el secreto RESWITCH_CONTRASENA (docs/HERRAMIENTAS.md, «La firma de Reswitch»)"
+          exit 1
+        fi
+        printf '%s' "$ALMACEN" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/reswitch.jks" || {
+          echo "::error::El secreto RESWITCH_ALMACEN no es el almacén en base64: vuelve a pegarlo con tools/secretos-github.ps1"
+          exit 1
+        }
+        echo "RESWITCH_ALMACEN_ARCHIVO=$RUNNER_TEMP/reswitch.jks" >> "$GITHUB_ENV"
+
+    - name: Compilar la app
+      shell: bash
+      working-directory: tv
+      env:
+        RESWITCH_CONTRASENA: ${{ inputs.contrasena }}
+      run: |
+        chmod +x gradlew
+        ./gradlew :app:assembleRelease --no-daemon --stacktrace || {
+          echo "::error::No se ha podido compilar la app. Si el error habla de «keystore» o «password», el secreto RESWITCH_CONTRASENA no es la contraseña de la firma."
+          rm -f "$RESWITCH_ALMACEN_ARCHIVO"
+          exit 1
+        }
+        rm -f "$RESWITCH_ALMACEN_ARCHIVO"
+
+    - name: Comprobar la firma del APK
+      shell: bash
+      run: |
+        APK=tv/app/build/outputs/apk/release/app-release.apk
+        BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+        ESPERADA="$(tr -d ':[:space:]' < tools/huella-firma.txt | tr 'A-F' 'a-f')"
+        REAL="$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)"
+        PAQUETE="$("$BT/aapt2" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+        if [ "$REAL" != "$ESPERADA" ]; then
+          echo "::error::La firma del APK no es la registrada en Google (tools/huella-firma.txt). Los secretos tienen otra firma: no se publica."
+          exit 1
+        fi
+        if [ "$PAQUETE" != "com.mvrex.reswitch" ]; then
+          echo "::error::El APK es del paquete «$PAQUETE», no com.mvrex.reswitch."
+          exit 1
+        fi
+        echo "Firma correcta: la registrada en Google, paquete $PAQUETE."

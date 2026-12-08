@@ -1,0 +1,25 @@
+# Prueba que los secretos de GitHub firman la app con la firma registrada en Google, sin publicar nada.
+#
+# Se lanza a mano: Actions → Probar firma → Run workflow. Compila la versión final igual que publicar.yml y comprueba
+# la huella del APK contra tools/huella-firma.txt. Acaba en verde si todo está bien y en rojo, con el motivo, si no.
+# No crea release ni etiqueta y no guarda el APK en ningún sitio.
+
+name: Probar firma
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Compilar y firmar
+        uses: ./.github/actions/compilar
+        with:
+          almacen: ${{ secrets.RESWITCH_ALMACEN }}
+          contrasena: ${{ secrets.RESWITCH_CONTRASENA }}

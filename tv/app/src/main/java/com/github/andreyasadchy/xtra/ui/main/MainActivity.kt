@@ -233,7 +233,7 @@ class MainActivity : AppCompatActivity() {
                                 ) {
                                     viewModel.checkUpdates(
                                         prefs.getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                                        prefs.getString(C.UPDATE_URL, null) ?: "https://api.github.com/repos/Juaancu08/AudioVOD/releases/latest",
+                                        prefs.getString(C.UPDATE_URL, null) ?: "https://api.github.com/repos/${com.github.andreyasadchy.xtra.tv.Actualizador.REPOSITORIO}/releases/latest", // AudioVOD
                                         tokenPrefs().getLong(C.UPDATE_LAST_CHECKED, 0)
                                     )
                                 }

@@ -4,7 +4,7 @@ rem Descarga la ultima version publicada en GitHub y la deja siempre en la misma
 rem para que Chrome la reconozca como la misma extension y conserve su configuracion.
 setlocal
 set "DESTINO=%LOCALAPPDATA%\AudioVOD\extension"
-set "URL=https://github.com/Juaancu08/AudioVOD/releases/latest/download/AudioVOD-extension.zip"
+set "URL=https://github.com/Mvrex/Reswitch/releases/latest/download/AudioVOD-extension.zip"
 
 echo.
 echo  Reswitch - instalar o actualizar la extension de Chrome

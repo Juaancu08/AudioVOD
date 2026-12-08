@@ -7,6 +7,15 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «Mudanza» · 2026-12-08 · Reswitch, con nombre interno y firma propios
+
+- **Reswitch es una app nueva para Android** (`com.mvrex.reswitch`), firmada con una firma propia registrada en Google,
+  en lugar de la de pruebas de Xtra. No se instala encima de AudioVOD: se desinstala la de antes, se instala Reswitch,
+  se pone el servidor y se vuelve a entrar en Twitch (`docs/MUDANZA.md`). La de antes ya no recibe versiones.
+- **El archivo de la app en cada versión es `Reswitch.apk`**, y la app solo se actualiza con ese.
+- **El proyecto está en `github.com/Mvrex/Reswitch`**; la app, la interfaz de móvil y la extensión buscan ahí las
+  versiones nuevas. La dirección de antes era `github.com/Juaancu08/AudioVOD`.
+
 ## Lote «Nombre e icono» · 2026-12-08 · Ahora se llama Reswitch
 
 - **Nombre e icono nuevos:** la app y la extensión se llaman Reswitch y llevan el icono nuevo, un interruptor encendido

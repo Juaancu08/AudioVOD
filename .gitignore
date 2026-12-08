@@ -12,3 +12,11 @@ __pycache__/
 
 # Datos de la instalación concreta: el repositorio es público
 /privado/
+
+# Claves de firma: la de Reswitch vive solo en privado/firma. La única en git es la de pruebas de Xtra (pública).
+*.jks
+*.keystore
+*.p12
+*.pfx
+firma.properties
+!/tv/app/debug-keystore.jks

@@ -29,7 +29,8 @@ el directo.
 | Extensión de Chrome | `extension/` | `content.js`, en las páginas de twitch.tv: si el VOD tiene grabación, reproduce un `<audio>` propio igualado al vídeo y silencia el del vídeo (Web Audio). `popup.js`: dirección del servidor, grabaciones, ajuste fino y aviso de versión nueva. Manifest V3. |
 | App de tele y móvil | `tv/` | Xtra (subárbol de git) con lo propio en `tv/app/src/main/java/com/github/andreyasadchy/xtra/tv/`. En la tele abre una interfaz propia para el mando (`TvActivity`); en el móvil, la de Xtra con el audio del servidor enganchado. Detalle archivo por archivo en `tv/AUDIOVOD.md`. |
 | Herramientas | `herramientas/` | `vod_1440.py` (+ `descargar_1440.cmd`): descarga un VOD en 1440p con el audio completo; `servir_video.js`: sirve ese vídeo por la red de casa para VLC o Kodi. |
-| Publicación | `.github/workflows/publicar.yml`, `instalar-extension.cmd`, `VERSION` | Al subir una etiqueta, GitHub compila y crea la release. `instalar-extension.cmd` baja la extensión de la última release. |
+| Publicación | `.github/workflows/publicar.yml`, `.github/workflows/probar-firma.yml`, `.github/actions/compilar`, `instalar-extension.cmd`, `VERSION` | Al subir una etiqueta, GitHub compila, firma con la firma de Reswitch (sus secretos), comprueba la huella (`tools/huella-firma.txt`) y crea la release. «Probar firma», lanzado a mano, hace lo mismo sin publicar. `instalar-extension.cmd` baja la extensión de la última release. |
+| Firma | `tools/crear-firma.ps1`, `tools/secretos-github.ps1` | Crean la firma de Reswitch (solo en `privado/firma/`) y la preparan para los secretos de GitHub. Los lanza el usuario. |
 | Comprobación | `tools/check.ps1` | Ver `docs/HERRAMIENTAS.md`. |
 
 ## Cómo cuadra el audio (lo esencial)
@@ -118,7 +119,7 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
   configurar») sale de `estadoServidor()` (`Tema.kt`), en la tele y en el móvil.
 - **Audio en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos), dice qué suena (`suena`, «Audio
   completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` y marca las tarjetas con `etiquetar()`.
-- **Actualizaciones:** `Actualizador.ultima()`, `esMasNueva()`, `puedeInstalar()` y `pedirPermiso()` (el permiso de
+- **Actualizaciones:** `Actualizador.ultima()` (solo el APK `ARCHIVO_APK` de la release, con `version()`), `esMasNueva()`, `puedeInstalar()` y `pedirPermiso()` (el permiso de
   instalar, antes de descargar), `instalar()` con `PackageInstaller` y `ReceptorInstalacion`; la tele busca al abrir la
   app. En el móvil, el actualizador de Xtra (`MainActivity`, compara la fecha del APK, cada día). En la extensión,
   `buscarVersion()` y `masNueva()` (`popup.js`, cada 6 horas). Android no deja que la app se vuelva a abrir sola tras
@@ -146,20 +147,26 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
 
 - **La dirección del servidor no va en el APK ni en la extensión publicada:** la pone cada aparato. El repositorio es
   público.
-- **Firma de la app:** `tv/app/debug-keystore.jks` (la de pruebas de Xtra, pública). Con otra, Android no deja instalar
-  encima y los aparatos no se actualizan.
+- **Firma de la app:** la de Reswitch, desde la 0.3.0 (paquete `com.mvrex.reswitch`). Vive solo en `privado/firma/` y en
+  los secretos de GitHub, con copia de seguridad del usuario; nunca en git (lo vigila el check). Con otra, Android no
+  deja instalar encima y los aparatos no se actualizan; perderla obliga a reinstalar en todos. Registrada con su huella
+  en la verificación de desarrolladores de Google. La de pruebas de Xtra (`tv/app/debug-keystore.jks`, pública) solo
+  firma las compilaciones de depuración, y firmó la app vieja (`com.audiovod.tv`, hasta la 0.2.3).
 - **Número de versión:** el archivo `VERSION` (X.Y.Z) es el de la app y la extensión. La app lo lee al compilar:
   `versionCode = 200000 + X·10000 + Y·100 + Z` y `BuildConfig.AUDIOVOD_VERSION`. Nunca baja. Se bajó una vez, a
   propósito, el 2026-12-06 (de la 1.3.0 a la 0.1.0, decisión del usuario en `docs/PLAN.md`): los aparatos con la 1.x
   se desinstalaron a mano. No se repite.
-- **El nombre:** el producto se llama Reswitch (lo que ve el usuario). El repositorio, el paquete `com.audiovod.tv`,
-  los archivos de la release, la carpeta donde `instalar-extension.cmd` deja la extensión (`%LOCALAPPDATA%\AudioVOD`)
-  y lo interno (registros, preferencias `audiovod_tv`, enlaces `audiovod://`) siguen como AudioVOD: cambiarlos rompe
-  las actualizaciones o deja a Chrome con otra extensión sin sus ajustes.
-- **Nombres fijos en la release:** `AudioVOD-tv.apk`, `AudioVOD-extension.zip`, `instalar-extension.cmd`, sin número,
-  para que `latest/download/…` funcione. La app, la interfaz de móvil (`UPDATE_URL` de Xtra) y la extensión buscan
-  versiones en `api.github.com/repos/Juaancu08/AudioVOD/releases/latest`: cambiar el repositorio de nombre las deja sin
-  actualizaciones.
+- **El nombre:** el producto se llama Reswitch (lo que ve el usuario) y la app, por dentro, `com.mvrex.reswitch`.
+  El repositorio es `github.com/Mvrex/Reswitch` (2026-12-08; la dirección de antes, en `docs/HISTORIAL.md`, GitHub la
+  redirige mientras nadie coja esa cuenta). El archivo de la extensión en la release, la carpeta donde `instalar-extension.cmd` la deja
+  (`%LOCALAPPDATA%\AudioVOD`) y lo interno (registros, preferencias `audiovod_tv`, enlaces `audiovod://`) siguen como
+  AudioVOD: cambiarlos deja a Chrome con otra extensión sin sus ajustes o rompe los instaladores ya descargados.
+- **Nombres fijos en la release:** `Reswitch.apk` (`Actualizador.ARCHIVO_APK`; el check vigila que el flujo lo use),
+  `AudioVOD-extension.zip`, `instalar-extension.cmd`, sin número, para que `latest/download/…` funcione. Hasta la 0.2.3
+  la app era `AudioVOD-tv.apk`: la app vieja toma cualquier APK, así que avisará de la 0.3.0 y, si se acepta, Android
+  instala Reswitch aparte (es otro paquete); la vieja se desinstala a mano (`docs/MUDANZA.md`). La app, la interfaz de móvil (`UPDATE_URL` de Xtra) y la extensión buscan
+  versiones en `api.github.com/repos/Mvrex/Reswitch/releases/latest`: si el repositorio cambia de nombre o de dueño,
+  hay que cambiarlo en todas (el check vigila que no quede la dirección vieja).
 - **Compose:** BOM `2026.09.00`. Las más nuevas exigen compileSdk 37.1 y Xtra usa 37. Java 21 para compilar.
 - **Xtra:** directos populares con `StreamSort.VIEWER_COUNT`; con orden nulo vuelven vacíos.
 - **Versión final:** la app se prueba compilada en `release`, con R8 (`isMinifyEnabled`), que rompe lo que en depuración

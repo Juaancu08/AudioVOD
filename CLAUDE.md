@@ -141,7 +141,7 @@ descartado.
 
 - **Commits** al cerrar un lote comprobado; fuera de eso, solo cuando el usuario lo pida. Mensajes en español, con el
   correo anónimo de GitHub que ya tiene configurado el repositorio.
-- **El repositorio es público** (`github.com/Juaancu08/AudioVOD`). Antes de cada commit, mirar que no entra nada de
+- **El repositorio es público** (`github.com/Mvrex/Reswitch`). Antes de cada commit, mirar que no entra nada de
   `privado/`, ni la dirección del servidor, su clave, su IP o su dominio, ni el usuario de SSH, ni direcciones de casa,
   nombres de equipos o rutas de este PC. Eso vive solo en `privado/PRIVADO.md`.
 - **`push`** a `origin`, rama `main`, solo cuando lo pide el usuario él mismo («Constructor y ayudante»). Nunca `--force` ni borrar ramas o etiquetas sin el sí del
@@ -161,12 +161,18 @@ descartado.
   aparte.
 - **La clave de sesión de Twitch no pasa por Claude:** la escribe el usuario en su ventana. No se pide, no se lee y no se
   guarda. `herramientas/vod_1440.py` la pide con `getpass` y así se queda.
+- **La firma de Reswitch (decidido por el usuario el 2026-12-08) es la única válida** desde la 0.3.0 (paquete
+  `com.mvrex.reswitch`); la de pruebas de Xtra (`tv/app/debug-keystore.jks`) solo firma la depuración y firmó la app
+  vieja. La firma vive solo en `privado/firma/` y en los secretos de GitHub; la crea y la mete en GitHub el usuario
+  (`tools/crear-firma.ps1`, `tools/secretos-github.ps1`), y su contraseña no se pide, no se lee y no se guarda en el
+  chat (`docs/HERRAMIENTAS.md`, «La firma de Reswitch»).
 - **Los documentos se reescriben** para que sigan siendo ciertos; no se les añade al final. La historia va a
   `docs/HISTORIAL.md`.
 - **Nunca:** enseñar en el chat o en una captura la dirección del servidor con su clave, la clave SSH, el token de DuckDNS
-  o la clave de Twitch; compartir grabaciones ni la dirección fuera de los dos hermanos; cambiar la firma de la app
-  (`tv/app/debug-keystore.jks`: con otra, nada se instala encima); copiar código ajeno sin revisar su licencia (la app es
-  AGPL por Xtra); aceptar condiciones o pagar por el usuario (Google Cloud, DuckDNS, Chrome Web Store).
+  o la clave de Twitch; compartir grabaciones ni la dirección fuera de los dos hermanos; cambiar, borrar o sobrescribir
+  la firma de Reswitch, o meterla en git (con otra, nada se instala encima); copiar código ajeno sin revisar su
+  licencia (la app es AGPL por Xtra); aceptar condiciones o pagar por el usuario (Google Cloud, DuckDNS, Chrome Web
+  Store).
 
 ## Dónde está cada cosa
 
@@ -177,6 +183,7 @@ descartado.
 | `docs/HERRAMIENTAS.md` | Compilar, comprobar, publicar una versión, instalar en la tele, el emulador, el servidor y llevar el proyecto a otro equipo. |
 | `docs/PLAN.md` | Hacia dónde va AudioVOD y las decisiones tomadas. |
 | `docs/REVISION.md` | Lo que encontró la revisión del código, con su arreglo. |
+| `docs/MUDANZA.md` | Pasar de AudioVOD a Reswitch en cada aparato (una sola vez). |
 | `docs/HISTORIAL.md` | Lo que se ha hecho y las notas de cada versión (salen en la página de la release). |
 | `tv/AUDIOVOD.md` | La app por dentro: archivos propios, archivos de Xtra tocados y cómo traer novedades de Xtra. |
 | `LEEME.md` | Para quien descarga el proyecto: qué es, cómo se instala y cómo se monta el servidor. |

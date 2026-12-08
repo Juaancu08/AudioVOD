@@ -24,13 +24,20 @@ import java.util.concurrent.TimeUnit
 data class Version(val numero: String, val urlApk: String, val tamano: Long, val notas: String)
 
 /**
- * Busca versiones nuevas en las «releases» del repositorio público de AudioVOD y las instala.
+ * Busca versiones nuevas en las «releases» del repositorio público de Reswitch y las instala. Android solo instala
+ * encima un APK con la misma firma (la de Reswitch, `docs/HERRAMIENTAS.md`).
  * La comprobación no necesita cuenta: el repositorio es público.
  */
 object Actualizador {
 
-    const val REPOSITORIO = "Juaancu08/AudioVOD"
+    const val REPOSITORIO = "Mvrex/Reswitch"
     private const val ULTIMA = "https://api.github.com/repos/$REPOSITORIO/releases/latest"
+
+    /**
+     * El APK de la app en cada release (lo pone `.github/workflows/publicar.yml`; el check vigila que coincidan). Solo
+     * se toma este: el `AudioVOD-tv.apk` de las releases viejas es la app de antes, con otro paquete y otra firma.
+     */
+    const val ARCHIVO_APK = "Reswitch.apk"
 
     /** Versión de esta app, la misma para la app y la extensión (archivo VERSION del repositorio). */
     val actual: String get() = BuildConfig.AUDIOVOD_VERSION
@@ -60,19 +67,24 @@ object Actualizador {
                 if (!r.isSuccessful) return@withContext null
                 JSONObject(r.body.string())
             }
-            val activos = j.optJSONArray("assets") ?: return@withContext null
-            val apk = (0 until activos.length()).map { activos.getJSONObject(it) }
-                .firstOrNull { it.optString("name").endsWith(".apk") } ?: return@withContext null
-            Version(
-                numero = j.optString("tag_name").removePrefix("v"),
-                urlApk = apk.optString("browser_download_url"),
-                tamano = apk.optLong("size"),
-                notas = j.optString("body"),
-            )
+            version(j)
         } catch (e: Exception) {
             Log.w("AudioVOD", "no se pudo comprobar si hay versión nueva", e)
             null
         }
+    }
+
+    /** La versión que trae una release de GitHub, si lleva el APK de Reswitch ([ARCHIVO_APK]). */
+    fun version(release: JSONObject): Version? {
+        val activos = release.optJSONArray("assets") ?: return null
+        val apk = (0 until activos.length()).map { activos.getJSONObject(it) }
+            .firstOrNull { it.optString("name") == ARCHIVO_APK } ?: return null
+        return Version(
+            numero = release.optString("tag_name").removePrefix("v"),
+            urlApk = apk.optString("browser_download_url"),
+            tamano = apk.optLong("size"),
+            notas = release.optString("body"),
+        )
     }
 
     /** Android deja a AudioVOD instalar apps. Si no, la instalación se corta al pedir el permiso a mitad. */

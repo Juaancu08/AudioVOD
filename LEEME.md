@@ -5,8 +5,8 @@
 > extensión sí está al día. Quien trabaje en el proyecto: [`CLAUDE.md`](CLAUDE.md) y la carpeta `docs/`.
 
 Twitch silencia en los VODs los tramos con música con derechos. Reswitch guarda el audio del
-directo en tu propio servidor y lo vuelve a poner en el VOD cuando lo ves. (El repositorio y los
-archivos de cada versión se siguen llamando AudioVOD, el nombre de antes.)
+directo en tu propio servidor y lo vuelve a poner en el VOD cuando lo ves. (La extensión en cada
+versión y la carpeta donde se instala se siguen llamando AudioVOD, el nombre de antes.)
 
 Tiene tres partes:
 
@@ -26,14 +26,14 @@ la misma marca de tiempo interna, así que cada trozo se coloca en su segundo si
 
 ## Instalar la versión publicada
 
-Todo está en la [última versión](https://github.com/Juaancu08/AudioVOD/releases/latest). Hace falta
+Todo está en la [última versión](https://github.com/Mvrex/Reswitch/releases/latest). Hace falta
 tener ya un servidor grabando (más abajo) y su dirección con la clave.
 
-**Tele, Chromecast o móvil Android:** descarga `AudioVOD-tv.apk` e instálalo. La primera vez pide la
+**Tele, Chromecast o móvil Android:** descarga `Reswitch.apk` e instálalo. La primera vez pide la
 dirección de tu servidor (Ajustes → Servidor de grabaciones); en el móvil también puedes copiarla y
 compartirla con «Reswitch: servidor». Después la app avisa de las versiones nuevas y se actualiza sola,
-sin perder nada. Si tienes una AudioVOD 1.x (anterior a la 0.1.0), desinstálala primero: no deja
-instalar encima.
+sin perder nada. Si tienes la app de antes, AudioVOD (hasta la 0.2.3), es otra app: desinstálala y
+pon el servidor en Reswitch ([`docs/MUDANZA.md`](docs/MUDANZA.md)).
 
 **Chrome en Windows:** descarga `instalar-extension.cmd` y ábrelo. La primera vez en cada equipo:
 
