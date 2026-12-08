@@ -3,8 +3,10 @@
   "name": "Reswitch – audio recuperado para Twitch",
   "short_name": "Reswitch",
   "version": "0.3.5",
-  "description": "Sustituye el audio silenciado de los VODs de Twitch por el audio del directo que grabó tu propio servidor.",
-  "permissions": ["storage"],
+  "description": "Vuelve a poner en los VOD de Twitch el audio que Twitch silencia, con la grabación del directo de tu propio servidor.",
+  "permissions": [
+    "storage"
+  ],
   "icons": {
     "16": "iconos/icono16.png",
     "32": "iconos/icono32.png",
@@ -21,9 +23,32 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.twitch.tv/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://www.twitch.tv/*"
+      ],
+      "js": [
+        "content.js",
+        "logica.js",
+        "reproductor.js",
+        "listas.js"
+      ],
+      "css": [
+        "reswitch.css"
+      ],
       "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "fondo.js"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "iconos/icono.svg"
+      ],
+      "matches": [
+        "https://www.twitch.tv/*"
+      ]
     }
   ]
 }

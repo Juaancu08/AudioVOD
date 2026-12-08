@@ -20,15 +20,56 @@ usuario y de su hermano.
 
 ## Decisiones tomadas
 
+- **Conectarse al servidor con la cuenta de Twitch (2026-12-08).** El aparato manda al servidor la sesión de Twitch que
+  ya tiene (la extensión, la de Chrome); el servidor la comprueba con Twitch, solo admite las cuentas de los dos
+  hermanos, la descarta sin guardarla y da al aparato un permiso propio; conectado, ya no depende de Twitch. Un código
+  corto de activación, solo de respaldo para aparatos sin sesión. Sin registrar ninguna app en Twitch. Sustituye a la
+  clave de cuatro palabras y al código con QR. Palabras del usuario: «lo hacemos así».
+- **La dirección del servidor, dentro de la app y la extensión (2026-12-08).** No se escribe en ningún aparato: se mete
+  al compilar desde un secreto de GitHub (nunca en git), con un modo escondido para cambiarla a mano. Queda escondida,
+  no cifrada; la seguridad es la cuenta de Twitch. Palabras del usuario: «vale, lo hacemos así». Sustituye a «La
+  dirección del servidor no va en el APK» (abajo) cuando se haga, en la parte 2. El dominio (comprado o DuckDNS, con
+  el nombre de Reswitch) está por decidir.
+- **Mejorar todo el servidor y que el audio cargue al momento al saltar (2026-12-08).** Las mejoras S1 a S10 de
+  `docs/REVISION.md` y medir y arreglar la espera del audio al adelantar o retrasar. Palabras del usuario: «¿no se puede
+  mejorar aún más el código de, por ejemplo, que cuando le doy a las flechas de dirección para adelantar o retrasar el
+  VOD hay veces que tarda un poquito en cargar el audio y cosas de esas? Aparte de mejorar todo lo demás, cambiar la
+  dirección del server a retwitch, etc.».
+
+- **El lote «Extensión y seguir por donde ibas», en dos partes y una sola versión (2026-12-08).** Parte 1: seguir por
+  donde ibas, la extensión y su instalador nuevo; parte 2, en otro chat: el servidor. Se publica una versión cuando el
+  lote entero está hecho. Palabras del usuario: «vale, pues el lote se divide en 2 y publicamos la versión cuando el
+  lote completo esté hecho».
+- **Un instalador mejor para la extensión, sin la tienda de Chrome (2026-12-08).** Doble clic, primera carga guiada y
+  al día sola desde la carpeta. Palabras del usuario: «¿se puede hacer un instalador mejor para la extensión?» y «pero...
+  ¿se puede hacer como parte de este lote?».
+
+- **Mejorar el servidor en este lote (2026-12-08).** Se analiza el grabador, se propone una lista de mejoras y una
+  forma de conectarse sin copiar el enlace largo, eliges qué se hace y se programa en el repositorio y se prueba en
+  local; se pone en el servidor solo con tu sí y sin directo en marcha. Si se perdiera una grabación, el respaldo es tu
+  copia de Stream Recorder. Palabras del usuario: «en este mismo lote vamos a poner también mejorar el server, ya que
+  creo que es una versión muy primitiva de lo que hicimos y podría estar mejor…» y «no te estoy diciendo que lo
+  cambiemos, solo mejorarlo, nos traemos el código aquí, lo mejoramos aquí y cuando termine la grabación lo
+  actualizamos».
+
+- **Antes de la tele, un lote de la extensión y de seguir por donde ibas (2026-12-08).** La extensión con la estética
+  de Reswitch y que el punto donde te quedas en un VOD sea el mismo en la web de Twitch, la tele y el móvil, cada
+  hermano con su cuenta. Va antes de las propuestas de la tele, que se retrasan un lote. Palabras del usuario: «vamos a
+  hacer un lote solo de la extensión y de seguir por donde estaba independientemente de si es en la web o en nuestra
+  app».
 - **El orden de la tele nueva (2026-12-08).** Primero las propuestas en Design de las pantallas de la tele que faltan
   (Siguiendo, Explorar, Buscar, la página del canal y el reproductor), como láminas únicas enganchadas a
   `TelePrototipo`. Después se programa en dos lotes: A, Inicio, Ajustes como lista única, el foco al abrir el
   reproductor y el anillo de foco; B, las demás pantallas. La tele nueva se publica solo con los dos lotes hechos, para
   que nunca se vea a medias. Al final, los ajustes se conectan al reproductor de la tele. Palabras del usuario: «vale».
-- **La extensión, con la estética de Reswitch (2026-12-08).** Su ventana y lo que pinta en la página de Twitch, con los
-  colores, la letra, el redondeo y los interruptores de Reswitch, en claro y oscuro según Chrome. Se propone en Design
-  junto con la tele y se programa después de ella. Palabras del usuario: «la extensión la tenemos olvidada, no se puede
-  modernizar al nuevo estilo?».
+- **La extensión, rediseñada entera (2026-12-08).** No basta con cambiarle el aspecto: se repiensa qué es y dónde vive.
+  La primera propuesta (la misma ventana con los colores de Reswitch) se rechazó. La nueva parte de llevar el centro al
+  reproductor de Twitch (un botón en sus controles con un panel), marcar en su barra los tramos silenciados
+  (recuperados o no) y en sus listas los VOD con grabación, y dejar la ventana de Chrome solo para configurar, con una
+  bienvenida la primera vez. Lo que va sobre Twitch sigue su tema; la ventana, el de Chrome. Nada pierde función. Se
+  programa antes que la tele. Palabras del usuario: «la extensión la tenemos olvidada, no se puede modernizar al nuevo
+  estilo?» y, al ver la primera propuesta, «pero... no quiero cambiar lo visual, quiero un rediseño completo de la
+  extensión». La propuesta (página «Extensión» del lienzo de aspecto) la aprobó el 2026-12-08: «me gusta».
 - **Interruptor apagado algo más oscuro en claro (2026-12-08).** De `#848494` a `#828292`, lo mínimo para llegar a
   3:1 sobre su pista. Palabras del usuario: «sí a las dos, oscurécelo y publica la 0.3.4».
 - **La paleta completa, sin colores nuevos (2026-12-08).** Los errores van en el rojo de «En directo» de Twitch y los

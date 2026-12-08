@@ -142,7 +142,7 @@ function navegador(info) {
         local: { get: (cfg, cb) => cb({ ...cfg, servidor: SERVIDOR, activo: true, ajusteMs: 0, indicador: false }) },
         onChanged: { addListener() {} },
       },
-      runtime: { onMessage: { addListener: f => { alMensaje = f; } } },
+      runtime: { onMessage: { addListener: f => { alMensaje = f; } }, getURL: r => 'chrome-extension://prueba/' + r },
     },
   };
   contexto.window = contexto;

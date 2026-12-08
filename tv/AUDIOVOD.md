@@ -56,6 +56,8 @@ Archivos de Xtra tocados, a propósito pocos:
 - `ui/player/ExoPlayerService.kt`: carga del VOD con la pista de audio del servidor y, si falla, sigue con la de
   Twitch en el mismo punto (`avodCambiar`). Si al restaurar el reproductor la lista o las calidades guardadas son las
   nuestras y ya no están en memoria (`AvodMovil.perdida`), `loadVideo` lo prepara otra vez, como al abrir el vídeo.
+  La posición donde empieza un VOD sale de `Repositorio.posicion` (la de tu cuenta de Twitch y, si no, la del
+  aparato), y `savePosition` y `updateSavedPosition` la mandan también a Twitch con `Repositorio.avisarTwitch`.
   Al construir el reproductor, `Depuracion.preparar` y `Depuracion.vigilar` enganchan la medida de sincronía (solo hace algo si se activa por adb). Tras cargar un VOD, una línea arranca `AvodMovil.vigilar`, que cambia
   de lista en el mismo punto al entrar y al salir de cada hueco de la grabación. Las listas del VOD y del directo se
   piden con `Repositorio.listaVod` y `urlDirecto`,

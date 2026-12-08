@@ -96,34 +96,8 @@
     }, { capture: true, passive: true });
   }
 
-  // ------------------------------------------------------------ aspecto del aviso sobre el vídeo
-
-  const ESTILOS = `
-.avod-chapa{position:absolute;top:12px;left:12px;z-index:20;display:flex;align-items:center;gap:8px;height:28px;
-  padding:0 12px 0 9px;border-radius:14px;font:600 12px/1 system-ui,"Segoe UI",sans-serif;letter-spacing:.01em;
-  white-space:nowrap;pointer-events:none;background:rgba(18,16,25,.82);backdrop-filter:blur(8px);
-  box-shadow:0 0 0 1px rgba(255,255,255,.09),0 6px 18px rgba(0,0,0,.4);transition:padding .25s ease,color .2s ease}
-.avod-chapa span{color:#f4f1fb}
-.avod-chapa i{display:flex;align-items:flex-end;gap:2px;width:13px;height:13px}
-.avod-chapa i b{flex:1;height:35%;border-radius:1.5px;background:currentColor}
-.avod-chapa.propio{color:#3ddc97}
-.avod-chapa.otro{color:#9a96ab}
-.avod-chapa.propio i b{animation:avod-eq .9s ease-in-out infinite}
-.avod-chapa.propio i b:nth-child(2){animation-delay:-.3s}
-.avod-chapa.propio i b:nth-child(3){animation-delay:-.6s}
-.avod-chapa.quieta i b{animation-play-state:paused}
-.avod-chapa.compacta{padding:0 8px}
-.avod-chapa.compacta span{display:none}
-@keyframes avod-eq{0%,100%{height:25%}50%{height:100%}}
-@media (prefers-reduced-motion:reduce){.avod-chapa i b{animation:none!important;height:70%}}`;
-
-  function ponerEstilos() {
-    if (document.getElementById('avod-estilos')) return;
-    const s = document.createElement('style');
-    s.id = 'avod-estilos';
-    s.textContent = ESTILOS;
-    document.head.appendChild(s);
-  }
+  // El aviso sobre el vídeo y lo demás que se pinta en Twitch llevan sus estilos en reswitch.css.
+  const ICONO = chrome.runtime.getURL('iconos/icono.svg');
 
   // ------------------------------------------------------------ una sesión por VOD
 
@@ -491,7 +465,9 @@
       if (Math.abs(a.playbackRate - vel) > 0.001) a.playbackRate = vel;
     }
 
-    // --- indicador sobre el vídeo
+    // --- aviso sobre el vídeo
+    // Sale unos segundos cada vez que cambia lo que suena y se va: lo que suena lo dice siempre el botón de Reswitch
+    // de los controles (reproductor.js). «Haz clic» y «Reintentando» se quedan hasta que se resuelven.
 
     pintar() {
       const mostrar = cfg.indicador && cfg.activo && this.estado === 'lista' && this.video && this.video.parentElement;
@@ -499,27 +475,37 @@
         if (this.chapa) { this.chapa.remove(); this.chapa = null; }
         return;
       }
-      if (!this.chapa || !this.chapa.isConnected) {
-        ponerEstilos();
-        this.chapa = document.createElement('div');
-        this.chapa.innerHTML = '<i><b></b><b></b><b></b></i><span></span>';
-        this.chapaTexto = this.chapa.querySelector('span');
-        this.chapaCambio = Date.now();
-        this.video.parentElement.appendChild(this.chapa);
-      }
       const propio = this.modo === 'propio';
       const texto = propio ? 'Audio recuperado'
         : this.faltaClic ? 'Haz clic para activar el audio'
         : this.reintentando ? 'Reintentando la descarga…'
         : this.cubierto ? 'Cargando audio…' : 'Tramo sin grabación';
-      if (this.chapaTexto.textContent !== texto) {
-        this.chapaTexto.textContent = texto;
-        this.chapaCambio = Date.now();
+      if (!this.chapa || !this.chapa.isConnected) {
+        this.chapa = document.createElement('div');
+        this.chapa.setAttribute('role', 'status');
+        this.video.parentElement.appendChild(this.chapa);
+        this.chapaTexto = null;
       }
-      // Se muestra entera unos segundos tras cada cambio y luego se recoge para no estorbar.
-      const clase = 'avod-chapa ' + (propio ? 'propio' : 'otro') +
-        (Date.now() - this.chapaCambio > 4000 && !this.faltaClic && !this.reintentando ? ' compacta' : '') +
-        (this.video.paused ? ' quieta' : '');
+      if (this.chapaTexto !== texto) {
+        this.chapaTexto = texto;
+        this.chapaCambio = Date.now();
+        this.chapa.textContent = '';
+        let marca;
+        if (propio) {
+          marca = document.createElement('img');
+          marca.src = ICONO;
+          marca.alt = '';
+        } else {
+          marca = document.createElement('span');
+          marca.className = 'rsw-ondas';
+          marca.append(document.createElement('b'), document.createElement('b'), document.createElement('b'));
+        }
+        const t = document.createElement('span');
+        t.textContent = texto;
+        this.chapa.append(marca, t);
+      }
+      const fijo = this.faltaClic || this.reintentando;
+      const clase = 'rsw-aviso' + (fijo || Date.now() - this.chapaCambio < 4000 ? '' : ' oculto');
       if (this.chapa.className !== clase) this.chapa.className = clase;
     }
 
@@ -615,9 +601,15 @@
     if (rehacer) reiniciar();
   });
 
+  function estado() {
+    return sesion ? sesion.resumen() : { vodId: idVod(), estado: !cfg.activo ? 'apagado' : idVod() ? 'buscando' : 'no_vod' };
+  }
+
   chrome.runtime.onMessage.addListener((msj, _quien, responder) => {
-    if (msj && msj.tipo === 'estado') {
-      responder(sesion ? sesion.resumen() : { vodId: idVod(), estado: cfg.activo ? 'no_vod' : 'apagado' });
-    }
+    if (msj && msj.tipo === 'estado') responder(estado());
   });
+
+  // Para el botón y el panel del reproductor (reproductor.js) y las marcas de las listas (listas.js), que van en
+  // este mismo mundo aislado de la extensión, no en el de la página de Twitch.
+  window.__reswitch = { estado, cfg: () => cfg };
 })();

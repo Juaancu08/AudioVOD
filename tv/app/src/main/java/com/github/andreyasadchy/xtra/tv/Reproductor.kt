@@ -461,16 +461,19 @@ class EstadoReproductor(
             }
         }
         val ahora = System.currentTimeMillis()
-        if (reproduciendo && ahora - ultimoGuardado > 10_000) guardar()
+        if (reproduciendo && ahora - ultimoGuardado > 10_000) guardar(forzar = false)
     }
 
-    fun guardar() {
+    /** Guarda la posición en el aparato y la manda a tu cuenta de Twitch ([forzar]: al pausar o cerrar, ya). */
+    fun guardar(forzar: Boolean = true) {
         ultimoGuardado = System.currentTimeMillis()
         // Al acabar el vídeo se guarda el principio, para que la próxima vez no «continúe» desde el final.
         val video = vod?.video ?: return
         val pos = if (terminado) 0L else player.currentPosition
         if (pos <= 0 && !desdeInicio && !terminado) return
         scope.launch { repo.guardarPosicion(video, pos) }
+        // Al acabar no se le manda nada a Twitch: así no se borra lo visto (la próxima vez empieza de nuevo igual).
+        if (!terminado) repo.avisarTwitch(video.id, pos, forzar, video.duracion * 1000L)
     }
 
     fun alternar() {

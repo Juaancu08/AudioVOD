@@ -120,7 +120,7 @@ if ($bash) {
 
 # --- Extensión de Chrome y herramientas en JavaScript
 if (-not (Invoke-Paso 'Extensión: JavaScript sin errores de sintaxis' $root {
-    foreach ($f in 'extension/content.js', 'extension/popup.js', 'herramientas/servir_video.js') {
+    foreach ($f in (Get-ChildItem extension -Filter *.js | ForEach-Object { "extension/$($_.Name)" }) + 'herramientas/servir_video.js') {
         node --check $f
         if ($LASTEXITCODE -ne 0) { break }
     }

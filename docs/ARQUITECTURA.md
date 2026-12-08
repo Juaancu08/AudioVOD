@@ -26,10 +26,10 @@ el directo.
 |---|---|---|
 | Grabador | `servidor/grabador.py` | Vigila los canales de `config.json`, pide el directo con `streamlink` y guarda el audio en trozos de unos 30 s, con su marca de tiempo original. Al acabar busca el VOD y guarda el ancla. Mantiene `indice.json`, borra lo más viejo (`dias_retencion`) y deja de guardar si el disco se llena. Sirve los archivos él mismo solo en pruebas (`--servir`). |
 | Instalador del servidor | `servidor/instalar.sh` | Monta el grabador en un Ubuntu: entorno de Python con `streamlink`, servicio `audio-vod`, clave de acceso y Caddy con HTTPS. Se puede repetir sin perder nada. |
-| Extensión de Chrome | `extension/` | `content.js`, en las páginas de twitch.tv: si el VOD tiene grabación, reproduce un `<audio>` propio igualado al vídeo y silencia el del vídeo (Web Audio). `popup.js`: dirección del servidor, grabaciones, ajuste fino y aviso de versión nueva. Manifest V3. |
+| Extensión de Chrome | `extension/` | En las páginas de twitch.tv: `content.js` es el motor del sonido (si el VOD tiene grabación, reproduce un `<audio>` propio igualado al vídeo y silencia el del vídeo con Web Audio) y el aviso que sale unos segundos sobre el vídeo; `reproductor.js`, el botón de Reswitch en los controles con su panel (qué suena, interruptor, ajuste fino, avisos) y los tramos silenciados en la barra; `listas.js`, la marca en las miniaturas con grabación; `logica.js`, lo que tiene lógica de esas dos; sus estilos, en `reswitch.css`. La ventana (`popup.html`, `popup.js`) es solo para configurar: bienvenida, servidor, últimas grabaciones, versión nueva y diagnóstico. `fondo.js` pone el punto del icono mientras falta el servidor. Manifest V3. |
 | App de tele y móvil | `tv/` | Xtra (subárbol de git) con lo propio en `tv/app/src/main/java/com/github/andreyasadchy/xtra/tv/`. En la tele abre una interfaz propia para el mando (`TvActivity`); en el móvil, la de Xtra con el audio del servidor enganchado. Detalle archivo por archivo en `tv/AUDIOVOD.md`. |
 | Herramientas | `herramientas/` | `vod_1440.py` (+ `descargar_1440.cmd`): descarga un VOD en 1440p con el audio completo; `servir_video.js`: sirve ese vídeo por la red de casa para VLC o Kodi. |
-| Publicación | `.github/workflows/publicar.yml`, `.github/workflows/probar-firma.yml`, `.github/actions/compilar`, `instalar-extension.cmd`, `VERSION` | Al subir una etiqueta, GitHub compila, firma con la firma de Reswitch (sus secretos), comprueba la huella (`tools/huella-firma.txt`) y crea la release. «Probar firma», lanzado a mano, hace lo mismo sin publicar. `instalar-extension.cmd` baja la extensión de la última release. |
+| Publicación | `.github/workflows/publicar.yml`, `.github/workflows/probar-firma.yml`, `.github/actions/compilar`, `instalar-extension.cmd`, `VERSION` | Al subir una etiqueta, GitHub compila, firma con la firma de Reswitch (sus secretos), comprueba la huella (`tools/huella-firma.txt`) y crea la release. «Probar firma», lanzado a mano, hace lo mismo sin publicar. `instalar-extension.cmd` baja la extensión de la última release a `%LOCALAPPDATA%\AudioVOD\extension`, guía la primera carga en Chrome y crea la tarea de Windows «Reswitch\Actualizar la extension», que cada hora lanza `extension/actualizar.ps1`: deja la versión nueva en la misma carpeta, con el manifiesto el último, y Chrome la usa al reiniciarse (la ventana lo avisa). No se recarga sola: `chrome.runtime.reload()` deja bloqueada una extensión descomprimida (comprobado en Chrome for Testing). |
 | Firma | `tools/crear-firma.ps1`, `tools/secretos-github.ps1` | Crean la firma de Reswitch (solo en `privado/firma/`) y la preparan para los secretos de GitHub. Los lanza el usuario. |
 | Comprobación | `tools/check.ps1` | Ver `docs/HERRAMIENTAS.md`. |
 
@@ -70,6 +70,9 @@ n_tramas]], en_directo, actualizado}`.
 viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es la de Xtra.
 
 **En Chrome:** `chrome.storage.local` de la extensión: `servidor`, `activo`, `ajusteMs`, `indicador`, `ultimaVersion`.
+
+**En tu cuenta de Twitch:** el punto donde te quedaste en cada VOD (el mismo que guarda la web). La app lo lee al abrir un
+VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 
 ## Por dónde pasa un VOD en la app
 
@@ -125,6 +128,9 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
   estos. Un ajuste nuevo va en el catálogo; la prueba `CatalogoAjustesTest` avisa si Xtra trae uno que no está.
 - **Audio en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos), dice qué suena (`suena`, «Audio
   completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` y marca las tarjetas con `etiquetar()`.
+- **Actualizaciones de la extensión:** `actualizar.ps1` (dentro de la extensión) y la tarea de Windows que crea
+  `instalar-extension.cmd`, que también pone la primera copia con él (`-Desde`); la ventana avisa con «Versión X lista»
+  cuando la carpeta ya tiene una nueva. Sin Chrome Web Store (`docs/PLAN.md`).
 - **Actualizaciones:** `Actualizador.ultima()` (solo el APK `ARCHIVO_APK` de la release, con `version()`), `esMasNueva()`, `puedeInstalar()` y `pedirPermiso()` (el permiso de
   instalar, antes de descargar), `instalar()` con `PackageInstaller` y `ReceptorInstalacion`; `VersionNueva` lo lleva
   en pantalla (buscar, preguntar, descargar) y la usan la tele (al abrir la app y en Ajustes) y el móvil («Buscar versión
@@ -133,7 +139,14 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
   actualizarse.
 - **Tramos silenciados:** `Repositorio.analizarVod()`, `tramos()`, con caché `tramosEnCache()` / `guardarTramos()`;
   resumen en texto `resumenTramos()` (`Tema.kt`).
-- **Seguir viendo y posición:** `Repositorio.recientes()`, `posicion()`, `guardarPosicion()`.
+- **Seguir viendo y posición:** `Repositorio.posicion()` da dónde empezar un VOD: lo de tu cuenta de Twitch (como mucho
+  3 s de espera) salvo que lo del aparato sea más nuevo, y sin sesión o si no responde, lo del aparato; `guardarPosicion()` lo guarda en el aparato y `avisarTwitch()` lo manda a
+  Twitch (cada 30 s, al pausar y al cerrar; nunca el principio ni al acabar), en la tele (`Reproductor.guardar`) y en
+  el móvil (`ExoPlayerService`). Las consultas a Twitch y sus reglas, en `PosicionTwitch` (con su prueba).
+  «Seguir viendo» de la tele (`Modelo.recargarRecientes`) une `recientes()` del aparato con `vistosEnTwitch()`.
+- **Extensión en la página de Twitch:** el estado del VOD lo publica `content.js` (`window.__reswitch.estado()`); lo
+  pintan `reproductor.js` y `listas.js` con la lógica de `logica.js`. Lo que Twitch silenció se lee sin sesión
+  (`muteInfo`, con el identificador de la web).
 - **Twitch:** canales seguidos, directos (seguidos, populares, por juego), búsqueda, clips, vídeos de un canal, inicio de
   sesión con código (`pedirCodigo()`, `comprobarCodigo()`), todo en `Repositorio`.
 - **Piezas de la tele:** `Boton`, `BotonIcono`, `TarjetaVideo`, `TarjetaCanal`, `TarjetaJuego`, `Miniatura`,

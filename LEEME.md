@@ -40,10 +40,11 @@ pon el servidor en Reswitch ([`docs/MUDANZA.md`](docs/MUDANZA.md)).
 
 1. En la página `chrome://extensions` que se abre, activa «Modo de desarrollador».
 2. Pulsa «Cargar descomprimida» y pega la ruta, que ya está copiada.
-3. Abre la extensión y pon la dirección de tu servidor.
+3. Pulsa el icono de Reswitch en la barra de Chrome: te da la bienvenida y te lleva a poner tu servidor.
 
-La extensión avisa cuando hay una versión nueva. Para actualizarla basta con volver a abrir
-`instalar-extension.cmd` y pulsar el botón de recargar de la tarjeta de Reswitch (antes, Audio VOD).
+Después se pone al día sola: el instalador deja una tarea de Windows que cada hora baja la versión
+nueva a la misma carpeta, y la extensión la usa. Si alguna vez no llega, vuelve a abrir
+`instalar-extension.cmd`.
 
 
 ## 1. Probarlo primero en tu PC (opcional, 5 minutos)
@@ -91,13 +92,17 @@ El grabador arranca solo con la máquina y se reinicia si falla. Para ver qué h
 
 ## 3. Instalar la extensión
 
+En Windows, con `instalar-extension.cmd` (arriba). A mano, en cualquier sistema:
+
 1. Abre `chrome://extensions` y activa **Modo de desarrollador** (arriba a la derecha).
 2. Pulsa **Cargar descomprimida** y elige la carpeta `extension`.
-3. Pulsa el icono de la extensión, pega la dirección del servidor y pulsa **Probar conexión**.
+3. Pulsa el icono de Reswitch, «Poner mi servidor», pega la dirección del servidor y pulsa **Conectar**.
 
-A partir de ahí no hay que hacer nada: al abrir un VOD del que haya grabación verás sobre el vídeo
-el aviso **♪ Audio recuperado**. El volumen y el silencio se siguen controlando con los botones de
-Twitch. Donde no haya grabación suena el audio normal de Twitch.
+A partir de ahí no hay que hacer nada. Los VOD con grabación llevan el icono de Reswitch en su
+miniatura, y al abrir uno suena tu grabación. El botón de Reswitch del reproductor, junto al
+engranaje, dice qué suena y deja apagarla o ajustarla; en la barra del vídeo, en morado lo que
+Twitch silenció y tu grabación recupera, y en rojo lo que no. El volumen y el silencio se siguen
+controlando con los botones de Twitch. Donde no haya grabación suena el audio normal de Twitch.
 
 ---
 

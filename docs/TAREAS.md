@@ -80,6 +80,28 @@ guardar. Publicado en la 0.3.4 (2026-12-08). Para probar: Móvil nuevo 22 a 28 y
 grande se encoge al bajar y la lupa abre el buscador de Material a pantalla completa, como en la propuesta aprobada en
 Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
 
+**Lote «Extensión y seguir por donde ibas» (2026-12-08, en curso), en dos partes y una sola versión al final**
+(decidido por ti, `docs/PLAN.md`). Va antes de las propuestas de la tele (Móvil nuevo 35), que se retrasan un lote.
+- **Parte 1:** seguir por donde ibas (Seguir donde lo dejé 1 y 2), la extensión rediseñada (Móvil nuevo 36) y su
+  instalador nuevo (Móvil nuevo 37). Se cierra con check, revisión y commit, sin publicar.
+- **Parte 2, en un chat nuevo:** el servidor (Servidor 2 a 4 y Conectar fácil). El análisis está en `docs/REVISION.md`
+  («El servidor»); el grabador del servidor es el del repositorio. Lo decidido por ti (`docs/PLAN.md`):
+  1. Todas las mejoras S1 a S10, empezando por S4 (actualizar sin cortar un directo, con vuelta atrás) y S5 (pruebas).
+  2. Conectarse con la cuenta de Twitch: el aparato manda al servidor la sesión de Twitch que ya tiene; el servidor la
+     comprueba con Twitch (validate), solo admite las dos cuentas de los hermanos, la descarta sin guardarla y da al
+     aparato un permiso propio. La extensión, con la sesión de Twitch de Chrome. El código corto de activación, solo de
+     respaldo para un aparato sin sesión. Primero, comprobar que el validate de Twitch acepta esas sesiones; lo que se
+     vea (página de activación, lista de aparatos), antes en Design.
+  3. La dirección del servidor, dentro de la app y la extensión al compilar, desde un secreto de GitHub (nunca en git;
+     el secreto lo crea el usuario: preparar el script o los pasos), con un modo escondido de cambiarla a mano.
+  4. Que el audio cargue al momento al saltar con las flechas (tele, móvil y extensión): medir antes dónde se va el
+     tiempo y dejar su prueba.
+  5. La dirección con el nombre de Reswitch, conviviendo con la vieja hasta que todos los aparatos se pasen solos.
+     Falta que decidas si compras un dominio o sigues con DuckDNS (el subdominio nuevo lo crearías tú: preparar los
+     pasos).
+  Todo se programa y se prueba en local. Al final, la pregunta de la versión (con todo el lote) y, aparte, «¿Lo pongo
+  en el servidor?», sin directo en marcha.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -88,11 +110,6 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
 3. El `LEEME.md` explica montar el servidor en Oracle, que no se usó. ¿Lo reescribo para Google Cloud (por si tu hermano
    o alguien monta el suyo) o basta con instalar la app y la extensión?
 4. ¿Hacemos una revisión del código entera, como en AceFlow, antes de seguir añadiendo cosas? (objetivo «Revisión»).
-5. Conectar al servidor sin tener que recordar la dirección larga (objetivo «Conectar fácil»): la propuesta es una
-   clave de cuatro palabras y escribir solo «nombre/palabras». ¿Te vale así, o prefieres otra forma? ¿Y en qué puesto
-   va: justo después de «Actualizaciones solas»?
-6. Que el punto donde te quedas en un VOD sea el mismo en todas partes, también en la web de Twitch (objetivo «Seguir
-   donde lo dejé»): ¿en qué puesto lo quieres?
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -131,7 +148,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 ## Conectar fácil
 
 > Que poner el servidor en un aparato o en Chrome no obligue a recordar una dirección de 32 letras y números. Lo pidió
-> el usuario el 2026-12-06. Forma y puesto por decidir (Espera por ti, 5).
+> el usuario el 2026-12-06. Va en el lote «Extensión y seguir por donde ibas» (2026-12-08): la forma se te propone con
+> el análisis del servidor (Servidor 2) y la eliges tú; estas tareas se reescriben entonces.
 
 - [ ] Servidor · Una clave fácil de recordar (cuatro palabras) en lugar de la de 32 letras y números
   > Hecho cuando el servidor acepta la clave nueva, la vieja sigue valiendo hasta que todos los aparatos (también los
@@ -148,14 +166,24 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 
 > Que el punto donde te quedas en un VOD sea el mismo en todas partes, también en la web de Twitch. Hoy la app guarda la
 > posición solo en cada aparato (como Xtra) y Twitch guarda la suya en tu cuenta. Lo pidió el usuario el 2026-12-06.
-> Puesto por decidir (Espera por ti, 6).
+> Va en el lote «Extensión y seguir por donde ibas», antes de las propuestas de la tele (decidido por ti el
+> 2026-12-08, `docs/PLAN.md`). Cada hermano, con lo suyo: según su cuenta de Twitch. Se prueba con tu cuenta en la
+> tele virtual: inicias sesión tú con el código (decidido por ti el 2026-12-08: «la mía mismo»).
 
-- [ ] Interno · Comprobar si Twitch deja leer y guardar desde la app el punto donde te quedaste en un VOD
-  > Hecho cuando se sabe si se puede y cómo, probado con una cuenta con sesión iniciada. Si no se puede, se te dice antes
-  > de seguir con este objetivo.
-- [ ] Tele · El punto donde te quedas en un VOD es el mismo en Chrome, la tele y el móvil
-  > Hecho cuando dejas un VOD en la hora 2 en Chrome y la tele lo abre en la hora 2, y al revés (y lo mismo con el
-  > móvil).
+- [x] Interno · Comprobar si Twitch deja leer y guardar desde la app el punto donde te quedaste en un VOD
+  > Hecho cuando se sabe, con datos, qué guarda la web de Twitch y cómo, qué trae ya Xtra y qué pasa con la sesión de la
+  > tele, y si la app puede leerlo y guardarlo con la sesión de cada cuenta. Comprobado el 2026-12-08 con tu cuenta en
+  > la tele virtual: con la sesión de la app se lee y se guarda el punto de cada VOD (`viewingHistory` y
+  > `updateUserViewedVideo`, del GQL interno de Twitch). La lista de lo visto de tu cuenta (`viewedVideos`) llega vacía,
+  > por las dos formas de pedirla. Nada en el servidor.
+- [~] Tele · El punto donde te quedas en un VOD es el mismo en Chrome, la tele y el móvil (cuando puedas, el móvil)
+  > Hecho cuando un VOD dejado en un punto en la web aparece en ese punto en «Continuar» de la tele y del móvil, y al
+  > revés, con su prueba automática (`PosicionTwitchTest`). Comprobado con tu cuenta el 2026-12-08: el VOD que dejaste
+  > en la web en 3:15:00 salió primero en «Seguir viendo» de la tele virtual en 3:15:02 y «Continuar» empezó ahí;
+  > dejado en la tele en 3:20:12, tu Chrome empezó ahí («perfecto, funciona lo del vod»). «Seguir viendo» pregunta a
+  > Twitch por los últimos VOD de tus canales seguidos y los vistos en la tele (la lista de Twitch de lo visto llega
+  > vacía): un VOD de un canal que no sigues, visto solo en la web, no sale en la fila, pero al abrirlo empieza en su
+  > punto. Falta, para ti, el móvil: en un VOD que dejaste a medias en Chrome o en la tele, la app del móvil empieza ahí.
 
 ## En el Chromecast
 
@@ -422,18 +450,57 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Siguiendo, Explorar, Buscar, la página del canal y el reproductor de la tele, cada una como lámina única enganchada
   > a `TelePrototipo.dc.html`, con la estética del móvil adaptada al mando. Va antes de programar la tele (Móvil nuevo
   > 4, decidido por ti el 2026-12-08). Hecho cuando apruebas cada propuesta en Design.
-- [ ] Chrome · La extensión con la estética de Reswitch
-  > Idea tuya (2026-12-08): «la extensión la tenemos olvidada, no se puede modernizar al nuevo estilo?». La ventana de
-  > la extensión y lo que pinta en la página de Twitch, con los colores, la letra, el redondeo y los interruptores de
-  > Reswitch, en claro y oscuro según Chrome. Se propone antes en Design (lámina y prototipo), junto con las
-  > propuestas de la tele, y se programa después de la tele. Hecho cuando apruebas la propuesta y, en un Chrome
-  > aparte, la ventana y la página se ven como en ella.
+- [~] Chrome · La extensión, rediseñada entera
+  > Idea tuya (2026-12-08): «la extensión la tenemos olvidada, no se puede modernizar al nuevo estilo?»; y, al ver la
+  > primera propuesta (solo el aspecto), «quiero un rediseño completo de la extensión» (`docs/PLAN.md`). Un botón de
+  > Reswitch en los controles del reproductor de Twitch con su panel, los tramos silenciados en su barra, la marca de
+  > audio completo en sus listas y la ventana de Chrome solo para configurar, con bienvenida. Va en el lote «Extensión y
+  > seguir por donde ibas», antes de las propuestas de la tele. Se propone antes en Design, en la página «Extensión»
+  > del lienzo (láminas únicas y prototipo, con el contenido de verdad). Hecho cuando apruebas la propuesta y, en un
+  > Chrome de pruebas aparte (nunca el tuyo), todo se ve como en ella, sobre Twitch en claro y en oscuro y la ventana
+  > según Chrome, y nada pierde función (el servidor, el interruptor, el ajuste fino, el aviso, las grabaciones, la
+  > versión nueva y el diagnóstico). Propuesta aprobada por ti el 2026-12-08 («me gusta»). Twitch dice sin sesión qué
+  > silenció en cada VOD (`muteInfo`). Probado en un Chrome aparte con una grabación de prueba local: la ventana
+  > (bienvenida, poner el servidor con su error, normal) en claro y en oscuro; en un VOD, el botón junto al engranaje,
+  > su panel, los tramos en la barra y el aviso; en la lista del canal, la marca. Cambio respecto a la propuesta: la
+  > marca de las miniaturas va arriba a la derecha, porque a la izquierda Twitch pone la duración. Para ti, con la
+  > versión nueva en tu Chrome: la ventana te enseña el servidor y las últimas grabaciones; en un VOD grabado, el botón
+  > de Reswitch junto al engranaje abre el panel (interruptor, ajuste fino, avisos); en la barra del vídeo, en morado lo
+  > silenciado que recupera tu grabación y en rojo lo que no; en la lista de vídeos de un canal grabado, el icono redondo
+  > en las miniaturas con grabación.
+- [~] Chrome · Un instalador de la extensión mejor, que la mantiene al día sola (cuando puedas)
+  > Tus palabras (2026-12-08): «¿se puede hacer un instalador mejor para la extensión?» y «¿se puede hacer como parte
+  > de este lote?» (la tienda de Chrome tarda en revisar cada versión; seguimos sin ella, en modo desarrollador). Un
+  > doble clic que baja la última versión a una carpeta fija y guía la primera carga; una tarea de Windows que mantiene
+  > esa carpeta al día; y la extensión, al ver una versión nueva en su carpeta, se recarga sola sin reiniciar Chrome.
+  > Hecho cuando, en un Windows o un perfil de Chrome de pruebas, instalar es un doble clic y unos pocos pasos guiados,
+  > y una versión nueva llega sola sin repetir la instalación. Hecho así: el instalador baja la última versión, la deja
+  > en la carpeta fija con `actualizar.ps1` y crea la tarea de Windows «Reswitch\Actualizar la extension» (cada hora,
+  > sin ventana, sin ser administrador), que deja ahí cada versión nueva; Chrome la usa al reiniciarse y la ventana lo
+  > avisa («Versión X lista: cierra Chrome del todo y vuelve a abrirlo»). Que se recargue sola sin reiniciar Chrome no
+  > se puede: probado en Chrome for Testing, `chrome.runtime.reload()` deja la extensión bloqueada. Probado en una
+  > carpeta y con una tarea de pruebas (ya borrada): pasa de una versión vieja a la última, quita lo que sobra y el
+  > manifiesto va el último; en Chrome for Testing, al reiniciar, carga la versión nueva. Para ti, cuando se publique:
+  > abre el `instalar-extension.cmd` nuevo una vez; con la versión siguiente, al cerrar y abrir Chrome, la extensión
+  > ya es la nueva sin hacer nada.
 
 ## Servidor
 
 - [ ] Servidor · Saber cuánto crédito de Google Cloud queda y hasta cuándo llega (cuando puedas)
   > Lo miras tú en tu cuenta de Google Cloud (Claude no entra). Hecho cuando está apuntado en `privado/PRIVADO.md` con
   > la fecha en que se acaba y qué pasa entonces.
+- [>] Interno · Analizar el grabador y proponer mejoras, y una forma de conectarse sin copiar el enlace largo
+  > Tus palabras (2026-12-08): «es una versión muy primitiva de lo que hicimos y podría estar mejor… el link es muy
+  > largo y tengo que estar siempre copiando y poniendo». Hecho cuando tienes una lista de mejoras (qué falla hoy, qué
+  > ganas, riesgo y trabajo) y una forma recomendada de conectarse que vale para la tele, el móvil y la extensión sin
+  > bajar la seguridad, y eliges qué se hace. Sin tocar el servidor (solo mirar su estado).
+- [x] Interno · Comprobar que el código del repositorio es el que corre en el servidor
+  > Hecho cuando se sabe, solo mirando, si el grabador del servidor es igual al del repositorio. Comprobado el
+  > 2026-12-08 (solo lectura): es el mismo archivo, byte a byte; streamlink 8.6.3.
+- [ ] Servidor · Las mejoras que elijas, programadas aquí y probadas en local
+  > Hecho cuando cada mejora elegida tiene su prueba, pasa el check y funciona en un servidor de pruebas local, nunca en
+  > el de verdad. Ponerlo en el servidor es aparte: solo con tu sí, sin directo en marcha y con forma de volver atrás.
+  > Si se perdiera una grabación, el respaldo es tu copia de Stream Recorder, que se subiría con tu sí.
 
 ## Pruebas
 

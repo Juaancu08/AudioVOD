@@ -4,227 +4,144 @@
 <meta charset="utf-8">
 <title>Reswitch</title>
 <style>
+  @font-face { font-family: "Inter"; src: url(fuentes/inter_400.ttf); font-weight: 400; }
+  @font-face { font-family: "Inter"; src: url(fuentes/inter_500.ttf); font-weight: 500; }
+  @font-face { font-family: "Inter"; src: url(fuentes/inter_600.ttf); font-weight: 600 700; }
+  @font-face { font-family: "Space Grotesk"; src: url(fuentes/grotesk_700.ttf); font-weight: 700; }
+  /* Colores de docs/DISENO.md: oscuro y claro, según Chrome. */
   :root {
     color-scheme: dark;
-    --fondo: #111016; --tarjeta: #1a1823; --campo: #14121b; --borde: #2e2a3d;
-    --texto: #f4f1fb; --tenue: #a29eb5;
-    --acento: #9d7bff; --acento-fuerte: #7c54f5; --sobre-acento: #ffffff;
-    --bien: #3ddc97; --bien-fondo: rgba(61, 220, 151, .09); --bien-borde: rgba(61, 220, 151, .38);
-    --espera: #ffb454; --mal: #ff7a7a; --pista: #2c2839;
+    --bg: #0E0E10; --bloque: #1F1F23; --alto: #26262C; --texto: #EFEFF1; --texto2: #ADADB8; --borde: #848494;
+    --prim: #D1B3FF; --sobrePrim: #23094E; --contPrim: #330C6E; --sobreCont: #E3D1FF;
+    --directo: #FF8280; --sobreDirecto: #0E0E10; --ok: #5CFFBE; --error: #FF8280;
   }
   @media (prefers-color-scheme: light) {
     :root {
       color-scheme: light;
-      --fondo: #f5f3fa; --tarjeta: #ffffff; --campo: #f5f3fa; --borde: #dbd6e8;
-      --texto: #1b1826; --tenue: #635d78;
-      --acento: #6b3fe0; --acento-fuerte: #5a2fd0;
-      --bien: #0b8552; --bien-fondo: rgba(11, 133, 82, .07); --bien-borde: rgba(11, 133, 82, .4);
-      --espera: #9a5b05; --mal: #bf2f28; --pista: #e3deef;
+      --bg: #F7F7F8; --bloque: #FFFFFF; --alto: #E6E6EA; --texto: #0E0E10; --texto2: #53535F; --borde: #828292;
+      --prim: #772CE8; --sobrePrim: #FFFFFF; --contPrim: #E3D1FF; --sobreCont: #330C6E;
+      --directo: #E91916; --sobreDirecto: #FFFFFF; --ok: #00A86B; --error: #E91916;
     }
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; width: 360px; padding: 14px 14px 16px; background: var(--fondo); color: var(--texto);
-    font: 13px/1.45 system-ui, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased;
-  }
+  body { margin: 0; width: 360px; padding: 16px 12px 12px; background: var(--bg); color: var(--texto);
+         font: 15px/1.4 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   button, input { font: inherit; color: inherit; }
-  :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
-
-  /* cabecera */
-  .cab { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .cab img { display: block; border-radius: 8px; }
-  .marca { flex: 1; line-height: 1.15; }
-  .marca strong { display: block; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
-  .marca span { font-size: 11.5px; color: var(--tenue); }
-
-  /* interruptor */
-  .interruptor { position: relative; flex: none; width: 40px; height: 24px; cursor: pointer; }
-  .interruptor input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .interruptor span { position: absolute; inset: 0; border-radius: 12px; background: var(--pista); transition: background .15s; pointer-events: none; }
-  .interruptor span::after {
-    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
-    background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .15s;
-  }
-  .interruptor input:checked + span { background: var(--acento-fuerte); }
-  .interruptor input:checked + span::after { transform: translateX(16px); }
-  .interruptor input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: 2px; }
-
-  /* estado del VOD */
-  .estado {
-    --tono: var(--tenue);
-    padding: 14px; border: 1px solid var(--borde); border-radius: 14px; background: var(--tarjeta);
-  }
-  .estado[data-tono="bien"] {
-    --tono: var(--bien); border-color: var(--bien-borde);
-    background: linear-gradient(var(--bien-fondo), var(--bien-fondo)), var(--tarjeta);
-  }
-  .estado[data-tono="espera"] { --tono: var(--espera); }
-  .estado[data-tono="mal"] { --tono: var(--mal); }
-  .arriba { display: flex; align-items: center; gap: 12px; }
-  .eq { flex: none; display: flex; align-items: flex-end; gap: 3px; width: 27px; height: 24px; color: var(--tono); }
-  .eq b { flex: 1; height: 45%; border-radius: 2px; background: currentColor; }
-  .eq b:nth-child(2) { height: 80%; }
-  .eq b:nth-child(3) { height: 100%; }
-  .eq b:nth-child(4) { height: 65%; }
-  .eq b:nth-child(5) { height: 35%; }
-  .estado[data-sonando="1"] .eq b { animation: eq .9s ease-in-out infinite; }
-  .estado[data-sonando="1"] .eq b:nth-child(2) { animation-delay: -.25s; }
-  .estado[data-sonando="1"] .eq b:nth-child(3) { animation-delay: -.55s; }
-  .estado[data-sonando="1"] .eq b:nth-child(4) { animation-delay: -.1s; }
-  .estado[data-sonando="1"] .eq b:nth-child(5) { animation-delay: -.4s; }
-  @keyframes eq { 0%, 100% { height: 20%; } 50% { height: 100%; } }
-  @media (prefers-reduced-motion: reduce) { .estado .eq b { animation: none !important; height: 60%; } }
-  .titular { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
-  .detalle { margin: 2px 0 0; font-size: 12.5px; color: var(--tenue); overflow-wrap: anywhere; }
-  .detalle:empty { display: none; }
-
-  .linea { position: relative; height: 10px; margin: 16px 0 6px; }
-  .pista { position: absolute; inset: 0; border-radius: 5px; background: var(--pista); overflow: hidden; }
-  .pista i { position: absolute; top: 0; bottom: 0; min-width: 2px; background: var(--bien); }
-  .cursor { position: absolute; top: -4px; width: 2px; height: 18px; margin-left: -1px; border-radius: 1px;
-            background: var(--texto); box-shadow: 0 0 0 1px var(--tarjeta); }
-  .pie-linea { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--tenue);
-               font-variant-numeric: tabular-nums; }
-
-  /* bloques */
-  .bloque { margin-top: 16px; }
-  h2 { margin: 0 0 7px; font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
-  .caja { border: 1px solid var(--borde); border-radius: 12px; background: var(--tarjeta); }
-
-  .servidor-ok { display: flex; align-items: center; gap: 9px; padding: 10px 12px; }
-  .punto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--bien); }
-  .servidor-ok .datos { flex: 1; min-width: 0; line-height: 1.25; }
-  .servidor-ok strong { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .servidor-ok small { font-size: 11.5px; color: var(--tenue); }
-  .enlace { padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--acento); font-weight: 600; cursor: pointer; }
-  .enlace:hover { text-decoration: underline; }
-
-  .formulario { padding: 12px; }
-  .formulario input {
-    width: 100%; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--campo);
-  }
-  .formulario input::placeholder { color: var(--tenue); opacity: .7; }
-  .formulario .botones { display: flex; gap: 8px; margin-top: 8px; }
-  .primario { padding: 7px 14px; border: 0; border-radius: 8px; background: var(--acento-fuerte); color: var(--sobre-acento);
-              font-weight: 600; cursor: pointer; }
-  .primario:hover { filter: brightness(1.1); }
-  .secundario { padding: 7px 12px; border: 1px solid var(--borde); border-radius: 8px; background: none; cursor: pointer; }
-  #prueba { margin: 8px 0 0; font-size: 12.5px; overflow-wrap: anywhere; }
-  #prueba:empty { display: none; }
-  #prueba.mal { color: var(--mal); }
-
-  .lista { margin: 0; padding: 4px; list-style: none; }
-  .lista button {
-    display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 8px;
-    background: none; text-align: left; cursor: pointer;
-  }
-  .lista button:hover:not(:disabled) { background: var(--campo); }
-  .lista button:disabled { cursor: default; opacity: .6; }
-  .lista .quien { flex: 1; min-width: 0; line-height: 1.25; }
-  .lista .quien strong { display: block; font-weight: 600; }
-  .lista .quien small { font-size: 11.5px; color: var(--tenue); }
-  .etiqueta { flex: none; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .04em;
-              color: var(--mal); border: 1px solid currentColor; }
-  .abrir { flex: none; font-size: 12px; color: var(--acento); font-weight: 600; }
-  .vacio { margin: 0; padding: 10px 12px; font-size: 12.5px; color: var(--tenue); }
-
-  .ajuste { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
-  .ajuste + .ajuste { border-top: 1px solid var(--borde); }
-  .ajuste .nombre { flex: 1; line-height: 1.25; }
-  .ajuste .nombre small { display: block; font-size: 11.5px; color: var(--tenue); }
-  .paso { display: flex; align-items: center; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
-  .paso button { width: 28px; height: 28px; border: 0; background: none; font-size: 16px; line-height: 1; cursor: pointer; }
-  .paso button:hover { background: var(--campo); }
-  .paso .valor { width: 64px; font-size: 12.5px; font-variant-numeric: tabular-nums; border-left: 1px solid var(--borde);
-                 border-right: 1px solid var(--borde); }
-  .nueva { display: flex; flex-direction: column; gap: 3px; margin-top: 12px; padding: 10px 12px; border-radius: 10px;
-    background: rgba(61,220,151,.12); box-shadow: inset 0 0 0 1px rgba(61,220,151,.35); color: inherit; text-decoration: none; }
-  .nueva:hover { background: rgba(61,220,151,.18); }
-  .nueva strong { color: #3ddc97; font-size: 13px; }
-  .nueva small { color: var(--tenue); font-size: 11.5px; line-height: 1.35; }
-  .pie { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding: 0 4px;
-         font-size: 11.5px; color: var(--tenue); }
-  .pie .enlace { font-size: 11.5px; font-weight: 500; color: var(--tenue); }
-  .pie .enlace:hover { color: var(--acento); }
+  button { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; }
+  :focus-visible { outline: 2px solid var(--prim); outline-offset: 2px; }
   [hidden] { display: none !important; }
+  img.icono { display: block; border-radius: 22%; }
+  .nombre { font: 700 22px/28px "Space Grotesk", Inter, sans-serif; letter-spacing: -.01em; flex: 1; }
+  .t1 { font-size: 15px; font-weight: 500; line-height: 21px; }
+  .t2 { font-size: 13px; line-height: 18px; color: var(--texto2); }
+  .lleno { height: 48px; padding: 0 24px; border-radius: 24px; background: var(--prim); color: var(--sobrePrim);
+           font-weight: 600; transition: border-radius .15s; }
+  .lleno:active { border-radius: 12px; }
+  .lleno:disabled { opacity: .6; cursor: default; }
+  .texto-boton { height: 40px; padding: 0 12px; border-radius: 20px; color: var(--prim); font-weight: 600; font-size: 14px; flex: none; }
+  .texto-boton:hover { background: var(--alto); }
+
+  /* bienvenida */
+  .bienvenida { display: flex; flex-direction: column; gap: 20px; padding: 12px 8px 8px; }
+  .bienvenida h1 { margin: 0; font: 700 28px/34px "Space Grotesk", Inter, sans-serif; }
+  .bienvenida p { margin: 8px 0 0; color: var(--texto2); line-height: 22px; }
+  .pasos { display: flex; flex-direction: column; gap: 14px; background: var(--bloque); border-radius: 20px; padding: 16px; }
+  .paso { display: flex; gap: 14px; align-items: flex-start; }
+  .paso b { width: 28px; height: 28px; border-radius: 50%; background: var(--contPrim); color: var(--sobreCont); font-size: 14px;
+            display: flex; align-items: center; justify-content: center; flex: none; }
+
+  /* poner el servidor */
+  .barra { display: flex; align-items: center; gap: 4px; }
+  .volver { width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; }
+  .volver:hover { background: var(--alto); }
+  .formulario { display: flex; flex-direction: column; gap: 6px; padding: 16px 8px 0; }
+  .formulario input { height: 56px; padding: 0 16px; border: 1px solid var(--borde); border-radius: 16px; background: transparent; }
+  .formulario input:focus { border: 2px solid var(--prim); padding: 0 15px; outline: none; }
+  .formulario input.mal { border: 2px solid var(--error); padding: 0 15px; }
+  #prueba.mal { color: var(--error); }
+  .formulario .acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+  /* normal */
+  .cab { display: flex; align-items: center; gap: 12px; padding: 0 4px 4px; }
+  .sec { font-size: 14px; font-weight: 600; color: var(--texto2); padding: 20px 12px 8px; }
+  .grupo { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .grupo > :first-child, .grupo > :first-child > .fila { border-top-left-radius: 20px; border-top-right-radius: 20px; }
+  .grupo > :last-child, .grupo > :last-child > .fila { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+  .fila { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; min-height: 60px; background: var(--bloque);
+          width: 100%; border-radius: 4px; }
+  button.fila:hover:not(:disabled) { background: var(--alto); }
+  button.fila:disabled { cursor: default; }
+  .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .txt .t1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; margin: 0 8px; }
+  .directo { height: 24px; padding: 0 10px; border-radius: 12px; background: var(--directo); color: var(--sobreDirecto);
+             font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; flex: none; }
+  .abrir { color: var(--prim); font-size: 14px; font-weight: 600; flex: none; }
+  .ico { width: 24px; height: 24px; color: var(--texto2); flex: none; display: flex; align-items: center; justify-content: center; }
+  .nueva { margin-top: 16px; background: var(--contPrim); color: var(--sobreCont); border-radius: 20px; padding: 14px 16px; display: flex;
+           gap: 12px; align-items: flex-start; text-decoration: none; }
+  .nueva strong { display: block; font-size: 15px; line-height: 21px; }
+  .nueva small { display: block; font-size: 13px; line-height: 18px; margin-top: 2px; }
+  @media (prefers-reduced-motion: reduce) { .lleno { transition: none; } }
 </style>
 </head>
 <body>
-  <header class="cab">
-    <img src="iconos/icono48.png" width="30" height="30" alt="">
-    <div class="marca"><strong>Reswitch</strong><span>Audio recuperado para Twitch</span></div>
-    <label class="interruptor" title="Activar o desactivar la extensión">
-      <input type="checkbox" id="activo" aria-label="Usar el audio grabado en los VODs"><span></span>
-    </label>
-  </header>
 
-  <section class="estado" id="estado" data-tono="neutro" data-sonando="0" role="status">
-    <div class="arriba">
-      <div class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></div>
-      <div>
-        <p class="titular" id="titular">Comprobando…</p>
-        <p class="detalle" id="detalle"></p>
-      </div>
+  <section class="bienvenida" id="vistaBienvenida" hidden>
+    <img class="icono" src="iconos/icono.svg" width="64" height="64" alt="">
+    <div>
+      <h1>Hola, esto es Reswitch</h1>
+      <p>Vuelve a poner en los VOD de Twitch el audio que Twitch silencia, con la grabación de tu servidor.</p>
     </div>
-    <div id="tiempo" hidden>
-      <div class="linea"><div class="pista" id="pista"></div><div class="cursor" id="cursor"></div></div>
-      <div class="pie-linea"><span id="reloj"></span><span id="cobertura"></span></div>
+    <div class="pasos">
+      <div class="paso"><b>1</b><span class="t1">Pon la dirección de tu servidor.</span></div>
+      <div class="paso"><b>2</b><span class="t1">Abre un VOD de Twitch. Los que tienen grabación llevan el icono de Reswitch en su miniatura.</span></div>
+      <div class="paso"><b>3</b><span class="t1">Suena solo. El botón de Reswitch del reproductor dice qué suena y deja ajustarlo.</span></div>
     </div>
+    <button class="lleno" id="irConectar" type="button" style="align-self: flex-start">Poner mi servidor</button>
   </section>
 
-  <section class="bloque">
-    <h2>Servidor</h2>
-    <div class="caja">
-      <div class="servidor-ok" id="servidorOk" hidden>
-        <span class="punto"></span>
-        <div class="datos"><strong id="servidorHost"></strong><small id="servidorInfo"></small></div>
-        <button class="enlace" id="cambiar" type="button">Cambiar</button>
-      </div>
-      <form class="formulario" id="formulario" hidden>
-        <input type="url" id="servidor" placeholder="https://tu-servidor.duckdns.org/clave" spellcheck="false"
-               autocomplete="off" aria-label="Dirección de tu servidor">
-        <div class="botones">
-          <button class="primario" type="submit">Conectar</button>
-          <button class="secundario" id="cancelar" type="button" hidden>Cancelar</button>
-        </div>
-        <p id="prueba" role="status"></p>
-      </form>
+  <section id="vistaConectar" hidden>
+    <div class="barra">
+      <button class="volver" id="volver" type="button" aria-label="Volver"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <span class="nombre">Tu servidor</span>
+    </div>
+    <form class="formulario" id="formulario">
+      <label class="t2" for="servidor">Dirección del servidor, con su clave</label>
+      <input type="text" id="servidor" placeholder="https://tu-servidor.duckdns.org/clave" spellcheck="false" autocomplete="off">
+      <span class="t2" id="prueba" role="status">La que te dio el instalador. Se guarda solo en este Chrome.</span>
+      <div class="acciones"><button class="lleno" type="submit" id="conectar">Conectar</button></div>
+    </form>
+  </section>
+
+  <section id="vistaNormal" hidden>
+    <header class="cab">
+      <img class="icono" src="iconos/icono.svg" width="36" height="36" alt="">
+      <span class="nombre">Reswitch</span><span class="t2" id="version"></span>
+    </header>
+
+    <div class="sec">Servidor</div>
+    <div class="grupo">
+      <div class="fila"><span class="punto" id="punto"></span><span class="txt"><span class="t1" id="servidorHost"></span><span class="t2" id="servidorInfo"></span></span><button class="texto-boton" id="cambiar" type="button">Cambiar</button></div>
+    </div>
+
+    <div id="bloqueGrabaciones" hidden>
+      <div class="sec">Últimas grabaciones</div>
+      <ul class="grupo" id="grabaciones"></ul>
+      <p class="t2" id="sinGrabaciones" hidden style="padding: 0 12px">Todavía no hay ninguna. Aparecerán cuando el canal emita.</p>
+    </div>
+
+    <a class="nueva" id="nueva" href="#" target="_blank" rel="noopener" hidden>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+      <span><strong id="nuevaTitulo">Hay una versión nueva</strong><small id="nuevaTexto">Se descarga sola en menos de una hora. Si no llega, vuelve a abrir instalar-extension.cmd.</small></span>
+    </a>
+
+    <div class="sec">Ayuda</div>
+    <div class="grupo">
+      <button class="fila" id="copiar" type="button"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></span><span class="txt"><span class="t1" id="copiarTexto">Copiar diagnóstico</span><span class="t2">Datos técnicos del VOD abierto, para pedir ayuda</span></span></button>
+      <button class="fila" id="irBienvenida" type="button"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5"/></svg></span><span class="txt"><span class="t1">Cómo se usa</span><span class="t2">Vuelve a ver la bienvenida</span></span></button>
     </div>
   </section>
-
-  <section class="bloque" id="bloqueGrabaciones" hidden>
-    <h2>Grabaciones</h2>
-    <div class="caja"><ul class="lista" id="grabaciones"></ul><p class="vacio" id="sinGrabaciones" hidden>
-      Todavía no hay ninguna. Aparecerán cuando el canal emita.</p></div>
-  </section>
-
-  <section class="bloque">
-    <h2>Ajustes</h2>
-    <div class="caja">
-      <div class="ajuste">
-        <div class="nombre">Ajuste fino<small>Adelanta (+) o retrasa (−) el audio</small></div>
-        <div class="paso">
-          <button type="button" id="menos" aria-label="Retrasar el audio 10 milisegundos">−</button>
-          <button type="button" class="valor" id="ajusteValor" title="Volver a 0">0 ms</button>
-          <button type="button" id="mas" aria-label="Adelantar el audio 10 milisegundos">+</button>
-        </div>
-      </div>
-      <div class="ajuste">
-        <div class="nombre">Aviso sobre el vídeo</div>
-        <label class="interruptor"><input type="checkbox" id="indicador" aria-label="Mostrar el aviso sobre el vídeo"><span></span></label>
-      </div>
-    </div>
-  </section>
-
-  <a class="nueva" id="nueva" href="#" target="_blank" rel="noopener" hidden>
-    <strong id="nuevaTitulo">Hay una versión nueva</strong>
-    <small>Descárgala y vuelve a abrir <b>instalar-extension.cmd</b>, luego pulsa «Recargar» en chrome://extensions.</small>
-  </a>
-
-  <footer class="pie">
-    <span id="version"></span>
-    <button class="enlace" id="copiar" type="button" title="Copia datos técnicos del VOD actual para pedir ayuda">Copiar diagnóstico</button>
-  </footer>
 
   <script src="popup.js"></script>
 </body>

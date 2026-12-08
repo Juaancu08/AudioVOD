@@ -15,8 +15,17 @@ import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.prefs
 import com.github.andreyasadchy.xtra.util.tokenPrefs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -183,6 +192,11 @@ class Repositorio(private val context: Context) {
                 .build()
         }
 
+        // Lo que ya se mandó a Twitch de cada VOD y dónde se manda, para todo el proceso (ver avisarTwitch).
+        private val RITMOS = HashMap<String, PosicionTwitch.Ritmo>()
+        private val AMBITO = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val ENVIOS = Mutex()
+
         /** La dirección que se usa según el interruptor «Audio de mi servidor»: apagado, ninguna. */
         fun servidorEnUso(direccion: String, activo: Boolean): String = if (activo) direccion else ""
 
@@ -273,12 +287,7 @@ class Repositorio(private val context: Context) {
             .put("query", "query(\$id:ID!){video(id:\$id){seekPreviewsURL owner{id}}}")
             .put("variables", JSONObject().put("id", videoId))
             .toString()
-        val peticion = Request.Builder().url("https://gql.twitch.tv/gql")
-            .post(cuerpo.toRequestBody("application/json".toMediaType()))
-        cabeceras().forEach { (k, v) -> peticion.header(k, v) }
-        val video = http.newCall(peticion.build()).execute().use { r ->
-            JSONObject(r.body.string()).optJSONObject("data")?.optJSONObject("video")
-        } ?: return@withContext null to null
+        val video = JSONObject(gql(cuerpo)).optJSONObject("data")?.optJSONObject("video") ?: return@withContext null to null
         val canalId = video.optJSONObject("owner")?.optString("id")?.takeIf { it.isNotBlank() }
         val url = if (video.isNull("seekPreviewsURL")) null else video.optString("seekPreviewsURL").takeIf { it.isNotBlank() }
         val vista = try {
@@ -610,8 +619,97 @@ class Repositorio(private val context: Context) {
 
     // ---------- Posiciones y vistos recientemente ----------
 
-    suspend fun posicion(id: String): Long =
-        id.toLongOrNull()?.let { xtra.playerRepository.getVideoPosition(it)?.position } ?: 0L
+    /**
+     * Dónde empezar un VOD: lo que diga tu cuenta de Twitch (lo que dejaste en la web, la tele o el móvil) y, sin
+     * sesión o si Twitch no responde, lo guardado en este aparato. Ver [PosicionTwitch].
+     */
+    suspend fun posicion(id: String): Long {
+        // Como mucho 3 s esperando a Twitch: si va lento o no hay red, el vídeo no se queda en negro.
+        val enTwitch = withTimeoutOrNull(3_000) { posicionTwitch(id) }
+        val local = id.toLongOrNull()?.let { xtra.playerRepository.getVideoPosition(it)?.position }
+        val localVisto = recientes().firstOrNull { it.video.id == id }?.visto
+        return PosicionTwitch.elegir(enTwitch, local, localVisto)
+    }
+
+    private suspend fun gql(cuerpo: String): String = withContext(Dispatchers.IO) {
+        val peticion = Request.Builder().url("https://gql.twitch.tv/gql").post(cuerpo.toRequestBody("application/json".toMediaType()))
+        cabeceras().forEach { (k, v) -> peticion.header(k, v) }
+        http.newCall(peticion.build()).execute().use { it.body.string() }
+    }
+
+    private suspend fun posicionTwitch(id: String): Pair<Long, Long>? {
+        if (usuario == null) return null
+        return try {
+            val r = gql(PosicionTwitch.consultaPosicion(id))
+            PosicionTwitch.leerPosicion(r).also {
+                android.util.Log.i("AudioVOD", "Twitch: el VOD $id va por ${it?.first?.div(1000)} s${PosicionTwitch.errores(r)?.let { e -> " ($e)" } ?: ""}")
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("AudioVOD", "Twitch: no se pudo leer la posición del VOD $id: ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
+    /**
+     * De [candidatos] (los últimos VOD de tus canales seguidos y los vistos en el aparato), los que tu cuenta de Twitch
+     * sabe que has empezado, con su punto (ver [PosicionTwitch.consultaPosiciones]). Null sin sesión o si Twitch no
+     * responde.
+     */
+    suspend fun vistosEnTwitch(candidatos: List<Video>): List<Reciente>? {
+        if (usuario == null) return null
+        val videos = candidatos.distinctBy { it.id }.take(40)
+        if (videos.isEmpty()) return emptyList()
+        return try {
+            val respuestas = coroutineScope {
+                PosicionTwitch.tandas(videos.map { it.id }).map { async { gql(PosicionTwitch.consultaPosiciones(it)) } }.awaitAll()
+            }
+            val posiciones = respuestas.flatMap { PosicionTwitch.leerPosiciones(it).entries }.associate { it.key to it.value }
+            PosicionTwitch.vistos(videos, posiciones).also { l ->
+                val errores = respuestas.mapNotNull { PosicionTwitch.errores(it) }.distinct().joinToString("; ")
+                android.util.Log.i(
+                    "AudioVOD",
+                    "Twitch: ${l.size} de ${videos.size} VOD empezados en tu cuenta${if (errores.isEmpty()) "" else " ($errores)"}",
+                )
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("AudioVOD", "Twitch: no se pudo leer «Seguir viendo»: ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
+    /**
+     * Manda a tu cuenta de Twitch por dónde vas en el VOD [id], al ritmo de [PosicionTwitch.Ritmo]: cada 30 s mientras
+     * suena y ya mismo con [forzar] (al pausar o cerrar). La tele y el móvil lo llaman al guardar la posición.
+     */
+    fun avisarTwitch(id: String, posMs: Long, forzar: Boolean, duracionMs: Long? = null) {
+        val usuarioId = context.tokenPrefs().getString(C.USER_ID, null)
+        if (usuario == null || usuarioId.isNullOrBlank()) return
+        val ahora = System.currentTimeMillis()
+        val ritmo = synchronized(RITMOS) {
+            val r = RITMOS.getOrPut(id) { PosicionTwitch.Ritmo() }
+            if (!r.toca(posMs, ahora, forzar, duracionMs)) return
+            r.enviado(posMs, ahora)
+            r
+        }
+        // De uno en uno y en orden: un envío viejo nunca llega después de uno nuevo.
+        AMBITO.launch {
+            ENVIOS.withLock { enviarTwitch(usuarioId, id, posMs, ritmo) }
+        }
+    }
+
+    private suspend fun enviarTwitch(usuarioId: String, id: String, posMs: Long, ritmo: PosicionTwitch.Ritmo) {
+        val respuesta = try {
+            gql(PosicionTwitch.mutacionGuardar(usuarioId, id, posMs))
+        } catch (e: Exception) {
+            ""
+        }
+        val bien = PosicionTwitch.guardadoBien(respuesta)
+        android.util.Log.i(
+            "AudioVOD",
+            "Twitch: posición ${posMs / 1000} s del VOD $id ${if (bien) "guardada" else "NO guardada"}${PosicionTwitch.errores(respuesta)?.let { " ($it)" } ?: ""}",
+        )
+        if (!bien) synchronized(RITMOS) { if (RITMOS[id] === ritmo) RITMOS.remove(id) }
+    }
 
     suspend fun guardarPosicion(v: Video, pos: Long) {
         v.id.toLongOrNull()?.let { xtra.playerRepository.saveVideoPosition(VideoPosition(it, pos)) }

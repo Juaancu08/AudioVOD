@@ -183,7 +183,18 @@ viejas. Nada de esto va a git: se compila, se copia el APK fuera y se deja todo 
 - **Extensión:** en un Chrome sin ventana y con perfil propio (`--headless=new --remote-debugging-pipe
   --enable-unsafe-extension-debugging --user-data-dir=<carpeta>`), cargar una copia de `extension/` con la versión
   bajada (`Extensions.loadUnpacked` por el protocolo de depuración), abrir su `popup.html` y leer `#nueva`. Chrome ya no
-  admite `--load-extension`.
+  admite `--load-extension`. Para lo que pinta en Twitch, una grabación de prueba local (`tools/grabacion_con_hueco.py
+  --servir 8787`) puesta como servidor (`chrome.storage.local.set({servidor:'http://localhost:8787'})`) y Chrome con
+  `--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,BlockInsecurePrivateNetworkRequests`:
+  sin eso, Chrome no deja que una web pública (Twitch) pida cosas a `localhost` (con el servidor de verdad no pasa). Así
+  cargada, la extensión no aguanta un `chrome.runtime.reload` ni un reinicio de Chrome (sale «bloqueada»). Para
+  probar que Chrome toma una versión nueva de la carpeta al reiniciarse: Chrome for Testing (la versión de pruebas de
+  Google, que sí admite `--load-extension`), bajado a una carpeta temporal y borrado al acabar. Allí también se vio que
+  `chrome.runtime.reload()` deja la extensión bloqueada, aunque no cambie nada.
+- **Instalador de la extensión:** `extension/actualizar.ps1 -Destino <carpeta de pruebas>` (nunca la carpeta de verdad,
+  `%LOCALAPPDATA%\AudioVOD\extension`, de la que carga el Chrome del usuario); la tarea, con otro nombre y la misma
+  carpeta de pruebas, y se borra al acabar. `instalar-extension.cmd` entero no se lanza en este equipo: abre el Chrome
+  del usuario.
 - **El permiso de instalar:** una instalación nueva por adb no lo tiene; `adb shell appops set com.mvrex.reswitch
   REQUEST_INSTALL_PACKAGES allow` lo da sin pasar por la pantalla.
 - **La firma:** las copias de prueba se compilan con la firma de verdad (`privado/firma/`): así la actualización de

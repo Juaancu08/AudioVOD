@@ -1253,7 +1253,8 @@ class ExoPlayerService : BasePlaybackService() {
     private suspend fun loadVideo(restorePauseState: Boolean = false) {
         videoId?.let { videoId ->
             val playbackPosition = if (prefs().getBoolean(C.PLAYER_USE_VIDEO_POSITIONS, true)) {
-                videoId.toLongOrNull()?.let { xtraModule.playerRepository.getVideoPosition(it)?.position }
+                // AudioVOD: donde lo dejaste en tu cuenta de Twitch (web, tele o móvil) y, si no, lo de este aparato.
+                com.github.andreyasadchy.xtra.tv.Repositorio(this).posicion(videoId).takeIf { it > 0 }
             } else {
                 null
             } ?: savedPosition ?: 0
@@ -2726,6 +2727,8 @@ class ExoPlayerService : BasePlaybackService() {
                                 runBlocking {
                                     xtraModule.playerRepository.saveVideoPosition(VideoPosition(it, player.currentPosition))
                                 }
+                                // AudioVOD: también a tu cuenta de Twitch, para seguir en otro sitio.
+                                com.github.andreyasadchy.xtra.tv.Repositorio(this).avisarTwitch(it.toString(), player.currentPosition, true, player.duration)
                             }
                         }
                         OFFLINE_VIDEO -> {
@@ -2758,6 +2761,8 @@ class ExoPlayerService : BasePlaybackService() {
                                     runBlocking {
                                         xtraModule.playerRepository.saveVideoPosition(VideoPosition(it, currentPosition))
                                     }
+                                    // AudioVOD: también a tu cuenta de Twitch (cada 30 s, y ya al pausar).
+                                    com.github.andreyasadchy.xtra.tv.Repositorio(this).avisarTwitch(it.toString(), currentPosition, !player.isPlaying, player.duration)
                                 }
                             }
                             OFFLINE_VIDEO -> {

@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** Lo que se puede reproducir. */
@@ -65,6 +66,11 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     )
     val actualizacion get() = version.nueva
     val progresoActualizacion get() = version.progreso
+    /**
+     * Lo último que Twitch dijo que has visto con tu cuenta (en la web, la tele o el móvil). Va antes que todo lo que
+     * se inicia al crear el modelo, porque `refrescar()` ya lo usa.
+     */
+    private var vistosTwitch: List<Reciente> = emptyList()
     var recientes by mutableStateOf(repo.recientes())
     var usuario by mutableStateOf(repo.usuario)
     var canales by mutableStateOf<List<Canal>>(emptyList())
@@ -170,11 +176,14 @@ class Modelo(app: Application) : AndroidViewModel(app) {
             juegos = intento { repo.juegosPopulares() } ?: juegos
         }
         if (usuario != null) {
+            recargarRecientes()
             viewModelScope.launch {
                 directosSeguidos = intento { repo.directosSeguidos() } ?: directosSeguidos
             }
             viewModelScope.launch {
                 videosSeguidos = intento { repo.videosSeguidos() } ?: videosSeguidos
+                // Con los últimos VOD de tus canales a mano, «Seguir viendo» ya puede preguntar por ellos.
+                recargarRecientes()
             }
         } else {
             directosSeguidos = emptyList()
@@ -207,6 +216,8 @@ class Modelo(app: Application) : AndroidViewModel(app) {
 
     fun sesionCambiada() {
         usuario = repo.usuario
+        vistosTwitch = emptyList()
+        recargarRecientes()
         refrescar()
     }
 
@@ -217,8 +228,22 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** «Seguir viendo»: lo visto en este aparato y en tu cuenta de Twitch ([PosicionTwitch.unir]). */
+    private var trabajoVistos: Job? = null
+
     fun recargarRecientes() {
-        recientes = repo.recientes()
+        recientes = PosicionTwitch.unir(repo.recientes(), vistosTwitch)
+        // Una sola consulta a la vez: la nueva cancela la anterior, para que una respuesta lenta no pise a una más nueva.
+        trabajoVistos?.cancel()
+        val cuenta = usuario ?: return
+        trabajoVistos = viewModelScope.launch {
+            val candidatos = videosSeguidos + repo.recientes().map { it.video } + vistosTwitch.map { it.video }
+            val l = repo.vistosEnTwitch(candidatos) ?: return@launch
+            // Si mientras tanto cambió la cuenta, esto es de la otra: cada cuenta con lo suyo.
+            if (repo.usuario != cuenta) return@launch
+            vistosTwitch = l
+            recientes = PosicionTwitch.unir(repo.recientes(), l)
+        }
     }
 }
 

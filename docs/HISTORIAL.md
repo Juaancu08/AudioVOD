@@ -7,6 +7,18 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-08 · Extensión y seguir por donde ibas, parte 1 (Seguir donde lo dejé 1 y 2, Móvil nuevo 36 y 37)
+
+- La tele y el móvil leen y guardan en tu cuenta de Twitch el punto de cada VOD: lo dejado en la web empieza ahí en
+  la tele, y al revés (comprobado con la cuenta del usuario). «Seguir viendo» de la tele pregunta por los últimos VOD
+  de tus canales seguidos. `PosicionTwitch` y su prueba.
+- La extensión, rediseñada entera: el botón de Reswitch en el reproductor de Twitch con su panel, los tramos
+  silenciados en la barra (recuperados en morado, sin grabación en rojo), la marca en las miniaturas y la ventana solo
+  para configurar, con bienvenida. Prueba de su lógica en `tools/pruebas`.
+- El instalador de la extensión la deja al día sola: una tarea de Windows baja cada versión nueva a su carpeta y
+  Chrome la usa al reiniciarse.
+- El análisis del servidor, en `docs/REVISION.md` («El servidor»); sus mejoras van en la parte 2.
+
 ## 0.3.5 · 2026-12-08 · Título que se encoge y lupa nueva
 
 - **El título de cada pantalla de Ajustes se encoge al bajar:** el nombre grande se hace pequeño y se queda arriba,

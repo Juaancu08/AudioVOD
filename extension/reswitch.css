@@ -1,0 +1,96 @@
+/* Lo que Reswitch pinta dentro de la página de Twitch: el aviso sobre el vídeo, el botón y el panel del reproductor,
+   las marcas de la barra y la de las miniaturas. Va siempre sobre el vídeo o una miniatura, así que es oscuro en los
+   dos temas de Twitch. Colores de docs/DISENO.md (tema oscuro). */
+
+.rsw-aviso{position:absolute;top:12px;left:12px;z-index:20;display:inline-flex;align-items:center;gap:8px;height:32px;
+  padding:0 14px 0 4px;border-radius:16px;box-sizing:border-box;background:rgba(14,14,16,.78);backdrop-filter:blur(8px);
+  box-shadow:0 0 0 1px rgba(255,255,255,.08),0 4px 16px rgba(0,0,0,.35);font:600 13px/1 Inter,system-ui,sans-serif;
+  color:#EFEFF1;white-space:nowrap;pointer-events:none;transition:opacity .3s}
+.rsw-aviso.oculto{opacity:0}
+.rsw-aviso img{width:24px;height:24px;border-radius:50%;display:block}
+.rsw-ondas{width:24px;height:24px;border-radius:50%;background:#26262C;display:flex;align-items:flex-end;justify-content:center;
+  gap:2px;padding:7px 0;box-sizing:border-box;color:#ADADB8;flex:none}
+.rsw-ondas b{width:2.5px;border-radius:1.5px;background:currentColor;height:40%}
+.rsw-ondas b:nth-child(2){height:100%}
+.rsw-ondas b:nth-child(3){height:65%}
+
+/* El botón de Reswitch en los controles, con el mismo tamaño que los de Twitch. */
+.rsw-boton{width:30px;height:30px;border:0;border-radius:4px;background:none;padding:0;cursor:pointer;display:inline-flex;
+  align-items:center;justify-content:center}
+.rsw-boton:hover,.rsw-boton[aria-expanded="true"]{background:rgba(255,255,255,.16)}
+.rsw-boton:focus-visible{outline:2px solid #D1B3FF;outline-offset:1px}
+.rsw-boton img{width:22px;height:22px;border-radius:5px;display:block;transition:opacity .2s}
+.rsw-boton.twitch img{opacity:.5;filter:grayscale(1)}
+
+/* El panel del botón. */
+.rsw-panel{position:absolute;right:12px;bottom:64px;z-index:60;width:320px;box-sizing:border-box;background:#18181B;
+  color:#EFEFF1;font-family:Inter,system-ui,sans-serif;border-radius:16px;padding:12px;display:flex;flex-direction:column;
+  gap:10px;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 12px 32px rgba(0,0,0,.5);text-align:left;
+  animation:rsw-abrir .18s cubic-bezier(.2,0,0,1) both;transform-origin:85% 100%}
+@keyframes rsw-abrir{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.rsw-panel *{box-sizing:border-box}
+.rsw-cab{display:flex;align-items:center;gap:10px;padding:2px 4px}
+.rsw-cab img{width:24px;height:24px;border-radius:6px}
+.rsw-cab span{font:700 17px/1.2 "Space Grotesk",Inter,sans-serif}
+.rsw-estado{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:16px;background:#1F1F23}
+.rsw-disco{width:36px;height:36px;border-radius:50%;flex:none;display:flex;align-items:flex-end;justify-content:center;gap:3px;
+  padding:10px 0}
+.rsw-disco.bien{background:#330C6E;color:#E3D1FF}
+.rsw-disco.neutro{background:#26262C;color:#ADADB8}
+.rsw-disco.mal{background:#4A1212;color:#FFC2C1}
+.rsw-disco b{width:3px;border-radius:2px;background:currentColor;height:45%}
+.rsw-disco b:nth-child(2){height:80%}
+.rsw-disco b:nth-child(3){height:100%}
+.rsw-disco b:nth-child(4){height:60%}
+.rsw-disco.suena b{animation:rsw-eq .9s ease-in-out infinite}
+.rsw-disco.suena b:nth-child(2){animation-delay:-.25s}
+.rsw-disco.suena b:nth-child(3){animation-delay:-.55s}
+.rsw-disco.suena b:nth-child(4){animation-delay:-.1s}
+@keyframes rsw-eq{0%,100%{height:25%}50%{height:100%}}
+.rsw-titular{margin:0;font-size:15px;font-weight:600;line-height:20px;color:#EFEFF1}
+.rsw-detalle{margin:2px 0 0;font-size:13px;line-height:18px;color:#ADADB8}
+.rsw-leyenda{display:flex;flex-direction:column;gap:4px;padding:0 4px;font-size:12px;line-height:16px;color:#ADADB8}
+.rsw-leyenda span{display:flex;align-items:center;gap:8px}
+.rsw-leyenda i{width:14px;height:6px;border-radius:3px;flex:none}
+.rsw-grupo{display:flex;flex-direction:column;gap:2px}
+.rsw-grupo > *:first-child{border-radius:16px 16px 4px 4px}
+.rsw-grupo > *:last-child{border-radius:4px 4px 16px 16px}
+.rsw-fila{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;min-height:56px;background:#1F1F23;width:100%}
+.rsw-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rsw-t1{font-size:14px;font-weight:500;line-height:20px;color:#EFEFF1}
+.rsw-t2{font-size:12px;line-height:16px;color:#ADADB8}
+.rsw-interruptor{width:56px;height:40px;display:flex;align-items:center;justify-content:center;flex:none;border:0;
+  background:none;padding:0;cursor:pointer}
+.rsw-interruptor:focus-visible{outline:2px solid #D1B3FF;border-radius:20px}
+.rsw-sw{width:52px;height:32px;border-radius:16px;position:relative;transition:background-color .2s,border-color .2s}
+.rsw-interruptor[aria-checked="true"] .rsw-sw{background:#D1B3FF;border:2px solid #D1B3FF}
+.rsw-interruptor[aria-checked="false"] .rsw-sw{background:#323239;border:2px solid #848494}
+.rsw-bola{position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%;display:flex;align-items:center;
+  justify-content:center;transition:left .2s cubic-bezier(.2,0,0,1),width .2s,height .2s}
+.rsw-interruptor[aria-checked="true"] .rsw-bola{left:34px;width:24px;height:24px;background:#23094E}
+.rsw-interruptor[aria-checked="false"] .rsw-bola{left:14px;width:16px;height:16px;background:#848494}
+.rsw-interruptor[aria-checked="false"] .rsw-bola svg{display:none}
+.rsw-paso{display:flex;gap:2px;flex:none}
+.rsw-paso button{height:36px;border:0;background:#26262C;color:#EFEFF1;display:flex;align-items:center;justify-content:center;
+  font:17px/1 Inter,sans-serif;cursor:pointer;transition:border-radius .15s}
+.rsw-paso .menos{width:36px;border-radius:18px 4px 4px 18px}
+.rsw-paso .mas{width:36px;border-radius:4px 18px 18px 4px}
+.rsw-paso .valor{width:64px;border-radius:4px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.rsw-paso button:active{border-radius:10px}
+.rsw-paso button:focus-visible{outline:2px solid #D1B3FF}
+
+/* Los tramos que Twitch silenció, en la barra del vídeo: morado si tu grabación los recupera, rojo si no. */
+.rsw-marcas{position:absolute;left:0;right:0;top:50%;height:8px;margin-top:-4px;pointer-events:none;z-index:1}
+.rsw-marcas i{position:absolute;top:0;bottom:0;border-radius:2px}
+.rsw-marcas i.rec{background:#D1B3FF}
+.rsw-marcas i.sin{background:#FF8280}
+
+/* La marca de audio completo en las miniaturas: el icono de Reswitch, redondo, arriba a la derecha (a la izquierda
+   Twitch pone la duración). */
+.rsw-marca{position:absolute;top:8px;right:8px;z-index:5;width:32px;height:32px;border-radius:50%;
+  box-shadow:0 0 0 2px #0E0E10,0 2px 8px rgba(0,0,0,.5);pointer-events:none}
+
+@media (prefers-reduced-motion:reduce){
+  .rsw-panel,.rsw-disco.suena b{animation:none!important}
+  .rsw-sw,.rsw-bola,.rsw-aviso,.rsw-paso button{transition-duration:1ms!important}
+}
