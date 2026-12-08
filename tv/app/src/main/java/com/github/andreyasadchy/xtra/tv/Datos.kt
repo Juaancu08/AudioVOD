@@ -133,10 +133,28 @@ class Repositorio(private val context: Context) {
 
     private val http get() = HTTP
 
-    /** Dirección del servidor con su clave. Se guarda solo en el dispositivo; el APK no la lleva. */
-    var servidor: String
+    /**
+     * Dirección del servidor con su clave, guardada aunque el servidor esté apagado. Se guarda solo en el dispositivo;
+     * el APK no la lleva. Para usar el servidor, [servidor]. Poner una dirección enciende el servidor (es querer
+     * usarla), en todas partes por igual: los Ajustes del móvil, los de la tele y `GuardarServidorActivity`.
+     */
+    var direccionServidor: String
         get() = propias.getString("servidor", null)?.trim()?.trimEnd('/').orEmpty()
-        set(v) = propias.edit { putString("servidor", normalizarServidor(v) ?: "") }
+        set(v) {
+            val url = normalizarServidor(v) ?: ""
+            propias.edit {
+                putString("servidor", url)
+                if (url.isNotEmpty()) putBoolean("servidor_activo", true)
+            }
+        }
+
+    /** El interruptor «Audio de mi servidor» (Ajustes del móvil). Apagado, todo suena con Twitch. */
+    var servidorActivo: Boolean
+        get() = propias.getBoolean("servidor_activo", true)
+        set(v) = propias.edit { putBoolean("servidor_activo", v) }
+
+    /** La dirección que se usa: vacía si no hay ninguna o si el servidor está apagado. */
+    val servidor: String get() = servidorEnUso(direccionServidor, servidorActivo)
 
     /**
      * Pone [texto] como dirección del servidor solo si responde; si no, deja la que había. Devuelve null si se ha
@@ -144,16 +162,13 @@ class Repositorio(private val context: Context) {
      */
     suspend fun cambiarServidor(texto: String): String? {
         val url = normalizarServidor(texto) ?: return "Escribe la dirección completa, por ejemplo https://algo.duckdns.org/clave"
-        val anterior = servidor
-        servidor = url
         return try {
-            indice()
+            indice(url)
+            direccionServidor = url
             null
         } catch (e: CancellationException) {
-            servidor = anterior
             throw e
         } catch (e: Exception) {
-            servidor = anterior
             "No responde: revisa la dirección y la clave. No se ha guardado."
         }
     }
@@ -167,6 +182,9 @@ class Repositorio(private val context: Context) {
                 .readTimeout(20, TimeUnit.SECONDS)
                 .build()
         }
+
+        /** La dirección que se usa según el interruptor «Audio de mi servidor»: apagado, ninguna. */
+        fun servidorEnUso(direccion: String, activo: Boolean): String = if (activo) direccion else ""
 
         /** Acepta la dirección con o sin «https://» y con espacios o una barra final; null si no lo parece. */
         fun normalizarServidor(texto: String): String? {
@@ -187,8 +205,7 @@ class Repositorio(private val context: Context) {
 
     // ---------- Servidor de AudioVOD ----------
 
-    suspend fun indice(): List<Grabacion> {
-        val base = servidor
+    suspend fun indice(base: String = servidor): List<Grabacion> {
         if (base.isBlank()) throw IOException("Sin servidor configurado")
         val a = JSONObject(texto("$base/indice.json")).optJSONArray("grabaciones") ?: JSONArray()
         return (0 until a.length()).map { a.getJSONObject(it) }.map {

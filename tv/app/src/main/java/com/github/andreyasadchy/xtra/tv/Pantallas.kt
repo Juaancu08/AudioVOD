@@ -65,7 +65,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.github.andreyasadchy.xtra.ui.main.MainActivity
-import com.github.andreyasadchy.xtra.ui.settings.SettingsActivity
 import kotlinx.coroutines.delay
 
 private class Pestana(val nombre: String, val icono: Ico)
@@ -804,7 +803,7 @@ private fun Ajustes(m: Modelo) {
             "Todos los ajustes de Xtra",
             "Chat, emotes, reproductor, descargas, tema… El panel completo de opciones de Xtra.",
             "Abrir ajustes",
-        ) { context.startActivity(Intent(context, SettingsActivity::class.java)) }
+        ) { context.startActivity(AjustesActivity.todosLosDeXtra(context)) }
         FilaAjuste(
             "Xtra clásico",
             "La interfaz original de Xtra, para lo que aún no está en esta: descargas, marcadores y escribir en el chat.",

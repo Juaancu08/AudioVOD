@@ -57,9 +57,10 @@ usuario y de su hermano.
   audio. Sin «Twitch» ni su logo en el nombre o el icono, porque es una marca. El repositorio pasa a
   `github.com/Mvrex/Reswitch` (2026-12-08, lo renombró el usuario); el paquete y la firma cambian una vez, en la
   mudanza (más abajo).
-- **Logo: la idea C (2026-12-08).** Un interruptor encendido con una onda dentro, el círculo en morado (#A66BFF) sobre
-  fondo casi negro. En la tele, el cartel lleva el dibujo y «Reswitch» con «Re» en morado. Elegida entre tres en Design,
-  vistas a tamaño real.
+- **Logo: la idea A, «Hueco cosido» (2026-12-08).** Una onda de sonido en barras claras con el tramo que Twitch dejó
+  en silencio cosido en zigzag morado (#A66BFF), sobre fondo casi negro. Sustituye a la C (el interruptor con la onda),
+  que fue la de la 0.3.0: el usuario cambió de opinión el mismo día. Elegida entre tres en Design, vistas a tamaño
+  real. En la tele, el cartel lleva el dibujo y «Reswitch» con «Re» en morado.
 - **Móvil con carrocería propia (2026-12-07):** en Compose, al estilo Material 3 Expressive de Android 16, pantalla a
   pantalla, sobre el motor de Xtra. De la app de Twitch se toma solo el orden de las cosas, no su diseño. El reproductor
   sigue de momento siendo el de Xtra con lo nuestro enganchado dentro.
@@ -73,8 +74,10 @@ usuario y de su hermano.
 - **Aspecto elegido: la propuesta A en pastel (2026-12-08).** Elegida en Design: fondos y grises de Twitch, morados
   claros de su escala solo en interruptores, botones, barras, insignias y algún texto destacado; iconos y títulos de
   apartado sin color. El icono de la app conserva su morado. Los valores exactos están en `docs/DISENO.md`.
-- **La píldora de Reswitch (2026-12-08):** en la tele, lo que tiene el audio recuperado se marca con el icono de la
-  app en forma de píldora, sin texto, en lugar de la insignia «Audio completo».
+- **La marca de audio completo (2026-12-08):** en la tele y en el móvil, lo que tiene el audio recuperado se marca con
+  el icono real de la app en su forma redonda (el icono A en un círculo), sin texto, en lugar de la insignia «Audio
+  completo». Los mismos estados en los dos: con grabación (también con huecos), el icono; sin grabación, nada; en
+  directo, la insignia «En directo».
 - **Nombre interno y firma propios, una sola vez, dentro del rediseño (2026-12-08).** El paquete de la app pasa a uno
   propio y la app se firma con una clave propia, en el objetivo «Móvil nuevo», y se registra en la verificación de
   desarrolladores de Google. Motivo: la firma de ahora es la clave de prueba pública de Xtra (certificado de Andrey

@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 /** Escribir (o pegar) la dirección del servidor de grabaciones con su clave. Se guarda solo en este dispositivo. */
 @Composable
 fun PantallaServidor(m: Modelo) {
-    var texto by remember { mutableStateOf(m.repo.servidor) }
+    var texto by remember { mutableStateOf(m.repo.direccionServidor) }
     var estado by remember { mutableStateOf<String?>(null) }
     var probando by remember { mutableStateOf(false) }
     var enfocado by remember { mutableStateOf(false) }

@@ -33,12 +33,13 @@ con la misma intención.
   lleva ya estos colores y formas.
 - **Ajustes, por bloques:** cada apartado es un grupo de filas con icono, pegadas entre sí, redondeadas por fuera y
   casi rectas por dentro (como en los Ajustes de Android 16).
-- **La píldora de Reswitch marca lo que tiene el audio recuperado:** en las tarjetas de la tele, arriba a la izquierda,
-  el propio icono de la app (el interruptor encendido con la onda) con un borde oscuro y una sombra para separarlo de la
-  miniatura, sin texto; para el lector de pantalla dice «Audio completo». Sustituye a la insignia de texto «Audio
-  completo». En la app se usa el dibujo real del icono, el mismo que sale de `tools/iconos/GenerarIconos.java` (el de
-  `ic_launcher_foreground`), nunca una imitación: el de Design es solo una referencia visual. En el móvil sigue la
-  etiqueta «Audio completo» hasta que el usuario decida (`docs/TAREAS.md`, «Espera por ti»).
+- **El icono redondo de Reswitch marca lo que tiene el audio recuperado**, igual en la tele y en el móvil: en las
+  tarjetas, arriba a la izquierda, el propio icono de la app (la A, «Hueco cosido») en su forma circular, con un borde
+  oscuro y una sombra para separarlo de la miniatura, sin texto; para el lector de pantalla dice «Audio completo».
+  Sustituye a la insignia de texto «Audio completo». Con grabación, también si tiene huecos, el icono; sin grabación,
+  nada; en directo, la insignia «En directo». Se usa el dibujo real del icono, el mismo que sale de
+  `tools/iconos/GenerarIconos.java` (el de `ic_launcher_foreground`), nunca una imitación: el de Design es solo una
+  referencia visual.
 
 ## Los valores
 

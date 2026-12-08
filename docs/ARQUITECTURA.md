@@ -112,11 +112,13 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
 
 ## Ya existe (no repetirlo)
 
-- **Dirección del servidor:** `Repositorio.servidor` y `Repositorio.normalizarServidor()`; se guarda solo si
-  responde con `Repositorio.cambiarServidor()` (tele y móvil). Se pone en
-  `PantallaServidor.kt` (Ajustes) o con `GuardarServidorActivity` (compartir texto o `audiovod://servidor?url=`). En
-  los Ajustes del móvil, `AjustesMovil`. El texto del estado («Conectado · N grabaciones», «Sin conexión», «Sin
-  configurar») sale de `estadoServidor()` (`Tema.kt`), en la tele y en el móvil.
+- **Dirección del servidor:** la guardada es `Repositorio.direccionServidor` y la que se usa, `Repositorio.servidor`:
+  vacía si el interruptor «Audio de mi servidor» (`servidorActivo`, solo en los Ajustes del móvil) está apagado; así
+  todo suena con Twitch sin perder la dirección. Poner una dirección enciende el interruptor. `normalizarServidor()`
+  la acepta con o sin `https://`; se guarda solo si responde con `cambiarServidor()` (tele y móvil). Se pone en
+  `PantallaServidor.kt` (Ajustes de la tele), en `AjustesActivity` (Ajustes del móvil) o con `GuardarServidorActivity`
+  (compartir texto o `audiovod://servidor?url=`). El texto del estado («Conectado · N grabaciones», «Sin conexión»,
+  «Sin configurar») sale de `estadoServidor()` (`Tema.kt`), en la tele y en el móvil.
 - **Audio en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos), dice qué suena (`suena`, «Audio
   completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` y marca las tarjetas con `etiquetar()`.
 - **Actualizaciones:** `Actualizador.ultima()` (solo el APK `ARCHIVO_APK` de la release, con `version()`), `esMasNueva()`, `puedeInstalar()` y `pedirPermiso()` (el permiso de

@@ -44,13 +44,16 @@ reproductor» al volver a abrir la app tras cerrarla a la fuerza (Audio 11, para
 propios, y el proyecto a `github.com/Mvrex/Reswitch`. Publicado con «Nombre e icono» en la 0.3.0 (2026-12-08); el
 cambio en cada aparato lo haces tú, con `docs/MUDANZA.md`.
 
+**Lote «Icono A y Ajustes del móvil» (2026-12-08, Móvil nuevo 3 y 9):** el icono A en todas partes y los Ajustes del
+móvil nuevos, con el interruptor del servidor. Para probar: Móvil nuevo 3 y 9.
+
 **Lote «Base del móvil nuevo» (2026-12-08, Móvil nuevo 1 y 2):** la skill de Material 3 Expressive en el proyecto,
 la guía de diseño encima (`docs/DISENO.md`) y el aspecto elegido en Design: oscuro, con los colores de Twitch y los
-morados en pastel. Lo siguiente es Móvil nuevo 3, los Ajustes del móvil con ese aspecto.
+morados en pastel.
 
-**Decidido el 2026-12-07 y el 2026-12-08 (`docs/PLAN.md`):** el nombre Reswitch y el logo C (objetivo «Nombre e
-icono»), un móvil con carrocería propia al estilo Material 3 Expressive, con la tele del mismo aspecto oscuro (objetivo «Móvil
-nuevo»). Van después de «Audio», en ese orden.
+**Decidido el 2026-12-07 y el 2026-12-08 (`docs/PLAN.md`):** el nombre Reswitch (objetivo «Nombre e icono») y
+el logo A, «Hueco cosido», que sustituye a la C de la 0.3.0 (Móvil nuevo 9), un móvil con carrocería propia al estilo
+Material 3 Expressive, con la tele del mismo aspecto oscuro (objetivo «Móvil nuevo»). Van después de «Audio», en ese orden.
 
 **Espera por ti.**
 
@@ -65,8 +68,6 @@ nuevo»). Van después de «Audio», en ese orden.
    va: justo después de «Actualizaciones solas»?
 6. Que el punto donde te quedas en un VOD sea el mismo en todas partes, también en la web de Twitch (objetivo «Seguir
    donde lo dejé»): ¿en qué puesto lo quieres?
-7. La píldora con el icono de Reswitch, que en la tele sustituye a la etiqueta «Audio completo»: ¿la quieres
-   también en el móvil cuando se rehagan sus pantallas? (La recomendación es que sí, para que los dos se vean igual.)
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -170,8 +171,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Para ti: en los vídeos de un canal grabado, los VOD con grabación llevan la etiqueta azul arriba a la derecha y los
   > demás no.
 - [x] Móvil · En Ajustes se ve el estado del servidor («Conectado · N grabaciones», «Sin conexión», «Sin configurar»), como en la tele
-  > Para ti: en Ajustes de la interfaz de móvil, la primera fila «Servidor de grabaciones» dice «Conectado · N
-  > grabaciones». Al pulsarla puedes cambiar o quitar la dirección; si la nueva no responde, no se guarda.
+  > Para ti: en Ajustes de la interfaz de móvil, la primera fila «Audio de mi servidor» dice «Conectado · N
+  > grabaciones». En «Dirección del servidor» puedes cambiarla o quitarla; si la nueva no responde, no se guarda.
 - [x] Móvil · En la interfaz de móvil sale la calidad 1440p (2K), como en la tele
   > En los directos, el móvil pedía la lista a servidores contra anuncios, sin tu sesión, y Twitch así no da el 1440p.
   > Ahora pide directos y VOD como la tele (en los directos salen anuncios, decidido por ti, `docs/PLAN.md`). Para ti,
@@ -207,7 +208,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 > y la firma cambian en «Mudanza» (objetivo «Móvil nuevo»).
 
 - [~] Tele · Tres versiones detalladas del logo en Design, vistas a tamaño real
-  > Elegida la C (el interruptor con la onda). Para ti: el icono, visto ya en tus aparatos con la tarea 2.
+  > Elegida la C (el interruptor con la onda) y después cambiada por la A, «Hueco cosido» (Móvil nuevo 9). Para ti: el
+  > icono, visto ya en tus aparatos con la tarea 2.
 - [~] Tele · El nombre y el icono nuevos en la app (tele y móvil), la extensión y los documentos
   > Probado en la tele y el móvil virtuales y en un Chrome aparte, también la actualización desde la 0.2.3. Para ti,
   > al publicar la versión: en la tele, el cartel «Reswitch» en el menú de apps y la cabecera de la app; en el móvil,
@@ -225,15 +227,19 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > todo y sus pantallas se van sustituyendo, y que las propuestas van primero en Design y luego con capturas.
 - [x] Móvil · Propuestas del aspecto en Design (Ajustes del móvil e Inicio de la tele)
   > Hecho cuando eliges una y sus valores exactos (colores, redondeo, letra) están en la guía. Elegida la propuesta A
-  > en pastel, con la píldora del icono en la tele; los valores, en `docs/DISENO.md`.
-- [ ] Móvil · Ajustes del móvil, nuestra, en Expressive, con el interruptor del servidor
-  > Cada apartado en su bloque con bordes redondeados e iconos. Hecho cuando el interruptor activa o desactiva el
-  > servidor sin borrar la dirección.
+  > en pastel, con el icono de la app como marca de audio completo; los valores, en `docs/DISENO.md`.
+- [~] Móvil · Ajustes del móvil, nuestra, en Expressive, con el interruptor del servidor
+  > Probado en el móvil virtual con un servidor de prueba: «Conectado · 1 grabación», apagado dice «Apagado · suena el
+  > audio de Twitch» y la dirección sigue guardada, y «Todos los ajustes» abre los de Xtra. Los menús de Xtra abren
+  > estos. Para ti, en el móvil, ⋮ → Ajustes: los bloques como en la propuesta; al apagar «Audio de mi servidor», los VOD
+  > suenan con Twitch, y al encenderlo vuelve el audio completo sin escribir nada. La calidad al empezar, seguir sonando
+  > con la pantalla apagada y actualizar sola hacen lo mismo que antes en los ajustes de Xtra.
 - [ ] Tele · La tele con los mismos colores y formas
-  > Con la píldora de Reswitch en las tarjetas (`docs/DISENO.md`), hecha con el dibujo real del icono de la app.
+  > Con el icono redondo de Reswitch en las tarjetas (`docs/DISENO.md`), hecho con el dibujo real del icono de la app.
 - [ ] Móvil · El interruptor de audio (servidor o Twitch) en el menú del reproductor del móvil
 - [ ] Móvil · Los tramos silenciados marcados en la barra del reproductor
 - [ ] Móvil · Las demás pantallas del móvil, en el orden que digas
+  > Las tarjetas, con el icono redondo de Reswitch como en la tele (`docs/DISENO.md`), hecho con el dibujo real.
 - [~] Tele · Mudanza: nombre interno propio y firma propia (cuando puedas)
   > Paquete `com.mvrex.reswitch` y firma propia, creada por ti con `tools/crear-firma.ps1`; vive solo en
   > `privado/firma/` y con copia de seguridad: perderla impide actualizar para siempre. Paquete registrado con su
@@ -244,6 +250,11 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > parte, en la tele y el móvil (los tuyos y los de tu hermano): Reswitch con su
   > servidor y la sesión de Twitch, AudioVOD desinstalada y, con la versión siguiente, que Reswitch se actualiza sola.
   > Autorizar tus aparatos en la consola, sin prisa (obligatorio en España desde 2027).
+- [~] Tele · El icono A (Hueco cosido) en la app (tele y móvil), el cartel de la tele, la extensión y los documentos
+  > Visto en el móvil virtual (icono) y en la tele virtual (cartel y cabecera), con la 0.3.0 publicada instalada y la
+  > nueva puesta encima sin desinstalar. La extensión, solo en la hoja de iconos a tamaño real (no cargada en un Chrome
+  > aparte). Para ti, al publicar: el icono del móvil, el pequeño de las notificaciones, el cartel y la cabecera de la
+  > tele, y en Chrome, tras recargar la extensión, el icono de la barra.
 
 ## Servidor
 
@@ -278,8 +289,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Lo vio la revisión del lote «Audio». El reproductor normal ya pide las listas como la tele; el alternativo
   > (`MediaPlayerService`) y las descargas (`StreamDownloadService`, `DownloadViewModel`) no, y su ajuste está
   > escondido. Hecho cuando piden igual que la tele, o se esconden si no hacen falta.
-- [ ] Móvil · Los VOD guardados (marcadores) llevan también la etiqueta «Audio completo»
-  > Lo vio la revisión del lote «Audio»: `BookmarksAdapter` usa la misma tarjeta pero no la etiqueta.
+- [ ] Móvil · Los VOD guardados (marcadores) llevan también la marca de audio completo (el icono redondo de Reswitch)
+  > Lo vio la revisión del lote «Audio»: `BookmarksAdapter` usa la misma tarjeta pero no la marca.
 
 ## Funciones de Xtra en la tele
 

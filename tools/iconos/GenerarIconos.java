@@ -1,4 +1,5 @@
-// El icono de Reswitch (idea C: un interruptor encendido con una onda dentro) y todos los archivos que salen de él.
+// El icono de Reswitch (idea A, «Hueco cosido»: una onda en barras claras con el tramo que Twitch dejó en silencio
+// cosido en zigzag morado) y todos los archivos que salen de él.
 // Es la única fuente del dibujo: para cambiar el icono se cambia aquí y se vuelve a lanzar.
 //
 //   java tools/iconos/GenerarIconos.java                    escribe los iconos de la app y de la extensión
@@ -31,53 +32,83 @@ public class GenerarIconos {
 
     // ---------- El dibujo ----------
 
+    /** Las barras de la onda en la rejilla de 108: {x, alto}, de 5 de ancho y centradas en y = 54. */
+    static final double[][] BARRAS = {{20.5, 16}, {28.5, 30}, {36.5, 22}, {66.5, 26}, {74.5, 36}, {82.5, 14}};
+    /** El zigzag que cose el hueco, de 4 de grueso, tal como se eligió en Design. */
+    static final double[][] ZIGZAG = {{44.5, 54}, {48.5, 45}, {52.5, 63}, {56.5, 45}, {60.5, 63}, {63.5, 54}};
+    /** En una sola tinta el zigzag se estrecha para dejar aire (3) entre él y las barras, que ya no se separan por color. */
+    static final double[][] ZIGZAG_MONO = {{46.5, 54}, {49.25, 45.5}, {52.25, 62.5}, {55.25, 45.5}, {58.25, 62.5}, {61.5, 54}};
+
+    /**
+     * Una línea quebrada gruesa con puntas y uniones redondas, como unión de cápsulas (no con BasicStroke, que no siempre
+     * da los mismos números y el check falla).
+     */
+    static Area quebrada(double[][] puntos, double grueso) {
+        Area a = new Area();
+        for (int i = 0; i + 1 < puntos.length; i++) {
+            double x1 = puntos[i][0], y1 = puntos[i][1], x2 = puntos[i + 1][0], y2 = puntos[i + 1][1];
+            double largo = Math.hypot(x2 - x1, y2 - y1);
+            AffineTransform t = AffineTransform.getTranslateInstance(x1, y1);
+            t.rotate(Math.atan2(y2 - y1, x2 - x1));
+            a.add(new Area(t.createTransformedShape(new RoundRectangle2D.Double(
+                    -grueso / 2, -grueso / 2, largo + grueso, grueso, grueso, grueso))));
+        }
+        return a;
+    }
+
+    static List<Pieza> barras(Color color) {
+        List<Pieza> p = new ArrayList<>();
+        for (double[] b : BARRAS) p.add(new Pieza(new RoundRectangle2D.Double(b[0], 54 - b[1] / 2, 5, b[1], 5, 5), color));
+        return p;
+    }
+
     /** El dibujo en la rejilla de 108 del icono adaptable de Android, tal como se eligió en Design. */
     static List<Pieza> dibujo() {
-        List<Pieza> p = new ArrayList<>();
-        p.add(new Pieza(new RoundRectangle2D.Double(16, 35, 76, 38, 38, 38), PISTA));
-        int[] x = {27, 34, 41, 48, 55};
-        int[] alto = {8, 18, 24, 14, 6};
-        for (int i = 0; i < x.length; i++) {
-            p.add(new Pieza(new RoundRectangle2D.Double(x[i], 54 - alto[i] / 2.0, 4, alto[i], 4, 4), ONDA));
-        }
-        p.add(new Pieza(new Ellipse2D.Double(73 - 14, 54 - 14, 28, 28), BOTON));
+        List<Pieza> p = barras(ONDA);
+        p.add(new Pieza(quebrada(ZIGZAG, 4), BOTON));
         return p;
     }
 
-    /** El recuadro que ocupa el dibujo sin fondo (para el cartel de la tele y la notificación). */
-    static final Rectangle2D RECORTE = new Rectangle2D.Double(14, 33, 80, 42);
+    /** El recuadro que ocupa el dibujo sin fondo (para el cartel de la tele y la marca), con 3 de margen. */
+    static final Rectangle2D RECORTE = new Rectangle2D.Double(17.5, 33, 73, 42);
 
-    /** Una sola tinta (iconos temáticos de Android 13+ y notificaciones): la pista en contorno para que se vea el botón. */
+    /** Una sola tinta (icono temático de Android 13+): las barras y el zigzag estrecho, con aire entre ellos. */
     static List<Pieza> dibujoMonocromo() {
-        List<Pieza> p = new ArrayList<>();
-        // El contorno como resta de dos pistas (no con BasicStroke, que no siempre da los mismos números y el check falla).
-        Area pista = new Area(new RoundRectangle2D.Double(16, 35, 76, 38, 38, 38));
-        pista.subtract(new Area(new RoundRectangle2D.Double(20, 39, 68, 30, 30, 30)));
-        p.add(new Pieza(pista, Color.BLACK));
-        for (Pieza d : dibujo()) if (d.color() != PISTA) p.add(new Pieza(d.forma(), Color.BLACK));
+        List<Pieza> p = barras(Color.BLACK);
+        p.add(new Pieza(quebrada(ZIGZAG_MONO, 4), Color.BLACK));
         return p;
     }
 
-    /** Para 16 y 32 px: menos barras y más gruesas, en la rejilla de píxeles, para que se lea en la barra de Chrome. */
+    /**
+     * La versión pequeña, en una rejilla de 16: cuatro barras y un zigzag de dos picos, más gruesos, para que se lea a 16
+     * y 32 px (Chrome) y a 24 dp (notificaciones, en una tinta y sin fondo).
+     */
+    static final double[][] BARRAS_PEQUENO = {{1, 4}, {3.5, 9}, {11.5, 8}, {13.5, 4}};
+    static final double[][] ZIGZAG_PEQUENO = {{6.35, 8.75}, {7.45, 4.6}, {9.05, 11.4}, {10.15, 7.25}};
+
+    static List<Pieza> dibujoPequenoSinFondo(Color onda, Color zigzag) {
+        List<Pieza> p = new ArrayList<>();
+        for (double[] b : BARRAS_PEQUENO) {
+            p.add(new Pieza(new RoundRectangle2D.Double(b[0], 8 - b[1] / 2, 1.5, b[1], 1.5, 1.5), onda));
+        }
+        p.add(new Pieza(quebrada(ZIGZAG_PEQUENO, 1.5), zigzag));
+        return p;
+    }
+
+    /** Para 16 y 32 px: el fondo redondeado y la versión pequeña encima. */
     static List<Pieza> dibujoPequeno(int tam) {
         double u = tam / 16.0;
         List<Pieza> p = new ArrayList<>();
         p.add(new Pieza(new RoundRectangle2D.Double(0, 0, tam, tam, 7 * u, 7 * u), FONDO));
-        if (tam >= 32) {
-            p.add(new Pieza(new RoundRectangle2D.Double(1 * u, 4 * u, 14 * u, 8 * u, 8 * u, 8 * u), PISTA));
-            for (double[] b : new double[][]{{2.5, 7, 2}, {4, 5.5, 5}, {5.5, 5, 6}, {7, 6.5, 3}}) {
-                p.add(new Pieza(new RoundRectangle2D.Double(b[0] * u, b[1] * u, u, b[2] * u, u, u), ONDA));
-            }
-            p.add(new Pieza(new Ellipse2D.Double(8.5 * u, 4.5 * u, 7 * u, 7 * u), BOTON));
-        } else {
-            // A 16 px, la pista con medio píxel de margen a cada lado para que no toque el borde y se vea entera.
-            p.add(new Pieza(new RoundRectangle2D.Double(1.5, 4.5, 13, 7, 7, 7), PISTA));
-            for (double[] b : new double[][]{{3, 7, 2}, {5, 5, 6}, {7, 6, 4}}) {
-                p.add(new Pieza(new RoundRectangle2D.Double(b[0], b[1], 1, b[2], 1, 1), ONDA));
-            }
-            p.add(new Pieza(new Ellipse2D.Double(8.5, 5.5, 5, 5), BOTON));
-        }
+        p.addAll(mover(dibujoPequenoSinFondo(ONDA, BOTON), AffineTransform.getScaleInstance(u, u)));
         return p;
+    }
+
+    /** La notificación (24 dp): la versión pequeña en blanco, sin fondo, ocupando el ancho. */
+    static List<Pieza> notificacion() {
+        AffineTransform t = AffineTransform.getTranslateInstance(0, 0);
+        t.scale(1.5, 1.5);
+        return mover(dibujoPequenoSinFondo(Color.WHITE, Color.WHITE), t);
     }
 
     static List<Pieza> mover(List<Pieza> piezas, AffineTransform t) {
@@ -88,12 +119,12 @@ public class GenerarIconos {
 
     /**
      * Android solo enseña los 72 del centro de la rejilla de 108 y cada móvil lo recorta con su forma. El dibujo se encoge
-     * a 0,8: la pista mide 61 de largo y su punto más lejano queda a 30,4 del centro, dentro del círculo de 66 que no
-     * recorta ninguna forma.
+     * a 0,85: mide 57 de ancho y su punto más lejano queda a 29,2 del centro, dentro del círculo de 66 que no recorta
+     * ninguna forma.
      */
     static AffineTransform aZonaVisible() {
         AffineTransform t = AffineTransform.getTranslateInstance(54, 54);
-        t.scale(0.8, 0.8);
+        t.scale(0.85, 0.85);
         t.translate(-54, -54);
         return t;
     }
@@ -113,7 +144,7 @@ public class GenerarIconos {
     static final double ALTO_MARCA = 40;
 
     /**
-     * La marca: el dibujo sin caja (unos 76×40) y al lado «Reswitch» en Inter gruesa y apretada, «Re» en morado, centrados
+     * La marca: el dibujo sin caja (unos 70×40) y al lado «Reswitch» en Inter gruesa y apretada, «Re» en morado, centrados
      * en vertical como una sola pieza. Empieza en x = 0 y ocupa de y = 0 a y = 40; el ancho es el último elemento.
      */
     static List<Pieza> marca(Path raiz, double[] ancho) throws Exception {
@@ -129,7 +160,7 @@ public class GenerarIconos {
         double corte = capa.getLogicalHighlightShape(0, 2).getBounds2D().getMaxX();
         double alturaR = new TextLayout("R", inter.deriveFont(a), new FontRenderContext(null, true, true)).getBounds().getHeight();
 
-        double anchoDibujo = 76, hueco = 14, medio = ALTO_MARCA / 2;
+        double anchoDibujo = 70, hueco = 14, medio = ALTO_MARCA / 2;
         List<Pieza> p = new ArrayList<>(mover(dibujo(), encajar(RECORTE, 0, 0, anchoDibujo, ALTO_MARCA)));
         double xTexto = anchoDibujo + hueco - letras.getX();
         Area todo = new Area(capa.getOutline(AffineTransform.getTranslateInstance(xTexto, medio + alturaR / 2)));
@@ -276,10 +307,7 @@ public class GenerarIconos {
                 + "<resources>\n    <color name=\"ic_launcher_background\">" + hex(FONDO) + "</color>\n</resources>\n");
         escribir(res.resolve("drawable/ic_launcher_foreground.xml"), vector(mover(dibujo(), aZonaVisible()), 108, 108, false));
         escribir(res.resolve("drawable/ic_launcher_monochrome.xml"), vector(mover(dibujoMonocromo(), aZonaVisible()), 108, 108, false));
-        Rectangle2D recorteMono = new Rectangle2D.Double(16, 35, 76, 38);
-        List<Pieza> notif = new ArrayList<>();
-        for (Pieza p : mover(dibujoMonocromo(), encajar(recorteMono, 1, 1, 22, 22))) notif.add(new Pieza(p.forma(), Color.WHITE));
-        escribir(res.resolve("drawable/notification_icon.xml"), vector(notif, 24, 24, false));
+        escribir(res.resolve("drawable/notification_icon.xml"), vector(notificacion(), 24, 24, false));
         escribir(res.resolve("drawable/tv_banner.xml"), vector(cartel(raiz), 320, 180, false));
         double[] ancho = new double[1];
         List<Pieza> m = marca(raiz, ancho);
@@ -341,11 +369,7 @@ public class GenerarIconos {
             dibujarRecortado(g, pintar(mono, t, t, verZona), formas[0], x, 60);
             x += t + 24;
         }
-        List<Pieza> notif = new ArrayList<>();
-        for (Pieza p : mover(dibujoMonocromo(), encajar(new Rectangle2D.Double(16, 35, 76, 38), 1, 1, 22, 22))) {
-            notif.add(new Pieza(p.forma(), Color.WHITE));
-        }
-        g.drawImage(pintar(notif, 72, 72, AffineTransform.getScaleInstance(3, 3)), x, 96, null);
+        g.drawImage(pintar(notificacion(), 72, 72, AffineTransform.getScaleInstance(3, 3)), x, 96, null);
 
         // Tele: el cartel a 2x (la tele lo pinta a xhdpi).
         g.drawString("Tele: cartel del menú de apps (a 2x, como lo pinta la tele)", 40, 250);

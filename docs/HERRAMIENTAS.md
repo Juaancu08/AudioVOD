@@ -122,7 +122,8 @@ adb -s <aparato> shell cmd package compile -m speed -f com.mvrex.reswitch
 ```
 
 La segunda la deja compilada por adelantado para que vaya fluida (se pierde con cada instalación). La primera vez en
-cada aparato hay que poner la dirección del servidor: en Ajustes → Servidor de grabaciones, o por adb sin enseñarla:
+cada aparato hay que poner la dirección del servidor: en Ajustes → Servidor de grabaciones (tele) o Ajustes → Dirección
+del servidor (móvil), o por adb sin enseñarla:
 `adb -s <aparato> shell am start -a android.intent.action.VIEW -d "audiovod://servidor?url=<dirección>"`.
 La app de antes (AudioVOD, `com.audiovod.tv`, hasta la 0.2.3) es otra app para Android: se desinstala a mano
 (`docs/MUDANZA.md`). Antes de instalar Reswitch en un aparato nuevo, el paquete tiene que estar registrado en Google

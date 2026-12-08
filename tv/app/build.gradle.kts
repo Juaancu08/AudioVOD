@@ -155,6 +155,7 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
+    implementation(libs.compose.material3) // AudioVOD: pantallas del móvil en Material 3 Expressive
     implementation(libs.activity.compose)
     implementation(libs.coil.compose)
 

@@ -7,6 +7,16 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-08 · Icono A y Ajustes del móvil
+
+- **Icono nuevo, la A, «Hueco cosido»:** una onda en barras claras con el tramo silenciado cosido en zigzag morado. En
+  el móvil, la tele (cartel y cabecera), las notificaciones y Chrome; en los tamaños pequeños, una versión más sencilla
+  y gruesa.
+- **Ajustes del móvil nuevos**, de Reswitch: por bloques (audio recuperado, cuenta, reproducción, aplicación), con el
+  aspecto oscuro y los morados pastel. Lo demás de Xtra sigue en «Todos los ajustes».
+- **Interruptor «Audio de mi servidor»:** apagado, los vídeos suenan con el audio de Twitch y la dirección se queda
+  guardada para volver a encenderlo.
+
 ## 2026-12-08 · Base del móvil nuevo
 
 - La skill `m3-expressive` (Material 3 Expressive, licencia MIT) en `.claude/skills/`, y la guía de diseño de

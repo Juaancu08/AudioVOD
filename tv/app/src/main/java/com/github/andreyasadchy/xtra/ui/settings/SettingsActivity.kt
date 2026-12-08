@@ -92,6 +92,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (com.github.andreyasadchy.xtra.tv.AjustesActivity.desviar(this)) return // AudioVOD: los menús abren nuestros Ajustes
         if (savedInstanceState?.getBoolean(KEY_CHANGED) == true) {
             setResult()
         }
@@ -302,7 +303,7 @@ class SettingsActivity : AppCompatActivity() {
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.root_preferences, rootKey)
-            com.github.andreyasadchy.xtra.tv.AjustesMovil.preparar(this) // AudioVOD: servidor de grabaciones
+            com.github.andreyasadchy.xtra.tv.AjustesMovil.preparar(this) // AudioVOD: lo que está en nuestros Ajustes
             findPreference<ListPreference>(C.UI_LANGUAGE)?.apply {
                 val lang = AppCompatDelegate.getApplicationLocales()
                 if (lang.isEmpty) {
@@ -1023,6 +1024,7 @@ class SettingsActivity : AppCompatActivity() {
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.player_preferences, rootKey)
+            com.github.andreyasadchy.xtra.tv.AjustesMovil.preparar(this) // AudioVOD: lo que está en nuestros Ajustes
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !requireActivity().packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
                 findPreference<SwitchPreferenceCompat>(C.PLAYER_BACKGROUND_AUDIO_PIP_CLOSED)?.isVisible = false
                 findPreference<SwitchPreferenceCompat>(C.PLAYER_BACKGROUND_AUDIO_PIP_LOCKED)?.isVisible = false
@@ -1394,6 +1396,7 @@ class SettingsActivity : AppCompatActivity() {
     class UpdateSettingsFragment : MaterialPreferenceFragment() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.update_preferences, rootKey)
+            com.github.andreyasadchy.xtra.tv.AjustesMovil.preparar(this) // AudioVOD: lo que está en nuestros Ajustes
             findPreference<SwitchPreferenceCompat>("update_check_enabled")?.setOnPreferenceChangeListener { _, newValue ->
                 if (Build.VERSION.SDK_INT == Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
                     newValue == true &&
@@ -1597,6 +1600,7 @@ class SettingsActivity : AppCompatActivity() {
                     Triple(R.xml.update_preferences, SettingsNavGraphDirections.actionGlobalUpdateSettingsFragment(), getString(R.string.update_settings)),
                 ).forEach { item ->
                     preferenceManager.inflateFromResource(requireContext(), item.first, null).forEach {
+                        if (com.github.andreyasadchy.xtra.tv.AjustesMovil.oculto(it.key)) return@forEach // AudioVOD
                         when (it) {
                             is SwitchPreferenceCompat -> {
                                 list.add(SettingsSearchItem(

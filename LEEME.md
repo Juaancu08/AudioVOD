@@ -30,7 +30,8 @@ Todo está en la [última versión](https://github.com/Mvrex/Reswitch/releases/l
 tener ya un servidor grabando (más abajo) y su dirección con la clave.
 
 **Tele, Chromecast o móvil Android:** descarga `Reswitch.apk` e instálalo. La primera vez pide la
-dirección de tu servidor (Ajustes → Servidor de grabaciones); en el móvil también puedes copiarla y
+dirección de tu servidor (en la tele, Ajustes → Servidor de grabaciones; en el móvil, Ajustes → Dirección del
+servidor, donde un interruptor lo apaga sin borrarla); en el móvil también puedes copiarla y
 compartirla con «Reswitch: servidor». Después la app avisa de las versiones nuevas y se actualiza sola,
 sin perder nada. Si tienes la app de antes, AudioVOD (hasta la 0.2.3), es otra app: desinstálala y
 pon el servidor en Reswitch ([`docs/MUDANZA.md`](docs/MUDANZA.md)).

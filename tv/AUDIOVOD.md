@@ -25,7 +25,9 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `ListasHls.kt` | Sin Android, probado en el PC (`app/src/test`): lista de audio con sus huecos, lista maestra con nuestra pista y la regla de cuándo suena Twitch en un hueco |
 | `FuenteAvod.kt` | Fuente de datos que sirve las listas `avod://` y antepone la etiqueta ID3 a cada trozo |
 | `AvodMovil.kt` | Interfaz de móvil: audio del servidor en el reproductor de Xtra, el de Twitch en los huecos de la grabación (y hasta el final si el servidor se cae), señal de qué audio suena y etiqueta «Audio completo» en las listas |
-| `AjustesMovil.kt` | Interfaz de móvil: «Servidor de grabaciones» en Ajustes, con su estado y la dirección; esconde los ajustes de intermediarios, que no se usan |
+| `AjustesActivity.kt` | Interfaz de móvil: los Ajustes, nuestros, por bloques (audio recuperado con su interruptor, cuenta, reproducción, aplicación y «Todos los ajustes», los de Xtra) |
+| `AjustesMovil.kt` | Esconde de los ajustes de Xtra lo que se ha traído a `AjustesActivity` y los ajustes de intermediarios, que no se usan |
+| `TemaReswitch.kt` | El aspecto de las pantallas nuevas del móvil (Material 3 Expressive): colores, letra y formas de `docs/DISENO.md` |
 | `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Botones, tarjetas, iconos, colores, tipografías y formatos |
 | `Depuracion.kt` | Medición de sincronía en la tele y el móvil (sonido y fotogramas), desactivada salvo que se pida por adb |
 | `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub (solo `Reswitch.apk`, `ARCHIVO_APK`) y las instala |
@@ -37,7 +39,7 @@ Recursos propios (fuera de esa carpeta): `res/values/audiovod.xml` (estilo de la
 
 Archivos de Xtra tocados, a propósito pocos:
 
-- `app/build.gradle.kts` y `gradle/libs.versions.toml`: Compose, paquete `com.mvrex.reswitch` (hasta la 0.2.3,
+- `app/build.gradle.kts` y `gradle/libs.versions.toml`: Compose (con Material 3 para el móvil), paquete `com.mvrex.reswitch` (hasta la 0.2.3,
   `com.audiovod.tv`), la firma de Reswitch en la versión final (de `../privado/firma/firma.properties` o, en GitHub, de
   sus secretos; sin ella no se empaqueta), versión leída del archivo `VERSION` de la raíz y lo de las pruebas del PC
   (JUnit, `org.json` y `isReturnDefaultValues`). La depuración sigue firmada con `debug-keystore.jks`, la de Xtra.
@@ -57,7 +59,10 @@ Archivos de Xtra tocados, a propósito pocos:
   la barra del reproductor.
 - `ui/common/VideosAdapter.kt` y `res/layout/fragment_videos_list_item.xml`: la etiqueta «Audio completo» en las
   tarjetas de VOD.
-- `ui/settings/SettingsActivity.kt` y `res/xml/root_preferences.xml`: «Servidor de grabaciones», lo primero de Ajustes.
+- `ui/settings/SettingsActivity.kt`: al abrirse desde un menú de Xtra, cambia sus ajustes por los nuestros
+  (`AjustesActivity.desviar`, que le pasa el encargo de devolver el resultado); «Todos los ajustes» la abre completa. Al
+  crear la pantalla principal, la del reproductor y la de actualizaciones, `AjustesMovil.preparar` esconde lo que está
+  en los nuestros.
 - `ui/chat/ChatFragment.kt`: el chat de un VOD puede pedir la posición a la actividad de tele.
 - El icono, sustituido por el de Reswitch con `../tools/iconos/GenerarIconos.java` (nunca a mano):
   `res/drawable/ic_launcher_foreground.xml` y `ic_launcher_monochrome.xml`, `res/drawable/notification_icon.xml`

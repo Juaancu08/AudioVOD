@@ -25,7 +25,7 @@ class GuardarServidorActivity : Activity() {
         if (url == null) {
             Toast.makeText(this, "Eso no parece la dirección del servidor de Reswitch", Toast.LENGTH_LONG).show()
         } else {
-            Repositorio(applicationContext).servidor = url
+            Repositorio(applicationContext).direccionServidor = url
             Toast.makeText(this, "Servidor de grabaciones guardado", Toast.LENGTH_LONG).show()
         }
         finish()

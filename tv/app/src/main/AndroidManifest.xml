@@ -65,6 +65,12 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- AudioVOD: los Ajustes de la interfaz de móvil (los menús de Xtra abren estos) -->
+        <activity
+            android:name=".tv.AjustesActivity"
+            android:label="Ajustes"
+            android:theme="@style/DarkTheme"
+            android:exported="false" />
         <!-- AudioVOD: guardar la dirección del servidor compartiéndola desde otra app o con un enlace audiovod:// -->
         <activity
             android:name=".tv.GuardarServidorActivity"
