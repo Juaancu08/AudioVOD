@@ -189,6 +189,7 @@ object AvodMovil {
             mapOf("maestra.m3u8" to maestra.toByteArray(), "audio.m3u8" to lista.texto.toByteArray()),
             repo.servidor,
             lista.marcas,
+            repo.llave(),
         )
         return lista.huecos to ListasHls.soloAudio(analisis.maestra)
     }

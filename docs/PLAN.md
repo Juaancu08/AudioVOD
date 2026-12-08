@@ -20,6 +20,14 @@ usuario y de su hermano.
 
 ## Decisiones tomadas
 
+- **Grabaciones: las 180 más recientes (2026-12-09).** El grabador deja de borrar por días y guarda las 180
+  grabaciones más recientes en total, entre todos los canales: al llegar a la 181 se borra la más antigua, sea del
+  canal que sea. Seguro de espacio: si el disco llega al 90 % antes, también se borran las más antiguas hasta bajar de
+  ahí. Nunca una grabación en curso; el número y el porcentaje, en `config.json`. Va en la parte 2c. Palabras del
+  usuario: «sí, 180 en total y en la última tanda».
+- **Reproductor único y seguir sobre Xtra (2026-12-09).** El usuario prefiere un reproductor único nuestro para la tele
+  y el móvil, sobre el motor de Xtra, en lugar de rehacer la app sin Xtra (tarea en «Móvil nuevo»). Palabras del
+  usuario: «apunta el reproductor único en la lista».
 - **Conectarse al servidor con la cuenta de Twitch (2026-12-08).** El aparato manda al servidor la sesión de Twitch que
   ya tiene (la extensión, la de Chrome); el servidor la comprueba con Twitch, solo admite las cuentas de los dos
   hermanos, la descarta sin guardarla y da al aparato un permiso propio; conectado, ya no depende de Twitch. Todos los

@@ -7,6 +7,20 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-09 · Extensión y seguir por donde ibas, parte 2b-2b: la app entra con Twitch (Servidor 4)
+
+- La app de la tele y el móvil entra en tu servidor con la cuenta de Twitch que ya tiene abierta, sin clave: el
+  servidor le da un permiso propio, que va en todo lo que pide (también en cada trozo de audio del reproductor). Si el
+  permiso deja de valer, vuelve a entrar sola una vez; si cambias de cuenta, entra con la nueva.
+- En los Ajustes del móvil, «Servidor y aparatos»: si el servidor funciona y qué graba, el espacio libre, con qué cuenta
+  entraste y los aparatos con acceso de los dos, cada uno con su papelera. La dirección, de momento, como última fila.
+- En la tele, el estado del servidor en Ajustes, la cabecera y el Inicio («Tu cuenta no tiene acceso», «El grabador
+  está parado»…).
+- El enlace que guarda el servidor (`audiovod://servidor`) pregunta antes de cambiar nada (S8).
+- Probado contra la puerta de pruebas del PC, también con tu cuenta en la tele virtual. Sin publicar: hace falta poner
+  la puerta en el servidor (parte 2c).
+- El disco del servidor pasa a 150 GB (ampliado en la consola y extendido sin parar el grabador).
+
 ## 2026-12-08 · Extensión y seguir por donde ibas, parte 2b-2a: la extensión entra con Twitch (Servidor 4)
 
 - La extensión entra en tu servidor con la cuenta de Twitch abierta en Chrome (su cookie), sin escribir ninguna clave,

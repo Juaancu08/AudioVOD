@@ -72,8 +72,10 @@ Formato de `info.json`: `{v, canal, inicio, vod_id, ancla, ancla_exacta, dt, tro
 n_tramas]], en_directo, actualizado, rellenos}`; `rellenos` son los nombres de los trozos puestos desde el VOD en curso
 (y `indice.json` lleva entonces `rellenado_s`, los segundos rellenados).
 
-**En cada aparato Android:** preferencias `audiovod_tv`: `servidor` (dirección con su clave), `recientes` (seguir
-viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es la de Xtra.
+**En cada aparato Android:** preferencias `audiovod_tv`: `servidor` (hasta 2c, la dirección; se usa su origen),
+`puerta_*` (el permiso del aparato para ese servidor, su `id`, la huella de la sesión con la que entró y cómo fue la
+última entrada, para Ajustes; ver `Puerta.kt`), `recientes` (seguir viendo) y `tramos_<vod>` (tramos silenciados en
+caché). La sesión de Twitch es la de Xtra (`GQL_TOKEN2`) y no se copia a ningún otro sitio.
 
 **En Chrome:** `chrome.storage.local` de la extensión: `servidor` (hasta 2c, la dirección; se usa su origen), `acceso`
 (`{estado, cuenta, detalle}`: dentro, sin_servidor, sin_permiso, sin_sesion, sin_acceso o error; sin secretos),
@@ -125,13 +127,22 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 
 ## Ya existe (no repetirlo)
 
-- **Dirección del servidor:** la guardada es `Repositorio.direccionServidor` y la que se usa, `Repositorio.servidor`:
-  vacía si el interruptor «Audio de mi servidor» (`servidorActivo`, solo en los Ajustes del móvil) está apagado; así
-  todo suena con Twitch sin perder la dirección. Poner una dirección enciende el interruptor. `normalizarServidor()`
-  la acepta con o sin `https://`; se guarda solo si responde con `cambiarServidor()` (tele y móvil). Se pone en
-  `PantallaServidor.kt` (Ajustes de la tele), en `AjustesActivity` (Ajustes del móvil) o con `GuardarServidorActivity`
-  (compartir texto o `audiovod://servidor?url=`). El texto del estado («Conectado · N grabaciones», «Sin conexión»,
-  «Sin configurar») sale de `estadoServidor()` (`Tema.kt`), en la tele y en el móvil.
+- **Dirección del servidor:** la guardada es `Repositorio.direccionServidor` (hasta 2c) y la que se usa,
+  `Repositorio.servidor` (`<origen>/audio`): vacía si el interruptor «Audio de mi servidor» (`servidorActivo`, solo en
+  los Ajustes del móvil) está apagado; así todo suena con Twitch sin perder la dirección. Poner una dirección enciende
+  el interruptor. `normalizarServidor()` la acepta con o sin `https://`; `cambiarServidor()` la guarda solo si es un
+  servidor con puerta (tele y móvil) y entra. Se pone en `PantallaServidor.kt` (Ajustes de la tele), en la última fila
+  de «Servidor y aparatos» (móvil) o con `GuardarServidorActivity` (compartir texto o `audiovod://servidor?url=`), que
+  pregunta antes (S8).
+- **Entrar en el servidor (app):** `Puerta` entra con la sesión de Twitch de Xtra (`POST /entrar`), guarda el permiso y
+  lo pone en todo lo que pide (`Puerta.pedir`, y en el reproductor con `FuenteAvod.Llave`, también en el modo
+  combinado de la tele); con 401 entra otra vez una sola (si el permiso es de hace menos de un minuto, no: cuenta
+  como fallo), y tras no poder entrar no reintenta en 10 minutos (salvo con «Reintentar» en la tele). Si la sesión de
+  Twitch cambia, entra con la nueva; si se cierra, olvida el permiso. La sesión solo viaja por https. Lo que tiene lógica (origen, qué hacer con cada
+  respuesta, cuándo reintentar, la lista de aparatos y lo que se dice del servidor: `resumen()`), en
+  `AccesoServidor` (con su prueba), lo mismo que la extensión. Lo enseñan la fila «Audio de mi servidor» y la pantalla
+  «Servidor y aparatos» del móvil (`PantallaAparatos.kt`: estado, cuenta, aparatos con su papelera y la dirección) y,
+  en la tele, la fila del servidor en Ajustes, la cabecera y el Inicio (`Modelo.resumenServidor`).
 - **Ajustes del móvil:** todos en `CatalogoAjustes` (pantallas, filas, clave de Xtra y valor de fábrica, lo quitado
   con su valor seguro y el buscador); `AjustesActivity` los pinta con las piezas de `FilasAjustes.kt` y
   `AjustesAcciones.kt`. Los ajustes de Xtra ya no se abren nunca: sus menús y «Todos los ajustes» de la tele llevan a

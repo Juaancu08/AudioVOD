@@ -143,12 +143,15 @@ class Repositorio(private val context: Context) {
     private val http get() = HTTP
 
     /**
-     * Dirección del servidor con su clave, guardada aunque el servidor esté apagado. Se guarda solo en el dispositivo;
-     * el APK no la lleva. Para usar el servidor, [servidor]. Poner una dirección enciende el servidor (es querer
-     * usarla), en todas partes por igual: los Ajustes del móvil, los de la tele y `GuardarServidorActivity`.
+     * Dirección del servidor, guardada aunque el servidor esté apagado. Se guarda solo en el dispositivo; el APK no la
+     * lleva (hasta la parte 2c). Se usa su origen (`AccesoServidor.origen`): la clave vieja que llevaba detrás ya no
+     * hace falta, se entra con Twitch (`Puerta`). Para usar el servidor, [servidor]. Poner una dirección enciende el
+     * servidor (es querer usarla), en todas partes por igual: los Ajustes del móvil, los de la tele y
+     * `GuardarServidorActivity`.
      */
     var direccionServidor: String
-        get() = propias.getString("servidor", null)?.trim()?.trimEnd('/').orEmpty()
+        // Solo el origen: la clave que llevaba detrás la dirección de antes ya no se usa ni se enseña.
+        get() = propias.getString("servidor", null)?.let { AccesoServidor.origen(it) }.orEmpty()
         set(v) {
             val url = normalizarServidor(v) ?: ""
             propias.edit {
@@ -162,30 +165,52 @@ class Repositorio(private val context: Context) {
         get() = propias.getBoolean("servidor_activo", true)
         set(v) = propias.edit { putBoolean("servidor_activo", v) }
 
-    /** La dirección que se usa: vacía si no hay ninguna o si el servidor está apagado. */
-    val servidor: String get() = servidorEnUso(direccionServidor, servidorActivo)
+    /** Donde se piden las grabaciones (`<origen>/audio`): vacía si no hay dirección o si el servidor está apagado. */
+    val servidor: String get() = servidorEnUso(direccionServidor.ifEmpty { null }?.let { "$it/audio" }.orEmpty(), servidorActivo)
+
+    /** El servidor (sin `/audio`), para entrar y para la lista de aparatos; vacío si no se usa. */
+    private val origen: String get() = servidorEnUso(direccionServidor, servidorActivo)
 
     /**
-     * Pone [texto] como dirección del servidor solo si responde; si no, deja la que había. Devuelve null si se ha
-     * guardado, o el motivo para enseñárselo al usuario. Es lo mismo en la tele y en el móvil.
+     * Pone [texto] como dirección del servidor solo si es un servidor de Reswitch que deja entrar con Twitch (sin
+     * permiso, sus grabaciones responden 401); si no, deja la que había. Después entra con la sesión de Twitch. Devuelve
+     * null si se ha guardado, o el motivo para enseñárselo al usuario. Es lo mismo en la tele y en el móvil.
      */
     suspend fun cambiarServidor(texto: String): String? {
-        val url = normalizarServidor(texto) ?: return "Escribe la dirección completa, por ejemplo https://algo.duckdns.org/clave"
-        return try {
-            indice(url)
-            direccionServidor = url
-            null
+        val origen = normalizarServidor(texto)?.let { AccesoServidor.origen(it) }.orEmpty()
+        if (origen.isEmpty()) return "Escribe la dirección completa, por ejemplo https://tudominio.com"
+        val codigo = try {
+            withContext(Dispatchers.IO) {
+                http.newCall(Request.Builder().url("$origen/audio/indice.json").build()).execute().use { it.code }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            "No responde: revisa la dirección y la clave. No se ha guardado."
+            android.util.Log.w("AudioVOD", "el servidor nuevo no responde: ${e.javaClass.simpleName}")
+            return "No responde: revisa la dirección. No se ha guardado."
         }
+        if (codigo != 401) return "Ese servidor aún no deja entrar con Twitch. No se ha guardado."
+        direccionServidor = origen
+        withContext(Dispatchers.IO) { Puerta.entrar(context, origen, viejo = null, forzar = true) }
+        return null
     }
+
+    /** Cómo fue la última entrada en el servidor (lo que enseñan los Ajustes). */
+    fun acceso(): Puerta.Acceso = Puerta.acceso(context, origen)
+
+    /** Volver a entrar ahora con la sesión de Twitch, solo cuando lo pide el usuario («Reintentar»), salvo tras «demasiados». */
+    suspend fun entrarAhora() {
+        val o = origen
+        if (o.isNotEmpty()) withContext(Dispatchers.IO) { Puerta.entrar(context, o, viejo = null, forzar = true) }
+    }
+
+    /** El permiso para el reproductor (`FuenteAvod`). */
+    fun llave(): FuenteAvod.Llave = Puerta.llave(context, origen)
 
     companion object {
         // Un solo cliente para toda la app, sin el registro detallado que Xtra activa en pruebas (dejaría la dirección
-        // del servidor en el registro). Así crear un Repositorio no cuesta nada.
-        private val HTTP: OkHttpClient by lazy {
+        // del servidor, el permiso o la sesión en el registro). Así crear un Repositorio no cuesta nada. Lo usa también `Puerta`.
+        internal val HTTP: OkHttpClient by lazy {
             OkHttpClient.Builder()
                 .connectTimeout(15, TimeUnit.SECONDS)
                 .readTimeout(20, TimeUnit.SECONDS)
@@ -217,11 +242,20 @@ class Repositorio(private val context: Context) {
         }
     }
 
+    /** Lo que se pide al servidor, con el permiso de este aparato (`Puerta.pedir`). */
+    private suspend fun delServidor(url: String): String = withContext(Dispatchers.IO) {
+        Puerta.pedir(context, origen, url).use { r ->
+            if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
+            r.body.string()
+        }
+    }
+
     // ---------- Servidor de AudioVOD ----------
 
-    suspend fun indice(base: String = servidor): List<Grabacion> {
+    suspend fun indice(): List<Grabacion> {
+        val base = servidor
         if (base.isBlank()) throw IOException("Sin servidor configurado")
-        val a = JSONObject(texto("$base/indice.json")).optJSONArray("grabaciones") ?: JSONArray()
+        val a = JSONObject(delServidor("$base/indice.json")).optJSONArray("grabaciones") ?: JSONArray()
         return (0 until a.length()).map { a.getJSONObject(it) }.map {
             Grabacion(
                 canal = it.getString("canal"),
@@ -233,7 +267,26 @@ class Repositorio(private val context: Context) {
         }.sortedByDescending { it.inicio }
     }
 
-    suspend fun info(g: Grabacion): InfoGrabacion = ListasHls.leerInfo(texto("$servidor/${g.canal}/${g.carpeta}/info.json"))
+    suspend fun info(g: Grabacion): InfoGrabacion = ListasHls.leerInfo(delServidor("$servidor/${g.canal}/${g.carpeta}/info.json"))
+
+    /** `estado.json` del grabador; null si no lo tiene (uno de antes) o no se pudo leer. */
+    suspend fun estadoGrabador(): JSONObject? = try {
+        JSONObject(delServidor("$servidor/estado.json"))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Los aparatos con acceso, de las dos cuentas (`GET /aparatos`). */
+    suspend fun aparatos(): List<AccesoServidor.Aparato> = AccesoServidor.leerAparatos(delServidor("$origen/aparatos"))
+
+    /** Quita el acceso de un aparato (`DELETE /aparatos/<id>`). */
+    suspend fun quitarAparato(id: String) = withContext(Dispatchers.IO) {
+        Puerta.pedir(context, origen, "$origen/aparatos/" + android.net.Uri.encode(id), "DELETE").use { r ->
+            if (!r.isSuccessful && r.code != 404) throw IOException("HTTP ${r.code}")
+        }
+    }
 
     /** La lista HLS del audio de [g] en el tiempo del VOD (ver [ListasHls.audio]). */
     fun listaHls(g: Grabacion, info: InfoGrabacion, duracionVideo: Double): ListaAudio? =

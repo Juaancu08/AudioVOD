@@ -28,6 +28,8 @@ enum class Ico {
     OjoTachado, Flotante, Candado, Altavoz, SinAuriculares, Sol, Retroceder, Avanzar, Velocidad, Calidad, VideoTachado,
     Campana, Marcador, Papelera, Movil, Mover, Barras, Senal, Botones, Descarga,
     Bocadillo, Lista, Copia, Recuperar, Buscar, Borrar,
+    // Los de «Servidor y aparatos» (`PantallaAparatos.kt`).
+    Tele, Ordenador, Disco, Reloj,
     // El tema: un círculo con la mitad izquierda rellena.
     Tema,
 }
@@ -63,6 +65,10 @@ private val TRAZOS = mapOf(
     Ico.Recuperar to "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
     Ico.Buscar to "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M20 20l-4.9-4.9",
     Ico.Borrar to "M6 6l12 12M18 6L6 18",
+    Ico.Tele to "M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 21h8M12 17v4",
+    Ico.Ordenador to "M6 4h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM2 19h20",
+    Ico.Disco to "M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM7 15h4M16.5 15h.01",
+    Ico.Reloj to "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 2",
 )
 
 /** Cada trazo, leído una sola vez. */

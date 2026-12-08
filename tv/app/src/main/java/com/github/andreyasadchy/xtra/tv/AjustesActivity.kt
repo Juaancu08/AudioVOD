@@ -161,27 +161,21 @@ private fun PantallaAjustes(
     // ----- Servidor -----
     var direccion by remember { mutableStateOf(repo.direccionServidor) }
     var activo by remember { mutableStateOf(repo.servidorActivo) }
-    var conectado by remember { mutableStateOf<Boolean?>(null) }
-    var grabaciones by remember { mutableIntStateOf(0) }
-    LaunchedEffect(direccion, activo, vuelta) {
-        // vuelta es 0 hasta el primer onResume, que llega enseguida: se comprueba una sola vez al abrir.
+    var comprobado by remember { mutableStateOf<EstadoDelServidor?>(null) }
+    val enAparatos = pila.lastOrNull() == PANTALLA_APARATOS
+    LaunchedEffect(direccion, activo) { comprobado = null }
+    LaunchedEffect(direccion, activo, vuelta, enAparatos) {
+        // vuelta es 0 hasta el primer onResume, que llega enseguida: se comprueba al abrir, al volver a la app y al
+        // entrar en «Servidor y aparatos» (mientras, se ve lo de antes).
         if (vuelta == 0 || direccion.isBlank() || !activo) return@LaunchedEffect
-        conectado = null
-        conectado = try {
-            grabaciones = AvodMovil.grabaciones(context, nuevo = true).size
-            true
-        } catch (e: CancellationException) {
-            throw e // otra comprobación la ha sustituido, o se ha salido de Ajustes
-        } catch (e: Exception) {
-            false
-        }
+        comprobado = comprobarServidor(context, repo)
     }
     val hayDireccion = direccion.isNotBlank()
     val encendido = activo && hayDireccion
     val estado = when {
-        !hayDireccion -> estadoServidor(false, null, 0)
-        !activo -> "Apagado · suena el audio de Twitch"
-        else -> estadoServidor(true, conectado, grabaciones)
+        !hayDireccion -> AccesoServidor.SIN_CONFIGURAR
+        !activo -> AccesoServidor.APAGADO.linea
+        else -> comprobado?.resumen?.linea ?: "Comprobando…"
     }
 
     // ----- Cuenta de Twitch -----
@@ -224,7 +218,7 @@ private fun PantallaAjustes(
         Propia.SERVIDOR -> Fila(
             Ico.Servidor, "Audio de mi servidor", estado, forma,
             principal = true,
-            punto = if (encendido && conectado == true) LocalPaleta.current.conectado else MaterialTheme.colorScheme.outline,
+            punto = if (encendido && comprobado?.resumen?.bien == true) LocalPaleta.current.conectado else MaterialTheme.colorScheme.outline,
             pulsar = Pulsar.Alternar(encendido) { quiere ->
                 if (quiere && !hayDireccion) {
                     dialogo = Dialogo.Direccion
@@ -235,11 +229,12 @@ private fun PantallaAjustes(
                 }
             },
         ) { Interruptor(encendido) }
-        Propia.DIRECCION -> Fila(
-            Ico.Enlace, "Dirección del servidor",
-            if (hayDireccion) "Guardada · se mantiene aunque lo apagues" else "Sin poner · toca para escribirla",
-            forma,
-            pulsar = Pulsar.Tocar { dialogo = Dialogo.Direccion },
+        Propia.APARATOS -> Fila(
+            Ico.Movil, PANTALLA_APARATOS, "Estado, tu cuenta y los aparatos con acceso", forma,
+            pulsar = Pulsar.Tocar {
+                if (busqueda.currentValue == SearchBarValue.Expanded) alcance.launch { busqueda.animateToCollapsed() }
+                pila = pila + PANTALLA_APARATOS
+            },
         ) { Flecha() }
         Propia.CUENTA -> Fila(
             Ico.Persona, "Twitch",
@@ -373,17 +368,27 @@ private fun PantallaAjustes(
     val barras = remember { HashMap<String, TopAppBarState>() }
     PilaAnimada(pila, atras = { pila = pila.dropLast(1) }) { claves ->
         val pantalla = pantallaDe(claves)
+        val aparatos = claves.lastOrNull() == PANTALLA_APARATOS
+        val titulo = if (aparatos) PANTALLA_APARATOS else pantalla.titulo
         PantallaDeAjustes(
-            titulo = pantalla.titulo,
-            estadoBarra = barras.getOrPut(pantalla.titulo) { TopAppBarState(-Float.MAX_VALUE, 0f, 0f) },
-            desplazamiento = desplazamientos.getOrPut(pantalla.titulo) { ScrollState(0) },
+            titulo = titulo,
+            estadoBarra = barras.getOrPut(titulo) { TopAppBarState(-Float.MAX_VALUE, 0f, 0f) },
+            desplazamiento = desplazamientos.getOrPut(titulo) { ScrollState(0) },
             alVolver = { if (pila.isEmpty()) alSalir() else pila = pila.dropLast(1) },
             acciones = {
                 // El buscador crece desde la lupa de la pantalla de arriba; la de debajo (en el gesto de atrás), solo la dibuja.
                 LupaDeAjustes(busqueda, activa = claves == pila)
             },
         ) {
-            Column(Modifier.padding(horizontal = 16.dp)) {
+            if (aparatos) {
+                val sin = AccesoServidor.Estado.SIN_SERVIDOR
+                val enPantalla = when {
+                    !hayDireccion -> EstadoDelServidor(sin, AccesoServidor.resumen(sin, "", null, 0, 0), null, "")
+                    !activo -> EstadoDelServidor(sin, AccesoServidor.APAGADO, null, "")
+                    else -> comprobado
+                }
+                ServidorYAparatos(repo, enPantalla, direccion) { dialogo = Dialogo.Direccion }
+            } else Column(Modifier.padding(horizontal = 16.dp)) {
                 pantalla.bloques.forEach { bloque ->
                     Bloque(
                         bloque.titulo,
@@ -573,13 +578,13 @@ private fun DialogoDireccion(repo: Repositorio, alCerrar: () -> Unit, alGuardar:
         title = { Text("Servidor de grabaciones") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Escribe la dirección de tu servidor con su clave. Se guarda solo en este dispositivo.")
+                Text("Escribe la dirección de tu servidor. Se entra con tu cuenta de Twitch; se guarda solo en este dispositivo.")
                 OutlinedTextField(
                     value = texto,
                     onValueChange = { texto = it; error = null },
                     singleLine = true,
                     enabled = !comprobando,
-                    placeholder = { Text("https://…duckdns.org/clave") },
+                    placeholder = { Text("https://tudominio.com") },
                     isError = error != null,
                     supportingText = error?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),

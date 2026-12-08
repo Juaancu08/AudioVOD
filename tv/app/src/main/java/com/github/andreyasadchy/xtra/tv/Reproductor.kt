@@ -365,6 +365,7 @@ class EstadoReproductor(
                         mapOf("maestra.m3u8" to maestra.toByteArray(), "audio.m3u8" to audio!!.texto.toByteArray()),
                         repo.servidor,
                         audio.marcas,
+                        repo.llave(),
                     )
                     player.trackSelectionParameters = parametros.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false).build()
                     player.setMediaSource(
@@ -376,7 +377,9 @@ class EstadoReproductor(
                 conServidor -> {
                     modo = Modo.COMBINADA
                     val twitch = HlsMediaSource.Factory(http).createMediaSource(MediaItem.fromUri(url))
-                    val propio = HlsMediaSource.Factory(http).createMediaSource(
+                    // Los trozos, con el permiso del aparato (sin marcas: aquí no hace falta la etiqueta).
+                    val conPermiso = FuenteAvod.Fabrica(http, emptyMap(), repo.servidor, emptyMap(), repo.llave())
+                    val propio = HlsMediaSource.Factory(conPermiso).createMediaSource(
                         MediaItem.Builder().setUri(audio!!.uriDatos).setMimeType(MimeTypes.APPLICATION_M3U8).build()
                     )
                     // El audio se activa en cuanto se conocen las pistas, ya con la del servidor elegida.

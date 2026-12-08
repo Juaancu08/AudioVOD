@@ -138,7 +138,13 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
         publica ninguna versión hasta poner la puerta en el servidor** (al final de 2c): la extensión publicada se
         bajaría sola y dejaría de sonar en vuestro Chrome. Falta ver, en un Chrome con ventana, la pregunta del permiso
         de Chrome para la dirección (en 2c desaparece: la dirección irá en el manifiesto).
-      - **2b-2b · La app y S8** (en un chat nuevo):
+      - **2b-2b · La app y S8** (2026-12-09). La app entra con la sesión de Twitch de Xtra y guarda su permiso
+        (`Puerta.kt`, la lógica en `AccesoServidor.kt` con su prueba); índice, info, `estado.json`, aparatos y los
+        trozos del reproductor (también el modo combinado de la tele) van con el permiso. En el móvil, «Servidor y
+        aparatos» como en Design, con la dirección como última fila; en la tele, el estado del servidor en Ajustes,
+        la cabecera y el Inicio. S8: el enlace pregunta antes. Se ve con el servidor de verdad desde que se ponga allí
+        la puerta (2c): en el móvil, Ajustes → Servidor y aparatos; en la tele, Ajustes. **No se publica ninguna
+        versión hasta entonces.** Lo que se pidió:
         1. App (tele y móvil): al tener sesión de Twitch, `POST /entrar` con `{"twitch": <GQL_TOKEN2>, "aparato":
            {"tipo": "movil"|"tele", "nombre": <modelo>, "id": <el suyo, si ya tenía>}}`; guardar `permiso` e `id`;
            pedir el audio por `/audio/…` con `Authorization: Bearer <permiso>` (también los trozos que pide el
@@ -155,7 +161,11 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
       Antes de poner nada en el servidor: las cuentas admitidas con `actualizar.sh --cuenta` (la del usuario, en
       `privado/PRIVADO.md`; la del hermano, que la dé el usuario: el número lo dice `probar_sesion_twitch.py`).
   - **2c · La dirección dentro de la app y la extensión** (puntos 3 y 5) **y el salto con las flechas** (punto 4: medir
-    en la tele, el móvil y la extensión, luego arreglar, con su prueba). Cierra con la pregunta de la versión y, aparte,
+    en la tele, el móvil y la extensión, luego arreglar, con su prueba). Y en el grabador (decidido por ti el 2026-12-09,
+    `docs/PLAN.md`): deja de borrar por días (`dias_retencion` se quita, con su migración en `config.json`) y guarda las
+    180 grabaciones más recientes entre todos los canales, con un seguro: si el disco llega al 90 % antes, se borran las
+    más antiguas hasta bajar de ahí. Nunca una en curso; el número y el porcentaje, en `config.json`; con su prueba. Hoy
+    hay 11 grabaciones (6,7 GB, unos 600 MB cada una) y el disco tiene 145 GB útiles (150 GB). Cierra con la pregunta de la versión y, aparte,
     «¿Lo pongo en el servidor?», que pone lo de 2b y 2c y quita DuckDNS a la vez.
 
 **Espera por ti.**
@@ -360,8 +370,10 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Con el icono redondo de Reswitch en las tarjetas (`docs/DISENO.md`), hecho con el dibujo real del icono de la app.
   > Con el anillo de foco de Material en las filas de Ajustes cuando se abren en la tele (hoy solo un velo muy suave;
   > punto 10 de la lista de la skill, decidido por ti el 2026-12-08 para este lote).
-- [ ] Móvil · El interruptor de audio (servidor o Twitch) en el menú del reproductor del móvil
-- [ ] Móvil · Los tramos silenciados marcados en la barra del reproductor
+- [-] Móvil · El interruptor de audio (servidor o Twitch) en el menú del reproductor del móvil
+  > Dentro del reproductor único (la última tarea de este objetivo).
+- [-] Móvil · Los tramos silenciados marcados en la barra del reproductor
+  > Dentro del reproductor único (la última tarea de este objetivo).
 - [ ] Móvil · Las demás pantallas del móvil, en el orden que digas
   > Las tarjetas, con el icono redondo de Reswitch como en la tele (`docs/DISENO.md`), hecho con el dibujo real.
 - [~] Tele · Mudanza: nombre interno propio y firma propia (cuando puedas)
@@ -446,7 +458,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > escribir mal la dirección del servidor o un número. Hecho cuando apruebas la propuesta en Design (lienzo de
   > aspecto) y, en el móvil, ese error sale en el rojo de Twitch en los dos temas. La propuesta está en el lienzo de
   > aspecto, fila «La paleta completa»: el rojo de «En directo» y los grises que ya hay, sin colores nuevos. Aprobada
-  > por ti el 2026-12-08 y programada. Para ti, en el móvil, ⋮ → Ajustes → Dirección del servidor: escribe «x» y
+  > por ti el 2026-12-08 y programada. Para ti, en el móvil, ⋮ → Ajustes → Servidor y aparatos → Dirección del servidor: escribe «x» y
   > pulsa «Guardar»: el error sale en rojo de Twitch (en claro y en oscuro).
 - [~] Móvil · Los bloques de Ajustes con la pieza de Material (`SegmentedListItem`)
   > Punto 2. Para ti, en el móvil, ⋮ → Ajustes: los bloques se ven igual que antes; al mantener pulsada una fila de en
@@ -540,9 +552,19 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > abre el `instalar-extension.cmd` nuevo una vez; con la versión siguiente, al cerrar y abrir Chrome, la extensión
   > ya es la nueva sin hacer nada.
 
+- [ ] Tele · Reproductor único para la tele y el móvil
+  > Decidido por ti el 2026-12-09 («apunta el reproductor único en la lista»). Un motor nuestro, en archivos propios de
+  > nuestra carpeta, con la sincronía con el servidor, los huecos, seguir por donde ibas y los tramos. Usa tal cual,
+  > sin copiarlas, las piezas de Xtra que funcionan bien: el servicio para seguir sonando con la pantalla apagada y su
+  > notificación, la ventana flotante, los anuncios y el temporizador. Dos pantallas nuestras: la de la tele, con el
+  > mando, y la del móvil, táctil, con el interruptor de audio y los tramos en la barra. El reproductor de Xtra se queda
+  > desviado, sin borrarlo, como los Ajustes, y se quitan los enganches de `AvodMovil`. Va después de los lotes de la
+  > tele (aprovecha su reproductor ya rediseñado), con propuesta en Design. Unos 1 o 2 lotes. Hecho cuando la tele y el
+  > móvil reproducen con el mismo motor y las dos pantallas aprobadas, sin perder nada de lo de hoy.
+
 ## Servidor
 
-- [ ] Servidor · Saber cuánto crédito de Google Cloud queda y hasta cuándo llega (cuando puedas)
+- [x] Servidor · Saber cuánto crédito de Google Cloud queda y hasta cuándo llega (cuando puedas)
   > Lo miras tú en tu cuenta de Google Cloud (Claude no entra). Hecho cuando está apuntado en `privado/PRIVADO.md` con
   > la fecha en que se acaba y qué pasa entonces.
 - [x] Interno · Analizar el grabador y proponer mejoras, y una forma de conectarse sin copiar el enlace largo
@@ -560,7 +582,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [ ] Servidor · Decidir en enero dónde vive el servidor
   > Hoy, la e2-micro de Google en us-east1, pagada con el crédito de Google Cloud de tu suscripción (el gasto y el
   > crédito, en `privado/PRIVADO.md`). Aguanta unos 6 canales a la vez (por la memoria); el límite real es el disco con
-  > 30 días de retención. Lo deciden la medición del salto con las flechas (2c: si la distancia tiene la culpa) y el
+  > 30 días de retención; desde el 2026-12-09 el disco es de 150 GB (145 GB útiles) y ya no limita (caben de sobra las 180 grabaciones
+  > que guardará desde 2c). Lo deciden la medición del salto con las flechas (2c: si la distancia tiene la culpa) y el
   > gasto de diciembre entero, que miras tú a principios de enero y pasas en una captura. Opciones: quedarse como está;
   > la e2-micro en Madrid (unos 9–10 € al mes, casi todo con el crédito); o Hetzner (unos 4–5 € al mes de tu bolsillo,
   > 4 GB de memoria, en Europa: 12 canales o el servidor para más cosas; precios por comprobar en su web). Hecho cuando
@@ -575,8 +598,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > `ListasHls.audio`, `ListasHls.maestraConAudio` y `FuenteAvod.etiquetaId3`, con un `info.json` de muestra.
 - [x] Interno · Pruebas del grabador: leer las tramas de audio, su marca de tiempo y el índice, con trozos de muestra
 - [ ] Interno · Pruebas de comparar versiones, en la app (`Actualizador.esMasNueva`) y en la extensión (`masNueva`)
-- [ ] Interno · Pruebas del audio en el móvil: la caché del índice (`AvodMovil.grabaciones`), `sinServidor` y
-  `estadoServidor`
+- [ ] Interno · Pruebas del audio en el móvil: la caché del índice (`AvodMovil.grabaciones`) y `sinServidor`
 - [x] Interno · Pruebas de la extensión: colocar el audio en su segundo del VOD y respetar los huecos
 - [ ] Interno · El check vigila que la dirección del servidor no entra en git
   > Leyéndola de `privado/PRIVADO.md` (si está) y buscándola en lo que va a git, sin enseñarla.

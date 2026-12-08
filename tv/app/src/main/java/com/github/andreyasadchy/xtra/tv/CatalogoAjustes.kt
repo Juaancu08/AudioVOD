@@ -47,7 +47,7 @@ object CatalogoAjustes {
     }
 
     /** Filas hechas a mano en `AjustesActivity` (servidor, cuenta…): llevan su propia lógica. */
-    enum class Propia { SERVIDOR, DIRECCION, CUENTA, CALIDAD_2K, ACTUALIZAR_SOLA, ACERCA_DE, TRADUCIR_A }
+    enum class Propia { SERVIDOR, APARATOS, CUENTA, CALIDAD_2K, ACTUALIZAR_SOLA, ACERCA_DE, TRADUCIR_A }
 
     sealed class Ajuste(
         /** La clave de Xtra donde se guarda (o la de la fila de Xtra a la que sustituye); null si no tiene. */
@@ -510,7 +510,7 @@ object CatalogoAjustes {
                 "Audio recuperado",
                 listOf(
                     Propio(Propia.SERVIDOR, "Audio de mi servidor", "Recupera el audio que Twitch silencia"),
-                    Propio(Propia.DIRECCION, "Dirección del servidor", null),
+                    Propio(Propia.APARATOS, PANTALLA_APARATOS, "Estado, tu cuenta, los aparatos con acceso y la dirección"),
                 ),
             ),
             Bloque("Cuenta", listOf(Propio(Propia.CUENTA, "Twitch", "Entrar o cerrar sesión"))),

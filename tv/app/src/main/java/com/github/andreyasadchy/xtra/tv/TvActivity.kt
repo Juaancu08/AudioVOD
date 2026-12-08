@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Lo que se puede reproducir. */
@@ -55,6 +56,9 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     var elementos by mutableStateOf<List<Elemento>>(emptyList())
     var cargando by mutableStateOf(true)
     var servidorOk by mutableStateOf<Boolean?>(null)
+
+    /** Lo que se dice del servidor (Ajustes, cabecera e Inicio): funcionando, sin conexión, cuenta sin acceso… */
+    var resumenServidor by mutableStateOf<AccesoServidor.Resumen?>(null)
 
     /** Hay dirección del servidor guardada en este dispositivo. */
     var servidorConfigurado by mutableStateOf(repo.servidor.isNotBlank())
@@ -127,13 +131,27 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     /** Lo llama la actividad al volver a primer plano. */
     fun alVolver() = version.alVolver()
 
+    /** «Reintentar» (Inicio): vuelve a entrar en el servidor ya, aunque haga poco que falló, y recarga. */
+    fun reintentar() {
+        viewModelScope.launch {
+            repo.entrarAhora()
+            refrescar()
+        }
+    }
+
     fun refrescar() {
         servidorConfigurado = repo.servidor.isNotBlank()
+        resumenServidor = null
         viewModelScope.launch {
             cargando = true
             try {
                 val indice = repo.indice()
                 servidorOk = true
+                launch {
+                    resumenServidor = AccesoServidor.resumen(
+                        AccesoServidor.Estado.DENTRO, "", repo.estadoGrabador(), indice.size, System.currentTimeMillis() / 1000,
+                    )
+                }
                 val previos = elementos.associateBy { it.grabacion.carpeta }
                 elementos = indice.map { g ->
                     Elemento(g, previos[g.carpeta]?.video, previos[g.carpeta]?.tramos ?: repo.tramosEnCache(g.vodId))
@@ -158,8 +176,13 @@ class Modelo(app: Application) : AndroidViewModel(app) {
                         if (t != null) cambiar(g) { it.copy(tramos = t) }
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 servidorOk = false
+                val a = repo.acceso()
+                val estado = AccesoServidor.trasFallo(a.estado)
+                resumenServidor = AccesoServidor.resumen(estado, a.detalle, null, 0, System.currentTimeMillis() / 1000)
             }
             cargando = false
             cargarCanales()

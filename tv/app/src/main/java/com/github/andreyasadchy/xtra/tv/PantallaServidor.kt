@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Escribir (o pegar) la dirección del servidor de grabaciones con su clave. Se guarda solo en este dispositivo. */
+/** Escribir (o pegar) la dirección del servidor de grabaciones (hasta la parte 2c). Se guarda solo en este dispositivo. */
 @Composable
 fun PantallaServidor(m: Modelo) {
     var texto by remember { mutableStateOf(m.repo.direccionServidor) }
@@ -78,7 +78,7 @@ fun PantallaServidor(m: Modelo) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Texto("Servidor de grabaciones", tam = 34, peso = 700, fuente = Grotesk)
                 Texto(
-                    "Escribe la dirección de tu servidor con su clave. Se guarda solo en este dispositivo.",
+                    "Escribe la dirección de tu servidor. Se entra con tu cuenta de Twitch; se guarda solo en este dispositivo.",
                     tam = 17, color = Col.Texto2,
                 )
             }
@@ -91,7 +91,7 @@ fun PantallaServidor(m: Modelo) {
                 .padding(horizontal = 20.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            if (texto.isEmpty()) Texto("https://…duckdns.org/clave", tam = 20, color = Col.Texto3, lineas = 1)
+            if (texto.isEmpty()) Texto("https://tudominio.com", tam = 20, color = Col.Texto3, lineas = 1)
             BasicTextField(
                 value = texto,
                 onValueChange = { texto = it.replace("\n", "") },

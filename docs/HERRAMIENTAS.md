@@ -229,6 +229,14 @@ admitida, con `prueba-otro` una sin acceso, y cualquier otra es una sesión que 
 del usuario, que la pone él (la sesión no se lee, no se copia y no se guarda). La puerta frena tras 10 entradas en 10
 minutos desde la misma IP, como la de verdad: si se repite mucho una prueba, se vuelve a arrancar.
 
+**La app (tele y móvil) contra la misma puerta:** dirección `http://10.0.2.2:8787`, con una copia que admita http a
+esa dirección (un `domain-config` con `cleartextTrafficPermitted` para `10.0.2.2` en `network_security_config.xml`,
+que no va a git: se deshace con `git checkout` en cuanto acaba la prueba, porque dejaría la versión final aceptando
+http). La sesión de Twitch solo se manda por https, salvo a `10.0.2.2`, `127.0.0.1` y `localhost`. Con Twitch fingido, la sesión se pone en la copia de depuración (`com.mvrex.reswitch.debug`), que deja
+escribir sus preferencias con `run-as`: `GQL_TOKEN2` (`gql_token2` en `prefs2.xml`) a `prueba-yo`, `prueba-hermano` o
+`prueba-otro`. Con la cuenta del usuario (`--twitch-de-verdad`), la versión final en la tele virtual: entra él con el
+código de twitch.tv/activate, y al acabar se cierra su sesión en la app y se apaga la tele.
+
 ## El servidor
 
 Una máquina pequeña de Google Cloud con Ubuntu; dirección, usuario y clave SSH en `privado/PRIVADO.md`. **Está grabando

@@ -160,8 +160,9 @@ fun PantallaPrincipal(m: Modelo) {
             }
             when {
                 !m.servidorConfigurado -> Estado("Servidor sin configurar", Col.Rojo)
+                m.servidorOk == true && m.resumenServidor?.bien == false -> Estado(m.resumenServidor!!.linea, Col.Rojo)
                 m.servidorOk == true -> Estado("Servidor conectado", Col.Verde)
-                m.servidorOk == false -> Estado("Servidor sin conexión", Col.Rojo)
+                m.servidorOk == false -> Estado(m.resumenServidor?.linea ?: "Servidor sin conexión", Col.Rojo)
                 else -> Estado("Conectando…", Col.Texto3)
             }
         }
@@ -360,13 +361,15 @@ private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, foco
                 Boton("Poner servidor", { m.abrir(Pantalla.Servidor) }, alto = 46, tam = 15, icono = Ico.Tuerca)
             }
         } else if (m.servidorOk == false && m.elementos.isEmpty()) {
-            Column(Modifier.padding(horizontal = 64.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Texto("Sin conexión con el servidor de grabaciones", tam = 20, peso = 600)
+            // Sin vídeo que enseñar, la portada ya lo cuenta con el mismo botón.
+            if (video != null) Column(Modifier.padding(horizontal = 64.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Texto(m.resumenServidor?.titulo ?: "Sin conexión con el servidor de grabaciones", tam = 20, peso = 600)
                 Texto(
-                    "Puedes seguir viendo vídeos, pero sonarán con el audio de Twitch (con sus silencios) hasta que vuelva la conexión.",
+                    m.resumenServidor?.detalle
+                        ?: "Puedes seguir viendo vídeos, pero sonarán con el audio de Twitch (con sus silencios) hasta que vuelva la conexión.",
                     tam = 15, color = Col.Texto3,
                 )
-                Boton("Reintentar", { m.refrescar() }, alto = 46, tam = 15, icono = Ico.Reintentar)
+                Boton("Reintentar", { m.reintentar() }, alto = 46, tam = 15, icono = Ico.Reintentar)
             }
         } else if (m.elementos.isNotEmpty() || m.cargando) {
             Fila("Con audio completo") {
@@ -407,9 +410,9 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
                     }
                     m.cargando -> Texto("Cargando…", tam = 22, color = Col.Texto3)
                     m.servidorOk == false -> {
-                        Texto("No se ha podido conectar con el servidor de grabaciones", tam = 26, peso = 700, fuente = Grotesk)
-                        Texto("Comprueba la conexión a internet de la tele y vuelve a intentarlo.", tam = 17, color = Col.Texto3)
-                        Boton("Reintentar", { m.refrescar() }, foco = foco, icono = Ico.Reintentar)
+                        Texto(m.resumenServidor?.titulo ?: "No se ha podido conectar con el servidor de grabaciones", tam = 26, peso = 700, fuente = Grotesk)
+                        Texto(m.resumenServidor?.detalle ?: "Comprueba la conexión a internet de la tele y vuelve a intentarlo.", tam = 17, color = Col.Texto3)
+                        Boton("Reintentar", { m.reintentar() }, foco = foco, icono = Ico.Reintentar)
                     }
                     else -> {
                         Texto("Todavía no hay grabaciones", tam = 26, peso = 700, fuente = Grotesk)
@@ -771,7 +774,11 @@ private fun Ajustes(m: Modelo) {
         ) { if (m.usuario != null) m.cerrarSesion() else m.abrir(Pantalla.Sesion) }
         FilaAjuste(
             "Servidor de grabaciones",
-            estadoServidor(m.servidorConfigurado, m.servidorOk, m.elementos.size),
+            when {
+                !m.servidorConfigurado -> AccesoServidor.SIN_CONFIGURAR
+                m.servidorOk == null || m.resumenServidor == null -> "Comprobando…"
+                else -> m.resumenServidor!!.let { "${it.titulo}. ${it.detalle}" }
+            },
             if (m.servidorConfigurado) "Cambiar" else "Poner servidor",
         ) { m.abrir(Pantalla.Servidor) }
         val v = m.actualizacion

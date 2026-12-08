@@ -6,6 +6,7 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import java.io.IOException
 import kotlin.math.max
@@ -20,6 +21,10 @@ import kotlin.math.roundToLong
  * 2. A cada trozo .aac del servidor le antepone la etiqueta ID3 estándar de HLS con su marca de tiempo original.
  *    Con ella el reproductor coloca el audio con el mismo ajuste de tiempos que usa para el vídeo de Twitch,
  *    así que la sincronía no depende de dónde se empiece a reproducir ni de los saltos.
+ *
+ * Además, todo lo que pide al servidor (lo que empieza por `prefijoServidor`) lleva el permiso de este aparato
+ * (`Puerta`); si ya no vale (401), se vuelve a entrar una vez y se repite. También sin marcas (el modo combinado de la
+ * tele, que solo necesita el permiso).
  */
 @OptIn(UnstableApi::class)
 class FuenteAvod(
@@ -32,7 +37,16 @@ class FuenteAvod(
         val memoria: Map<String, ByteArray>,
         val prefijoServidor: String,
         val marcas: Map<String, Double>,
+        val llave: Llave?,
     )
+
+    /** El permiso para pedir al servidor (`Puerta.llave`). Se llama en el hilo de carga: puede bloquear. */
+    interface Llave {
+        fun permiso(): String
+
+        /** Otro permiso tras fallar [viejo]; "" si no se pudo entrar. */
+        fun renovar(viejo: String): String
+    }
 
     private var uri: Uri? = null
     private var enMemoria: ByteArray? = null
@@ -62,10 +76,11 @@ class FuenteAvod(
             finMemoria = fin
             return (fin - ini).toLong()
         }
-        val marca = if (c != null && c.prefijoServidor.isNotEmpty() && u.toString().startsWith(c.prefijoServidor)) c.marcas[u.lastPathSegment] else null
+        val delServidor = c != null && c.prefijoServidor.isNotEmpty() && u.toString().startsWith(c.prefijoServidor)
+        val marca = if (delServidor) c!!.marcas[u.lastPathSegment] else null
         if (marca == null) {
             baseAbierta = true
-            return base.open(dataSpec)
+            return if (delServidor) abrirConPermiso(dataSpec, c!!.llave) else base.open(dataSpec)
         }
         // El archivo «virtual» es etiqueta (73 bytes) + trozo. Se respeta la posición pedida por si se reanuda una carga.
         val etiqueta = etiquetaId3(marca)
@@ -80,8 +95,27 @@ class FuenteAvod(
             .setLength(largo)
             .build()
         baseAbierta = true
-        val n = base.open(interno)
+        val n = abrirConPermiso(interno, c!!.llave)
         return if (n == C.LENGTH_UNSET.toLong()) n else n + pendiente
+    }
+
+    /** Abre [spec] en el servidor con el permiso; con un 401, entra otra vez (una sola) y repite. */
+    private fun abrirConPermiso(spec: DataSpec, llave: Llave?): Long {
+        if (llave == null) return base.open(spec)
+        val permiso = llave.permiso()
+        if (permiso.isEmpty()) throw IOException("Sin permiso del servidor")
+        try {
+            return base.open(spec.withAdditionalHeaders(mapOf("Authorization" to "Bearer $permiso")))
+        } catch (e: HttpDataSource.InvalidResponseCodeException) {
+            if (e.responseCode != 401) throw e
+            try {
+                base.close()
+            } catch (_: IOException) {
+            }
+            val nuevo = llave.renovar(permiso)
+            if (nuevo.isEmpty()) throw e
+            return base.open(spec.withAdditionalHeaders(mapOf("Authorization" to "Bearer $nuevo")))
+        }
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
@@ -120,8 +154,8 @@ class FuenteAvod(
         private val base: DataSource.Factory,
         private val contenido: () -> Contenido?,
     ) : DataSource.Factory {
-        constructor(base: DataSource.Factory, memoria: Map<String, ByteArray>, prefijoServidor: String, marcas: Map<String, Double>) :
-            this(base, Contenido(memoria, prefijoServidor, marcas).let { c -> { c } })
+        constructor(base: DataSource.Factory, memoria: Map<String, ByteArray>, prefijoServidor: String, marcas: Map<String, Double>, llave: Llave?) :
+            this(base, Contenido(memoria, prefijoServidor, marcas, llave).let { c -> { c } })
 
         override fun createDataSource(): DataSource = FuenteAvod(base.createDataSource(), contenido)
     }
