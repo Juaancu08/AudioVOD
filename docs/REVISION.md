@@ -43,23 +43,40 @@ bits). Lo que falta es avisar cuando algo va mal. Las mejoras, de más a menos �
 - **S1 · Si streamlink falla, se pierde el directo entero sin dejar rastro** (`grabador.py:545-550`, `717-720`): no se
   anota el error y se reintenta en silencio; streamlink solo se actualiza al reinstalar. Arreglo: anotar el error,
   avisar si un canal lleva 2–3 min en directo sin grabarse y actualizar streamlink cada semana sin directo.
+  *Hecho (2026-12-08, sin poner aún en el servidor):* el motivo de cada fallo queda en el registro y en `estado.json`,
+  error a los 2,5 min en directo sin grabarse (y se reintenta cada 15 s), streamlink al día cada semana sin directo
+  (`actualizar.sh --streamlink`, temporizador).
 - **S2 · Sin el VOD, la grabación no la usa nadie** (`grabador.py:731`, `376-389`, `568-575`): se busca una sola vez al
   acabar y no al reiniciar. Arreglo: repasar cada 10–15 min las grabaciones de 48–72 h sin `vod_id` o sin ancla exacta.
+  *Hecho (2026-12-08):* `Indice.por_repasar()` y `Vigilante.repasar()`, cada 12 min.
 - **S3 · No hay un estado que la app y la extensión puedan leer**: solo `journalctl`. Arreglo: un `estado.json`
   (versión, canales, último audio, cortes, errores, GB libres, latido) y enseñarlo (lo que se ve, antes en Design).
+  *Hecho el dato (2026-12-08):* `estado.json` cada 30 s. Enseñarlo va en la parte 2b, con Design.
 - **S4 · Actualizar el grabador puede cortar un directo y no hay vuelta atrás** (`instalar.sh:111-112`, `79-99`, `34`):
   reinicia siempre, pisa el `Caddyfile` y no guarda el grabador anterior. Arreglo: `actualizar.sh` que se niega con un
   directo en marcha, comprueba la sintaxis, guarda el anterior y recarga Caddy; una `VERSION` en el grabador.
+  *Hecho (2026-12-08):* `servidor/actualizar.sh` (y `--volver`), con lo común en `comun.sh`; `VERSION` 2.0.0.
 - **S5 · Pruebas del grabador** (Pruebas, 2): `parse_lista`, las tramas TS y fMP4, `Grabacion.anadir`, `Indice.limpiar`.
+  *Hecho (2026-12-08):* `servidor/pruebas`, en el check.
 - **S6 · Huecos al reiniciar o reconectar**: al parar busca el VOD (hasta 90 s, `:731`, `:540`); al reconectar espera 8
   fallos (`:681-686`). Arreglo: no buscarlo al parar y pedir el enlace en el acto con un 403/404.
+  *Hecho (2026-12-08):* con 403/404/410 pide otra dirección en el acto; el VOD se busca aparte y nunca al apagar.
 - **S7 · Cambiar canales obliga a reiniciar** (`:796-799`). Arreglo: releer `config.json` sin tocar lo que graba.
+  *Hecho (2026-12-08):* `Vigilante.poner()`, cada minuto.
 - **S8 · `audiovod://servidor` cambia el servidor sin preguntar** (`GuardarServidorActivity.kt:24-29`, manifiesto
   `:75-91`): cualquier web o app puede hacerlo. Arreglo: preguntar y usar `cambiarServidor()`.
 - **S9 · La clave pasa por la página de Twitch** (`content.js`): se ve en las herramientas de Chrome. Arreglo: pedirlo
   desde la parte interna de la extensión y quitar el `*` de CORS.
 - **S10 · Detalles**: forzar a disco antes de renombrar (`:366-370`), no pisar un `info.json` roto (`:450-462`), caché
   larga de los `.aac`, compresión y cabeceras de seguridad en Caddy, la clave de Twitch fuera de la línea de órdenes.
+  *Hecho (2026-12-08):* todo lo de la lista; la sesión de Twitch va en un archivo temporal de solo el grabador.
+
+- **S11 · Un hueco de la grabación se pierde para siempre** (idea del usuario, 2026-12-08): un reinicio, una
+  actualización, un corte o los anuncios dejan un hueco. Arreglo: rellenarlo con el audio del VOD en curso, que Twitch
+  no silencia hasta que acaba el directo.
+  *Hecho (2026-12-08):* `Canal.rellenar()` y `Grabacion.huecos()` / `rellenar()`, con su prueba; medido con un
+  directo público (sin sesión, unos 11 s de retraso, nada silenciado, mismas marcas). Sin comprobar con un VOD solo
+  para suscriptores: si el grabador no lo puede leer, el hueco se queda como estaba.
 
 **Conectarse sin el enlace largo (recomendado):** un código corto de emparejar con QR, como twitch.tv/activate. El
 aparato pide el nombre corto del servidor y enseña un código; se aprueba desde un móvil ya conectado; cada aparato

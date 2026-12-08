@@ -227,9 +227,31 @@ de verdad:** nada se cambia sin el sí del usuario y nunca durante un directo.
 
 | Para | Orden (en el servidor) |
 |---|---|
-| Ver qué hace | `sudo journalctl -u audio-vod -f` |
-| Cambiar canales u opciones | `sudo nano /etc/audio-vod/config.json` y `sudo systemctl restart audio-vod` |
-| Poner un grabador nuevo | Copiar `servidor/` y repetir `sudo bash instalar.sh <canal> <dominio>`: conserva clave, configuración y grabaciones |
+| Ver qué hace | `sudo journalctl -u audio-vod -f`; su estado, en `estado.json` (junto a `indice.json`) |
+| Cambiar canales u opciones | `sudo nano /etc/audio-vod/config.json`: el grabador lo relee solo en un minuto, sin cortar lo que graba |
+| Poner un grabador nuevo | Copiar `servidor/` entera (con `pruebas/`) y `sudo bash servidor/actualizar.sh`: se niega con un directo, pasa las pruebas, guarda el de ahora y, si el nuevo no arranca, vuelve solo |
+| Ponerlo aunque haya un directo | `sudo bash servidor/actualizar.sh --aunque-haya-directo`, solo con el sí del usuario: el reinicio deja un hueco de unos 15 s que el grabador nuevo rellena con el VOD en curso a los pocos minutos |
+| Volver al grabador anterior | `sudo bash /opt/audio-vod/actualizar.sh --volver` (con un directo, solo añadiendo `--aunque-haya-directo`). Si el grabador nuevo no arranca, `actualizar.sh` vuelve solo. El Caddyfile de antes queda en `/etc/caddy/Caddyfile.anterior` |
+| Añadir o quitar un dominio | `sudo bash /opt/audio-vod/actualizar.sh --dominio <nombre>` o `--quitar-dominio <nombre>`: reescribe Caddy y lo recarga sin cortar |
+| Instalar en una máquina nueva | `sudo bash servidor/instalar.sh <canal> <dominio> [otro dominio]` |
+
+Lo que no se puede probar en este PC (systemd, Caddy de verdad) lo comprueba `actualizar.sh` al ponerlo: si algo
+falla, vuelve a lo de antes. Las pruebas del grabador y de lo que hacen los scripts sin systemd están en
+`servidor/pruebas` y las pasa el check. Para probar el grabador de verdad en el PC, con un directo público cualquiera:
+`python servidor/grabador.py --canal <canal> --carpeta <carpeta> --servir 8787` (con `streamlink` instalado).
+
+**El dominio propio en Cloudflare.** El servidor pone él mismo su IP en el registro del dominio cada 5 minutos
+(`cloudflare_dns.py`). El token lo crea y lo pone el usuario, sin que pase por Claude:
+
+1. En Cloudflare: el icono de la cuenta → *Perfil* → *Tokens de API* → *Crear token* → plantilla *Editar DNS de zona*.
+   En *Recursos de zona*: *Incluir* → *Zona específica* → el dominio. *Continuar* y *Crear token*; copiarlo (solo se
+   ve una vez).
+2. En la página del dominio en Cloudflare, abajo a la derecha, copiar el *ID de zona*.
+3. En el servidor: `sudo bash /opt/audio-vod/actualizar.sh --cloudflare`. Pide el nombre del dominio, el ID de zona y
+   el token (no se ve al escribirlo); lo guarda en `/etc/audio-vod/cloudflare.json`, solo para root, y prueba en el
+   acto que el registro apunta al servidor.
+
+Si el token se pierde o se filtra: borrarlo en Cloudflare, crear otro y repetir el paso 3.
 
 Opciones de `config.json`: `canales`, `carpeta`, `dias_retencion` (30; 0 = no borrar), `segundos_por_trozo`,
 `segundos_entre_comprobaciones`, `streamlink` y `oauth_token` (opcional: la sesión de Twitch, para grabar sin cortes por

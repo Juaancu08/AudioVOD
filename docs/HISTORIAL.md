@@ -7,6 +7,28 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-08 · Extensión y seguir por donde ibas, parte 2a: el grabador (Servidor 4, Pruebas 2)
+
+- Pruebas del grabador (S5): listas HLS, tramas TS y fMP4, trozos, reconexiones, índice y limpieza, con trozos de
+  muestra fabricados en la prueba; en el check. La lectura de formatos, aparte, en `servidor/formatos.py`.
+- `actualizar.sh` (S4): se niega con un directo grabándose, prueba el grabador nuevo, guarda el anterior, comprueba que
+  arranca (si no, vuelve solo) y recarga Caddy sin cortar; `--volver` lo deshace. El grabador dice su versión (2.0.0).
+- El grabador avisa de lo que va mal (S1, S3): el motivo de cada fallo de streamlink, un error si un canal lleva más de
+  2,5 min en directo sin grabarse y `estado.json` con todo; streamlink se pone al día solo cada semana, sin directo.
+- Menos huecos (S6): con la dirección caducada pide otra en el acto y ya no se para a buscar el VOD al acabar o al
+  apagar; las grabaciones de las últimas 72 h sin VOD lo vuelven a buscar cada 12 min (S2).
+- Cambiar canales u opciones ya no necesita reiniciar (S7). Detalles (S10): escritura forzada a disco, un `info.json`
+  roto se aparta en vez de pisarse, la sesión de Twitch fuera de la orden de streamlink, y Caddy con caché larga de
+  los trozos, compresión y cabeceras de seguridad.
+- Los huecos de la grabación (un reinicio, una actualización, un corte, los anuncios) se rellenan solos con el audio del
+  VOD que Twitch va generando durante el directo, antes de silenciarlo (S11, idea del usuario): comprobado con un
+  directo público que ese VOD se lee sin sesión, va unos 11 s por detrás, no lleva nada silenciado y sus marcas de
+  tiempo son las de la grabación. Así el grabador se puede poner al día aunque haya directo
+  (`actualizar.sh --aunque-haya-directo`).
+- Varios dominios en el servidor (`actualizar.sh --dominio`) y el registro del dominio propio al día solo en Cloudflare
+  (`cloudflare_dns.py`, cada 5 min), con el token que pone el usuario (`actualizar.sh --cloudflare`). Sin poner aún en
+  el servidor.
+
 ## 2026-12-08 · Extensión y seguir por donde ibas, parte 1 (Seguir donde lo dejé 1 y 2, Móvil nuevo 36 y 37)
 
 - La tele y el móvil leen y guardan en tu cuenta de Twitch el punto de cada VOD: lo dejado en la web empieza ahí en

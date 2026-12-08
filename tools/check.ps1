@@ -14,6 +14,15 @@ $root = Split-Path -Parent $PSScriptRoot
 if (-not $env:JAVA_HOME) { $env:JAVA_HOME = Join-Path $env:USERPROFILE '.jdks\ms-21' }
 if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
 
+# bash (el de Git para Windows, si no está ya en el PATH): lo usan las pruebas de los scripts del servidor
+if (-not (Get-Command bash -ErrorAction SilentlyContinue)) {
+    $git = Get-Command git -ErrorAction SilentlyContinue
+    if ($git) {
+        $gitBin = Join-Path (Split-Path -Parent (Split-Path -Parent $git.Source)) 'usr\bin'
+        if (Test-Path (Join-Path $gitBin 'bash.exe')) { $env:PATH = "$gitBin;$env:PATH" }
+    }
+}
+
 $fallos = @()
 $inicio = Get-Date
 
@@ -106,13 +115,23 @@ if (-not (Invoke-Paso 'Versión: VERSION y extensión iguales' $root {
 
 # --- Servidor y herramientas en Python: que se dejen leer (sin escribir __pycache__)
 if (-not (Invoke-Paso 'Servidor: Python sin errores de sintaxis' $root {
-    python -c "import ast, sys; [ast.parse(open(f, encoding='utf-8').read(), f) for f in sys.argv[1:]]" servidor/grabador.py herramientas/vod_1440.py tools/grabacion_con_hueco.py
+    python -c "import ast, sys; [ast.parse(open(f, encoding='utf-8').read(), f) for f in sys.argv[1:]]" servidor/grabador.py servidor/formatos.py servidor/cloudflare_dns.py herramientas/vod_1440.py tools/grabacion_con_hueco.py
 })) { $fallos += 'Servidor: Python' }
+
+if (-not (Invoke-Paso 'Servidor: pruebas del grabador y sus scripts' $root {
+    $env:PYTHONDONTWRITEBYTECODE = '1'
+    python -m unittest discover -s servidor/pruebas
+})) { $fallos += 'Servidor: pruebas' }
 
 $bash = Get-Command bash -ErrorAction SilentlyContinue
 if ($bash) {
-    if (-not (Invoke-Paso 'Servidor: instalador sin errores de sintaxis' $root { bash -n servidor/instalar.sh })) {
-        $fallos += 'Servidor: instalar.sh'
+    if (-not (Invoke-Paso 'Servidor: instalador y actualizador sin errores de sintaxis' $root {
+        foreach ($f in 'servidor/instalar.sh', 'servidor/actualizar.sh', 'servidor/comun.sh') {
+            bash -n $f
+            if ($LASTEXITCODE -ne 0) { break }
+        }
+    })) {
+        $fallos += 'Servidor: scripts'
     }
 } else {
     Write-Host '== Servidor: instalar.sh sin comprobar (no hay bash en este equipo)' -ForegroundColor Yellow

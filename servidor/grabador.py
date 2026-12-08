@@ -7,11 +7,12 @@ la misma que usa después el VOD, así que la extensión puede colocar cada troz
 en el segundo exacto del VOD.
 
 Solo necesita Python 3.8+ y el programa `streamlink` (que se encarga de pedir a
-Twitch la dirección de la emisión).
+Twitch la dirección de la emisión). La lectura de los formatos está en `formatos.py`.
 
 Uso:
     python3 grabador.py --config config.json
     python3 grabador.py --canal nombre --carpeta datos --servir 8787   (pruebas en el PC)
+    python3 grabador.py --version
 """
 import argparse
 import functools
@@ -20,24 +21,30 @@ import json
 import logging
 import math
 import os
-import re
 import shutil
 import signal
-import struct
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.error
 import urllib.request
-from calendar import timegm
 from pathlib import Path
-from urllib.parse import urljoin
+
+from formatos import audio_de_trozo, info_init, iso_a_unix, parse_lista, primera_marca
+
+# Sube con cada cambio del grabador: la enseñan el registro y `estado.json`, y la comprueba `actualizar.sh`.
+VERSION = "2.0.0"
 
 CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko"  # identificador público de la web de Twitch
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
-FRECUENCIAS = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350]
 PARAR = threading.Event()
 SIN_ESPACIO = threading.Event()   # el disco está casi lleno: no se guarda audio hasta que haya sitio
+SIN_GRABAR_AVISO = 150            # s en directo sin grabarse antes de dar el error
+HORAS_REPASO_VOD = 72             # horas durante las que se sigue buscando el VOD de una grabación y rellenando
+RELLENO_MAX = 1800                # s de audio que se rellenan con el VOD como mucho en cada intento
+RELLENO_DESVIO = 5                # s de diferencia entre la marca de un trozo del VOD y donde debería ir: no se usa
+RELLENO_SIN_EXITO = {}            # carpeta -> (intentos seguidos sin poner nada, cuándo el último)
 log = logging.getLogger("grabador")
 
 
@@ -72,302 +79,39 @@ def gql(query, variables):
     return d["data"]
 
 
-def iso_a_unix(s):
-    m = re.match(r"(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(\.\d+)?", s.strip())
-    if not m:
-        return None
-    base = timegm(tuple(int(x) for x in m.groups()[:6]) + (0, 0, 0))
-    return base + (float(m.group(7)) if m.group(7) else 0.0)
-
-
 def unix_a_nombre(t):
     return time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(t))
-
-
-# ---------------------------------------------------------------- lista HLS
-
-def parse_lista(txt, url):
-    r = {"seq": 0, "elapsed": None, "fin": False, "segs": []}
-    anuncios = []
-    mapa = pdt = None
-    dur = 0.0
-    titulo = ""
-    rel = 0.0
-    for l in txt.splitlines():
-        l = l.strip()
-        if not l:
-            continue
-        if l.startswith("#EXT-X-MEDIA-SEQUENCE:"):
-            r["seq"] = int(l.split(":", 1)[1])
-        elif l.startswith("#EXT-X-TWITCH-ELAPSED-SECS:"):
-            r["elapsed"] = float(l.split(":", 1)[1])
-        elif l.startswith("#EXT-X-ENDLIST"):
-            r["fin"] = True
-        elif l.startswith("#EXT-X-MAP:"):
-            m = re.search(r'URI="([^"]+)"', l)
-            mapa = urljoin(url, m.group(1)) if m else None
-        elif l.startswith("#EXT-X-PROGRAM-DATE-TIME:"):
-            pdt = iso_a_unix(l.split(":", 1)[1])
-        elif l.startswith("#EXT-X-DATERANGE:") and "stitched-ad" in l:
-            ini = re.search(r'START-DATE="([^"]+)"', l)
-            d = re.search(r"[,:]DURATION=([\d.]+)", l)
-            if ini and iso_a_unix(ini.group(1)) is not None:
-                t0 = iso_a_unix(ini.group(1))
-                anuncios.append((t0, t0 + (float(d.group(1)) if d else 30.0)))
-        elif l.startswith("#EXTINF:"):
-            partes = l[8:].split(",", 1)
-            dur = float(partes[0])
-            titulo = partes[1] if len(partes) > 1 else ""
-        elif not l.startswith("#"):
-            r["segs"].append({"seq": r["seq"] + len(r["segs"]), "dur": dur, "titulo": titulo,
-                              "uri": urljoin(url, l), "pdt": pdt, "mapa": mapa, "rel": rel})
-            rel += dur
-            if pdt is not None:
-                pdt += dur
-            titulo = ""
-    for s in r["segs"]:
-        s["anuncio"] = s["titulo"].startswith("Amazon") or (
-            s["pdt"] is not None and any(a - 0.5 <= s["pdt"] < b for a, b in anuncios))
-    return r
-
-
-# ---------------------------------------------------------------- fMP4
-
-def cajas(b, ini=0, fin=None):
-    fin = len(b) if fin is None else fin
-    p = ini
-    while p + 8 <= fin:
-        tam, tipo = struct.unpack(">I4s", b[p:p + 8])
-        cab = 8
-        if tam == 1:
-            tam = struct.unpack(">Q", b[p + 8:p + 16])[0]
-            cab = 16
-        elif tam == 0:
-            tam = fin - p
-        if tam < cab:
-            return
-        yield tipo, p + cab, min(p + tam, fin), p
-        p += tam
-
-
-def buscar(b, ruta, ini=0, fin=None):
-    for t, a, z, _ in cajas(b, ini, fin):
-        if t == ruta[0]:
-            if len(ruta) == 1:
-                return a, z
-            r = buscar(b, ruta[1:], a, z)
-            if r:
-                return r
-    return None
-
-
-def _descriptor(b, q):
-    etiqueta = b[q]
-    q += 1
-    n = 0
-    for _ in range(4):
-        c = b[q]
-        q += 1
-        n = (n << 7) | (c & 0x7F)
-        if not c & 0x80:
-            break
-    return etiqueta, q, n
-
-
-def info_init(init):
-    """Lee del trozo de inicio fMP4: (escala de tiempo, perfil ADTS, índice de frecuencia, canales, Hz)."""
-    moov = buscar(init, [b"moov"])
-    if not moov:
-        raise ValueError("trozo de inicio sin moov")
-    for t, ta, tz, _ in cajas(init, *moov):
-        if t != b"trak":
-            continue
-        hd = buscar(init, [b"mdia", b"hdlr"], ta, tz)
-        if not hd or init[hd[0] + 8:hd[0] + 12] != b"soun":
-            continue
-        md = buscar(init, [b"mdia", b"mdhd"], ta, tz)
-        v = init[md[0]]
-        escala = struct.unpack(">I", init[md[0] + (20 if v == 1 else 12):md[0] + (24 if v == 1 else 16)])[0]
-        sd = buscar(init, [b"mdia", b"minf", b"stbl", b"stsd"], ta, tz)
-        p = sd[0] + 8
-        tam = struct.unpack(">I", init[p:p + 4])[0]
-        es = buscar(init, [b"esds"], p + 36, p + tam)
-        if not es:
-            raise ValueError("pista de audio sin esds (¿no es AAC?)")
-        q = es[0] + 4
-        _, q, _ = _descriptor(init, q)          # ES_Descriptor
-        q += 2
-        fl = init[q]
-        q += 1
-        if fl & 0x80:
-            q += 2
-        if fl & 0x40:
-            q += 1 + init[q]
-        if fl & 0x20:
-            q += 2
-        _, q, _ = _descriptor(init, q)          # DecoderConfigDescriptor
-        q += 13
-        _, q, n = _descriptor(init, q)          # AudioSpecificConfig
-        asc = bytes(init[q:q + n]).ljust(8, b"\0")
-        bits = int.from_bytes(asc[:8], "big")
-        pos = [64]
-
-        def leer(k):
-            pos[0] -= k
-            return (bits >> pos[0]) & ((1 << k) - 1)
-
-        aot = leer(5)
-        if aot == 31:
-            aot = 32 + leer(6)
-        fi = leer(4)
-        if fi == 15:
-            raise ValueError("frecuencia de audio no estándar")
-        ch = leer(4)
-        if aot in (5, 29):  # HE-AAC declarado: el núcleo sigue siendo AAC-LC
-            aot = 2
-        if not 1 <= aot <= 4 or not 1 <= ch <= 7:
-            raise ValueError("formato de audio no soportado (tipo %d, canales %d)" % (aot, ch))
-        return escala, aot - 1, fi, ch, FRECUENCIAS[fi]
-    raise ValueError("trozo de inicio sin pista de audio")
-
-
-def muestras_fmp4(seg):
-    """Devuelve (marca inicial en ticks, duración de trama en ticks o None, [tramas AAC crudas])."""
-    tramas = []
-    primera = durt = None
-    for t, a, z, p0 in cajas(seg):
-        if t != b"moof":
-            continue
-        traf = buscar(seg, [b"traf"], a, z)
-        if not traf:
-            continue
-        ta, tz = traf
-        tfhd = buscar(seg, [b"tfhd"], ta, tz)
-        fl = struct.unpack(">I", seg[tfhd[0]:tfhd[0] + 4])[0] & 0xFFFFFF
-        q = tfhd[0] + 8
-        if fl & 1:
-            q += 8
-        if fl & 2:
-            q += 4
-        ddur = dtam = None
-        if fl & 8:
-            ddur = struct.unpack(">I", seg[q:q + 4])[0]
-            q += 4
-        if fl & 0x10:
-            dtam = struct.unpack(">I", seg[q:q + 4])[0]
-            q += 4
-        tfdt = buscar(seg, [b"tfdt"], ta, tz)
-        trun = buscar(seg, [b"trun"], ta, tz)
-        if not tfdt or not trun:
-            continue
-        v = seg[tfdt[0]]
-        base = struct.unpack(">Q", seg[tfdt[0] + 4:tfdt[0] + 12])[0] if v == 1 else \
-            struct.unpack(">I", seg[tfdt[0] + 4:tfdt[0] + 8])[0]
-        if primera is None:
-            primera = base
-        q = trun[0]
-        tf = struct.unpack(">I", seg[q:q + 4])[0] & 0xFFFFFF
-        n = struct.unpack(">I", seg[q + 4:q + 8])[0]
-        q += 8
-        desp = 0
-        if tf & 1:
-            desp = struct.unpack(">i", seg[q:q + 4])[0]
-            q += 4
-        if tf & 4:
-            q += 4
-        pos = p0 + desp
-        for _ in range(n):
-            dur, tam = ddur, dtam
-            if tf & 0x100:
-                dur = struct.unpack(">I", seg[q:q + 4])[0]
-                q += 4
-            if tf & 0x200:
-                tam = struct.unpack(">I", seg[q:q + 4])[0]
-                q += 4
-            if tf & 0x400:
-                q += 4
-            if tf & 0x800:
-                q += 4
-            if tam is None or pos + tam > len(seg):
-                raise ValueError("trozo fMP4 truncado o con formato inesperado")
-            if durt is None:
-                durt = dur
-            tramas.append(bytes(seg[pos:pos + tam]))
-            pos += tam
-    return primera, durt, tramas
-
-
-def cab_adts(perfil, fi, ch, n):
-    largo = n + 7
-    return bytes([0xFF, 0xF1, (perfil << 6) | (fi << 2) | (ch >> 2), ((ch & 3) << 6) | (largo >> 11),
-                  (largo >> 3) & 0xFF, ((largo & 7) << 5) | 0x1F, 0xFC])
-
-
-# ---------------------------------------------------------------- MPEG-TS
-
-def tramas_ts(data):
-    """Saca el audio de un .ts: (marca de la primera trama en s, Hz, [tramas ADTS])."""
-    pid_audio = None
-    pts0 = None
-    es = bytearray()
-    for i in range(0, len(data) - 187, 188):
-        if data[i] != 0x47:
-            continue
-        pusi = data[i + 1] & 0x40
-        pid = ((data[i + 1] & 0x1F) << 8) | data[i + 2]
-        afc = (data[i + 3] >> 4) & 3
-        off = i + 4
-        if afc & 2:
-            off += 1 + data[off]
-        if not (afc & 1) or off >= i + 188:
-            continue
-        fin = i + 188
-        if pusi:
-            if data[off:off + 3] != b"\x00\x00\x01" or not 0xC0 <= data[off + 3] <= 0xDF:
-                continue
-            if pid_audio is None:
-                pid_audio = pid
-            if pid != pid_audio:
-                continue
-            if pts0 is None and data[off + 7] & 0x80:
-                b = data[off + 9:off + 14]
-                pts0 = (((b[0] >> 1) & 7) << 30 | b[1] << 22 | (b[2] >> 1) << 15 | b[3] << 7 | b[4] >> 1) / 90000.0
-            es += data[off + 9 + data[off + 8]:fin]
-        elif pid == pid_audio:
-            es += data[off:fin]
-    tramas = []
-    hz = None
-    q = 0
-    while q + 7 <= len(es):
-        if es[q] != 0xFF or (es[q + 1] & 0xF6) != 0xF0:
-            q += 1
-            continue
-        largo = ((es[q + 3] & 3) << 11) | (es[q + 4] << 3) | (es[q + 5] >> 5)
-        if largo < 7 or q + largo > len(es):
-            break
-        if hz is None:
-            hz = FRECUENCIAS[min((es[q + 2] >> 2) & 15, 12)]
-        tramas.append(bytes(es[q:q + largo]))
-        q += largo
-    return pts0, hz, tramas
-
-
-def primera_marca(datos, init):
-    """Marca interna (s) de la primera trama de audio de un trozo, sea fMP4 o TS."""
-    if init is not None:
-        escala = info_init(init)[0]
-        primera, _, _ = muestras_fmp4(datos)
-        return None if primera is None else primera / escala
-    return tramas_ts(datos)[0]
 
 
 # ---------------------------------------------------------------- disco
 
 def escribir_atomico(ruta, datos):
+    """Escribe entero o nada: a un temporal, forzado a disco, y después lo cambia por el bueno."""
     tmp = ruta.with_name(ruta.name + ".tmp")
     with open(tmp, "wb") as f:
         f.write(datos)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, ruta)
+
+
+def leer_info(carpeta):
+    return json.loads((carpeta / "info.json").read_text("utf-8"))
+
+
+def huecos(info):
+    """Tramos sin audio [desde, hasta) en marcas: del principio del VOD al primer trozo (si el ancla es exacta) y entre
+    trozos. Lo que falta al final, si sigue el directo, todavía no es un hueco."""
+    dt = info.get("dt")
+    if not dt or not info["trozos"]:
+        return []
+    salida = []
+    fin = info["ancla"] if info.get("ancla_exacta") and info.get("ancla") is not None else None
+    for _, m, n in sorted(info["trozos"], key=lambda t: t[1]):
+        if fin is not None and m - fin > 1.5 * dt:
+            salida.append((fin, m))
+        fin = m + n * dt if fin is None else max(fin, m + n * dt)
+    return salida
 
 
 class Indice:
@@ -390,8 +134,12 @@ class Indice:
 
     @staticmethod
     def _resumen(info, carpeta):
-        return {"canal": info["canal"], "carpeta": carpeta, "inicio": info["inicio"],
-                "vod_id": info.get("vod_id"), "en_directo": bool(info.get("en_directo"))}
+        r = {"canal": info["canal"], "carpeta": carpeta, "inicio": info["inicio"],
+             "vod_id": info.get("vod_id"), "en_directo": bool(info.get("en_directo"))}
+        if info.get("rellenos"):   # segundos de audio puestos desde el VOD en curso (S11)
+            r["rellenado_s"] = round(sum(n for nombre, _, n in info["trozos"] if nombre in info["rellenos"])
+                                     * (info.get("dt") or 0))
+        return r
 
     def _escribir(self):
         lista = sorted(self.datos.values(), key=lambda g: -g["inicio"])
@@ -402,6 +150,24 @@ class Indice:
         with self.lock:
             self.datos[grab.clave] = self._resumen(grab.info, grab.carpeta.name)
             self._escribir()
+
+    def por_repasar(self, ahora=None):
+        """Grabaciones terminadas de las últimas horas a las que les falta el VOD o su ancla exacta, o con huecos."""
+        ahora = time.time() if ahora is None else ahora
+        with self.lock:
+            candidatas = [(clave, g) for clave, g in self.datos.items()
+                          if not g["en_directo"] and ahora - g["inicio"] < HORAS_REPASO_VOD * 3600]
+        salida = []
+        for clave, g in candidatas:
+            try:
+                info = leer_info(self.raiz / clave)
+            except Exception:
+                continue
+            # Recién terminada: de ella se encarga todavía su canal
+            falta = not info.get("vod_id") or not info.get("ancla_exacta") or huecos(info)
+            if falta and ahora - info.get("actualizado", 0) > 600:
+                salida.append((g["canal"], self.raiz / clave))
+        return salida
 
     def limpiar(self, dias):
         if dias <= 0:
@@ -437,19 +203,13 @@ class Indice:
 
 class Grabacion:
     def __init__(self, raiz, canal, inicio, seg_trozo, indice):
-        self.lock = threading.RLock()
-        self.indice = indice
-        self.seg_trozo = seg_trozo
-        self.buf = bytearray()
-        self.buf_m = 0.0
-        self.buf_n = 0
-        self.ultimo_intento_vod = 0.0
+        self._preparar(indice, seg_trozo)
         base = raiz / canal
         base.mkdir(parents=True, exist_ok=True)
         self.carpeta = None
         for d in base.iterdir():  # ¿ya existe una grabación de esta misma emisión?
             try:
-                info = json.loads((d / "info.json").read_text("utf-8"))
+                info = leer_info(d)
                 if abs(info["inicio"] - inicio) < 120:
                     self.carpeta, self.info = d, info
                     break
@@ -458,11 +218,36 @@ class Grabacion:
         if self.carpeta is None:
             self.carpeta = base / unix_a_nombre(inicio)
             self.carpeta.mkdir(parents=True, exist_ok=True)
+            roto = self.carpeta / "info.json"
+            if roto.exists():  # no se pudo leer: se aparta en vez de pisarlo, por si hay que rescatarlo a mano
+                aparte = roto.with_name("info.json.roto-%d" % time.time())
+                os.replace(roto, aparte)
+                log.error("[%s] %s no se podía leer; queda aparte como %s", canal, roto, aparte.name)
             self.info = {"v": 1, "canal": canal, "inicio": round(inicio, 3), "vod_id": None,
                          "ancla": None, "ancla_exacta": False, "dt": None, "trozos": []}
         self.info["en_directo"] = True
         self.clave = canal + "/" + self.carpeta.name
         self.guardar()
+
+    def _preparar(self, indice, seg_trozo):
+        self.lock = threading.RLock()
+        self.indice = indice
+        self.seg_trozo = seg_trozo
+        self.buf = bytearray()
+        self.buf_m = 0.0
+        self.buf_n = 0
+        self.ultimo_intento_vod = 0.0
+        self.rellenando = threading.Lock()   # un solo relleno a la vez
+
+    @classmethod
+    def abrir(cls, carpeta, indice):
+        """Una grabación ya terminada, para completar su VOD sin tocar su audio."""
+        g = cls.__new__(cls)
+        g._preparar(indice, 0)
+        g.carpeta = carpeta
+        g.info = leer_info(carpeta)
+        g.clave = carpeta.parent.name + "/" + carpeta.name
+        return g
 
     def fin(self):
         """Marca interna hasta la que ya hay audio guardado (o en memoria)."""
@@ -472,6 +257,39 @@ class Grabacion:
             _, m, n = self.info["trozos"][-1]
             return m + n * self.info["dt"]
         return -1e18
+
+    def huecos(self):
+        with self.lock:
+            return huecos(self.info)
+
+    def rellenar(self, a, b, m0, dt, tramas):
+        """Pone en el hueco [a, b) (marcas) las tramas que caben de un trozo del VOD que empieza en m0, sin pisar nada
+        de lo grabado. Devuelve cuántas tramas ha puesto."""
+        with self.lock:
+            if self.info["dt"] is None or abs(dt - self.info["dt"]) > 1e-6:
+                return 0
+            ocupado = [(m, m + n * dt) for _, m, n in self.info["trozos"]]
+            dentro = [i for i in range(len(tramas))
+                      if m0 + i * dt >= a - dt / 2 and m0 + (i + 1) * dt <= b + dt / 2
+                      and not any(m0 + i * dt < z - dt / 2 and m0 + (i + 1) * dt > x + dt / 2 for x, z in ocupado)]
+            if not dentro:
+                return 0
+            i0 = dentro[0]
+            dentro = [i for i in dentro if i - i0 == dentro.index(i)]   # solo lo seguido desde la primera
+            m = m0 + i0 * dt
+            nombre = "%011d.aac" % int(round(m * 1000))
+            if any(t[0] == nombre for t in self.info["trozos"]):
+                return 0
+            # Si el archivo existe pero no está en la lista (se paró a medias), se escribe otra vez: un trozo grabado
+            # no puede llamarse así, porque ese tramo cuenta como ocupado
+            if not (self.carpeta / "info.json").exists():   # la grabación se borró (limpieza) mientras tanto
+                return 0
+            escribir_atomico(self.carpeta / nombre, b"".join(tramas[i] for i in dentro))
+            self.info["trozos"].append([nombre, round(m, 5), len(dentro)])
+            self.info["trozos"].sort(key=lambda t: t[1])
+            self.info.setdefault("rellenos", []).append(nombre)
+            self.guardar()
+            return len(dentro)
 
     def anadir(self, m, tramas):
         with self.lock:
@@ -528,24 +346,60 @@ class Canal:
         self.grab = None
         self.inits = {}
         self.ultimo_aviso = 0.0
+        self.retirado = threading.Event()   # quitado de la configuración: acaba lo que graba y para
+        self.ultimo_streamlink = 0.0
+        self.avisado_sin_grabar = False
+        # Lo que enseña estado.json de este canal
+        self.estado = {"en_directo": False, "grabando": False, "ultimo_audio": None, "cortes": 0,
+                       "sin_grabar_desde": None, "ultimo_error": None}
+
+    # --- avisos
+
+    def aviso(self, texto, *args):
+        """Aviso repetible: como mucho uno por minuto en el registro; el último queda en estado.json."""
+        self._anotar(texto % args if args else texto)
+        if time.time() - self.ultimo_aviso > 60:
+            self.ultimo_aviso = time.time()
+            log.warning("[%s] " + texto, self.nombre, *args)
+
+    def _anotar(self, texto):
+        self.estado["ultimo_error"] = {"t": int(time.time()), "texto": texto[:300]}
 
     # --- Twitch
 
-    def streamlink(self, url):
+    def streamlink(self, url, anotar=True):
+        """Dirección del directo o del VOD, o None. Si falla, el motivo queda anotado en el estado del canal (salvo con
+        anotar=False: lo del VOD, que no dice nada de si el directo se graba)."""
+        avisar = self.aviso if anotar else (lambda texto, *a: log.debug("[%s] " + texto, self.nombre, *a))
         orden = [self.cfg["streamlink"], "--stream-url"]
-        if self.cfg.get("oauth_token"):
-            orden.append("--twitch-api-header=Authorization=OAuth " + self.cfg["oauth_token"])
-        orden += [url, "audio_only"]
+        conf = None
         try:
+            if self.cfg.get("oauth_token"):
+                # La sesión de Twitch va en un archivo propio y no en la orden, que la enseñaría a cualquiera (ps)
+                fd, conf = tempfile.mkstemp(prefix="streamlink-", suffix=".conf")
+                with os.fdopen(fd, "w") as f:
+                    f.write("twitch-api-header=Authorization=OAuth %s\n" % self.cfg["oauth_token"])
+                orden += ["--config", conf]
+            orden += [url, "audio_only"]
             r = subprocess.run(orden, capture_output=True, text=True, timeout=90)
         except FileNotFoundError:
             log.error("No encuentro el programa '%s'. Instálalo o pon su ruta en la configuración.",
                       self.cfg["streamlink"])
+            self._anotar("No está streamlink")
             return None
         except subprocess.TimeoutExpired:
+            avisar("streamlink no contestó en 90 s (%s).", url)
             return None
+        except OSError as e:   # sin sitio para el archivo temporal, sin memoria para lanzarlo…
+            avisar("No se pudo lanzar streamlink: %s", e)
+            return None
+        finally:
+            if conf:
+                os.unlink(conf)
         salida = r.stdout.strip().splitlines()
         if r.returncode != 0 or not salida or not salida[-1].startswith("http"):
+            motivo = ((r.stderr or "") + "\n" + (r.stdout or "")).strip().splitlines()
+            avisar("streamlink falló (%s): %s", url, motivo[-1] if motivo else "código %d" % r.returncode)
             return None
         return salida[-1]
 
@@ -561,6 +415,12 @@ class Canal:
             log.debug("[%s] No se pudo consultar el estado: %s", self.nombre, e)
             return False
 
+    def viva(self, grab):
+        """La grabación en la que hay que escribir: si el canal ha vuelto a abrir la misma carpeta (la misma emisión,
+        tras un corte), la suya; si no, `grab`. Así dos objetos no se pisan info.json."""
+        actual = self.grab
+        return actual if actual is not None and actual is not grab and actual.carpeta == grab.carpeta else grab
+
     def resolver_vod(self, grab):
         """Busca el VOD de esta emisión y lee su primer trozo para fijar el desfase exacto."""
         try:
@@ -575,12 +435,13 @@ class Canal:
                             mejor = (abs(t - grab.info["inicio"]), e["node"]["id"])
                 if not mejor:
                     return
-                with grab.lock:
-                    grab.info["vod_id"] = mejor[1]
-                    grab.guardar()
+                g = self.viva(grab)
+                with g.lock:
+                    g.info["vod_id"] = mejor[1]
+                    g.guardar()
                 log.info("[%s] Esta emisión es el VOD %s", self.nombre, mejor[1])
             if not grab.info.get("ancla_exacta"):
-                url = self.streamlink("https://www.twitch.tv/videos/%s" % grab.info["vod_id"])
+                url = self.streamlink("https://www.twitch.tv/videos/%s" % grab.info["vod_id"], anotar=False)
                 if not url:
                     return
                 lista = parse_lista(http_get(url).decode("utf-8", "replace"), url)
@@ -591,46 +452,106 @@ class Canal:
                 marca = primera_marca(http_get(s0["uri"], timeout=60), init)
                 if marca is None:
                     return
-                with grab.lock:
-                    antes = grab.info.get("ancla")
-                    grab.info["ancla"] = round(marca, 5)
-                    grab.info["ancla_exacta"] = True
-                    grab.guardar()
+                g = self.viva(grab)
+                with g.lock:
+                    antes = g.info.get("ancla")
+                    g.info["ancla"] = round(marca, 5)
+                    g.info["ancla_exacta"] = True
+                    g.guardar()
                 log.info("[%s] Desfase exacto leído del VOD: %.4f s (estimado antes: %s)", self.nombre, marca,
                          "%.4f s" % antes if antes is not None else "ninguno")
         except Exception as e:
             log.debug("[%s] Aún no se pudo resolver el VOD: %s", self.nombre, e)
 
-    # --- grabación
+    def resolver_vod_aparte(self, grab):
+        threading.Thread(target=self.resolver_vod, args=(grab,), daemon=True).start()
 
-    def aviso(self, texto, *args):
-        if time.time() - self.ultimo_aviso > 60:
-            self.ultimo_aviso = time.time()
-            log.warning("[%s] " + texto, self.nombre, *args)
+    def completar(self, grab):
+        """El VOD y su ancla, y después los huecos rellenados con el VOD."""
+        self.resolver_vod(grab)
+        self.rellenar(grab)
+
+    def completar_aparte(self, grab):
+        threading.Thread(target=self.completar, args=(grab,), daemon=True).start()
+
+    # --- relleno de huecos con el VOD en curso (S11)
+
+    def rellenar(self, grab, limite=RELLENO_MAX):
+        """Rellena los huecos de la grabación con el audio del VOD, que Twitch genera mientras dura el directo y no
+        silencia hasta que lo procesa al acabar. Las marcas de tiempo del VOD son las mismas que las del directo (el
+        audio va recodificado, pero trama a trama en el mismo sitio). Lo silenciado (-muted) no se usa nunca."""
+        if SIN_ESPACIO.is_set() or not grab.rellenando.acquire(blocking=False):
+            return
+        clave = str(grab.carpeta)
+        fallos, ultimo = RELLENO_SIN_EXITO.get(clave, (0, 0.0))
+        if time.time() - ultimo < min(120 * 2 ** fallos, 6 * 3600):   # tras intentos sin nada, cada vez más espera
+            grab.rellenando.release()
+            return
+        puestas = 0
+        try:
+            with grab.lock:
+                huecos = grab.huecos()
+                vod, ancla, dt = grab.info.get("vod_id"), grab.info.get("ancla"), grab.info.get("dt")
+            if not huecos or not vod or not grab.info.get("ancla_exacta") or dt is None:
+                return
+            url = self.streamlink("https://www.twitch.tv/videos/%s" % vod, anotar=False)
+            if not url:
+                return
+            lista = parse_lista(http_get(url).decode("utf-8", "replace"), url)
+            inits = {}
+            bajado = 0.0
+            # Lo más reciente primero: es lo que suele faltar tras un reinicio, y lo primero que Twitch silenciará
+            for a, b in reversed(huecos):
+                for s in reversed(lista["segs"]):
+                    t0 = s["rel"] + ancla
+                    margen = s["dur"] + 1
+                    if t0 + s["dur"] <= a - margen or t0 >= b + margen or "muted" in s["uri"].rsplit("/", 1)[-1]:
+                        continue
+                    m0, dt_vod, tramas = audio_de_trozo(http_get(s["uri"], timeout=60), self.inicio_de(s, inits))
+                    bajado += s["dur"]
+                    if tramas and abs(m0 - t0) > RELLENO_DESVIO:
+                        # Otra línea de tiempo (una reconexión, Twitch renumerando): mejor un hueco que audio fuera de
+                        # su sitio
+                        log.warning("[%s] El VOD no cuadra con la grabación en %.0f s (%.1f s de diferencia); ese "
+                                    "trozo no se usa", self.nombre, t0 - ancla, m0 - t0)
+                    elif tramas:
+                        puestas += self.viva(grab).rellenar(a, b, m0, dt_vod, tramas)
+                    # Tope de lo puesto y de lo bajado: si no cabe nada, no se baja el VOD entero cada vez
+                    if puestas * dt >= limite or bajado >= 2 * limite or PARAR.is_set() or SIN_ESPACIO.is_set():
+                        break
+                if puestas * dt >= limite or bajado >= 2 * limite or PARAR.is_set() or SIN_ESPACIO.is_set():
+                    break
+            if puestas:
+                log.info("[%s] Hueco rellenado con el VOD en curso: %.0f s de audio", self.nombre, puestas * dt)
+        except Exception as e:   # no es un fallo de la grabación: no va al estado del canal
+            log.warning("[%s] No se pudo rellenar un hueco con el VOD: %s", self.nombre, e)
+        finally:
+            RELLENO_SIN_EXITO[clave] = (0, 0.0) if puestas else (fallos + 1, time.time())
+            grab.rellenando.release()
+
+    def rellenar_aparte(self, grab):
+        threading.Thread(target=self.rellenar, args=(grab,), daemon=True).start()
+
+    @staticmethod
+    def inicio_de(s, inits):
+        """Lo que dice el trozo de inicio fMP4 de un trozo (guardado en `inits`), o None si es MPEG-TS."""
+        if not s["mapa"]:
+            return None
+        if s["mapa"] not in inits:
+            if len(inits) > 8:
+                inits.clear()
+            inits[s["mapa"]] = info_init(http_get(s["mapa"]))
+        return inits[s["mapa"]]
+
+    # --- grabación
 
     def procesar(self, s, lista, pdt0, emision):
         if SIN_ESPACIO.is_set():
             self.aviso("Disco casi lleno: no se guarda audio hasta que haya espacio libre.")
             return
-        datos = http_get(s["uri"])
-        if s["mapa"]:
-            ii = self.inits.get(s["mapa"])
-            if ii is None:
-                if len(self.inits) > 8:
-                    self.inits.clear()
-                ii = self.inits[s["mapa"]] = info_init(http_get(s["mapa"]))
-            escala, perfil, fi, ch, hz = ii
-            primera, durt, crudas = muestras_fmp4(datos)
-            if not crudas:
-                return
-            m = primera / escala
-            dt = (durt / escala) if durt else 1024.0 / hz
-            tramas = [cab_adts(perfil, fi, ch, len(x)) + x for x in crudas]
-        else:
-            m, hz, tramas = tramas_ts(datos)
-            if not tramas or m is None:
-                return
-            dt = 1024.0 / hz
+        m, dt, tramas = audio_de_trozo(http_get(s["uri"]), self.inicio_de(s, self.inits))
+        if not tramas:
+            return
 
         t_lista = None
         if lista["elapsed"] is not None:
@@ -666,12 +587,18 @@ class Canal:
             if abs(desv) > 1:
                 self.aviso("Las marcas de tiempo se desvían %.2f s de lo esperado.", desv)
         g.anadir(m, tramas)
+        self.estado["ultimo_audio"] = int(time.time())
 
-        if (not g.info.get("vod_id") or not g.info.get("ancla_exacta")) and time.time() - g.ultimo_intento_vod > 120:
-            g.ultimo_intento_vod = time.time()
-            threading.Thread(target=self.resolver_vod, args=(g,), daemon=True).start()
+        if time.time() - g.ultimo_intento_vod > 120:
+            if not g.info.get("vod_id") or not g.info.get("ancla_exacta"):
+                g.ultimo_intento_vod = time.time()
+                self.resolver_vod_aparte(g)
+            elif g.huecos():
+                g.ultimo_intento_vod = time.time()
+                self.rellenar_aparte(g)
 
     def sesion(self, url, emision):
+        """Graba desde la lista del directo. Devuelve por qué acabó: fin, caducada, sin_respuesta o parada."""
         ultimo = -1
         fallos = 0
         while not PARAR.is_set():
@@ -679,10 +606,14 @@ class Canal:
                 txt = http_get(url, intentos=1).decode("utf-8", "replace")
                 fallos = 0
             except Exception as e:
+                if isinstance(e, urllib.error.HTTPError) and e.code in (403, 404, 410):
+                    # La dirección caducó: se pide otra en el acto en vez de esperar ocho fallos
+                    log.info("[%s] La dirección del directo caducó (%d); pido otra.", self.nombre, e.code)
+                    return "caducada"
                 fallos += 1
                 if fallos >= 8:
                     log.info("[%s] La lista dejó de responder (%s).", self.nombre, e)
-                    return
+                    return "sin_respuesta"
                 PARAR.wait(2)
                 continue
             lista = parse_lista(txt, url)
@@ -691,6 +622,7 @@ class Canal:
                 if s["seq"] <= ultimo:
                     continue
                 if ultimo >= 0 and s["seq"] > ultimo + 1:
+                    self.estado["cortes"] += 1
                     self.aviso("Se perdieron %d trozos (red lenta o corte).", s["seq"] - ultimo - 1)
                 ultimo = s["seq"]
                 if s["anuncio"]:
@@ -700,39 +632,152 @@ class Canal:
                 except Exception as e:
                     self.aviso("No se pudo guardar un trozo: %s", e)
                 if PARAR.is_set():
-                    return
+                    return "parada"
             if lista["fin"]:
-                return
+                return "fin"
             PARAR.wait(2)
+        return "parada"
 
     def bucle(self):
-        espera = self.cfg["segundos_entre_comprobaciones"]
-        ultimo_streamlink = 0.0
-        while not PARAR.is_set():
-            em = self.emision()
-            if em is None or (em is False and time.time() - ultimo_streamlink < 180):
-                PARAR.wait(espera)
-                continue
-            ultimo_streamlink = time.time()
-            url = self.streamlink("https://www.twitch.tv/" + self.nombre)
-            if not url:
-                PARAR.wait(espera)
-                continue
-            log.info("[%s] En directo. Empiezo a grabar el audio.", self.nombre)
-            self.grab = None
-            self.inits.clear()
+        self.ultimo_streamlink = 0.0
+        while not PARAR.is_set() and not self.retirado.is_set():
             try:
-                self.sesion(url, em or None)
-            except Exception:
-                log.exception("[%s] Error inesperado grabando", self.nombre)
-            if self.grab is not None:
-                g = self.grab
-                g.terminar()
-                self.resolver_vod(g)
-                with g.lock:
-                    dur = sum(n for _, _, n in g.info["trozos"]) * (g.info["dt"] or 0)
-                log.info("[%s] Fin de la sesión. Audio guardado: %.1f min.", self.nombre, dur / 60)
-            PARAR.wait(5)
+                self.vuelta()
+            except Exception:   # nada debe dejar el canal sin vigilar: se anota y se sigue
+                log.exception("[%s] Error inesperado vigilando el canal", self.nombre)
+                PARAR.wait(self.cfg["segundos_entre_comprobaciones"])
+
+    def vuelta(self):
+        """Una vuelta de vigilancia: si emite, graba hasta que acabe la sesión."""
+        espera = self.cfg["segundos_entre_comprobaciones"]
+        em = self.emision()
+        if em is not False:
+            self.estado["en_directo"] = bool(em)
+        if em is None:   # seguro que no emite (un fallo al preguntar no cuenta)
+            self.estado["sin_grabar_desde"] = None
+        if em is None or (em is False and time.time() - self.ultimo_streamlink < 180):
+            PARAR.wait(espera)
+            return
+        self.ultimo_streamlink = time.time()
+        url = self.streamlink("https://www.twitch.tv/" + self.nombre)
+        if not url:
+            if em:  # en directo y sin grabarse: se reintenta pronto y, si sigue, es un error
+                if self.estado["sin_grabar_desde"] is None:
+                    self.estado["sin_grabar_desde"] = int(time.time())
+                    self.avisado_sin_grabar = False
+                desde = self.estado["sin_grabar_desde"]
+                if time.time() - desde >= SIN_GRABAR_AVISO and not self.avisado_sin_grabar:
+                    self.avisado_sin_grabar = True   # una vez por episodio, no cada 15 s
+                    log.error("[%s] Lleva %d min en directo sin grabarse: %s", self.nombre,
+                              (time.time() - desde) // 60, (self.estado["ultimo_error"] or {}).get("texto"))
+                PARAR.wait(min(espera, 15))
+            else:
+                PARAR.wait(espera)
+            return
+        self.estado["sin_grabar_desde"] = None
+        log.info("[%s] En directo. Empiezo a grabar el audio.", self.nombre)
+        self.grab = None
+        self.inits.clear()
+        self.estado["grabando"] = True
+        motivo = "error"
+        try:
+            motivo = self.sesion(url, em or None)
+        except Exception:
+            log.exception("[%s] Error inesperado grabando", self.nombre)
+        self.estado["grabando"] = False
+        if self.grab is not None:
+            g = self.grab
+            g.terminar()
+            # Buscar el VOD lleva hasta un minuto: aparte, para no dejar un hueco si el directo sigue, y nunca
+            # al apagar (lo hará el repaso al volver).
+            if not PARAR.is_set():
+                self.completar_aparte(g)
+            with g.lock:
+                dur = sum(n for _, _, n in g.info["trozos"]) * (g.info["dt"] or 0)
+            log.info("[%s] Fin de la sesión (%s). Audio guardado: %.1f min.", self.nombre, motivo, dur / 60)
+        PARAR.wait(1 if motivo == "caducada" else 5)
+
+
+# ---------------------------------------------------------------- configuración y estado
+
+DEFECTO = {"canales": [], "carpeta": "datos", "dias_retencion": 30, "segundos_por_trozo": 30,
+           "segundos_entre_comprobaciones": 45, "streamlink": "streamlink", "oauth_token": "",
+           "gb_libres_minimos": 3}
+
+
+def leer_config(ruta):
+    cfg = dict(DEFECTO)
+    cfg.update(json.loads(Path(ruta).read_text("utf-8")))
+    cfg["canales"] = sorted({c.lower().strip() for c in cfg["canales"] if c.strip()})
+    return cfg
+
+
+class Vigilante:
+    """Los canales en marcha: arranca los que se añaden a la configuración y retira los que se quitan."""
+
+    def __init__(self, cfg, raiz, indice, arrancar=True):
+        self.cfg = cfg
+        self.raiz = raiz
+        self.indice = indice
+        self.arrancar = arrancar   # False en las pruebas: los canales no salen a Twitch
+        self.canales = {}
+        self.hilos = {}
+
+    def poner(self, nombres):
+        nombres = {n.lower().strip() for n in nombres}
+        # Los retirados que ya acabaron se olvidan (si vuelven a estar en la lista, se arrancan de nuevo abajo)
+        for n in [n for n, h in self.hilos.items() if self.canales[n].retirado.is_set() and not self._vivo(h)]:
+            del self.canales[n], self.hilos[n]
+        for n in sorted(set(self.canales)):
+            c = self.canales[n]
+            if n not in nombres and not c.retirado.is_set():
+                c.retirado.set()
+                log.info("Canal %s quitado de la configuración: termina lo que graba y deja de vigilarlo", n)
+            elif n in nombres and c.retirado.is_set():
+                c.retirado.clear()   # vuelto a poner antes de que acabara
+        for n in sorted(nombres - set(self.canales)):
+            self.canales[n] = Canal(n, self.cfg, self.raiz, self.indice)
+            self._arrancar(n)
+            log.info("Vigilando el canal %s", n)
+        for n, h in list(self.hilos.items()):   # un hilo que se murió sin estar retirado vuelve a arrancar
+            if self.arrancar and not h.is_alive() and not self.canales[n].retirado.is_set():
+                log.error("El canal %s había dejado de vigilarse; vuelvo a arrancarlo", n)
+                self._arrancar(n)
+
+    def _arrancar(self, n):
+        h = self.hilos[n] = threading.Thread(target=self.canales[n].bucle, name=n)
+        if self.arrancar:
+            h.start()
+
+    def _vivo(self, h):
+        return h.is_alive() if self.arrancar else False
+
+    def canal(self, nombre):
+        """El canal en marcha, o uno de paso (para buscar el VOD de un canal ya quitado)."""
+        return self.canales.get(nombre) or Canal(nombre, self.cfg, self.raiz, self.indice)
+
+    def repasar(self):
+        """Las grabaciones de las últimas horas sin VOD, sin ancla exacta o con huecos lo vuelven a intentar."""
+        for nombre, carpeta in self.indice.por_repasar():
+            if PARAR.is_set():
+                return
+            try:
+                self.canal(nombre).completar(Grabacion.abrir(carpeta, self.indice))
+            except Exception as e:
+                log.debug("No se pudo repasar %s: %s", carpeta, e)
+
+    def esperar(self, timeout):
+        for h in list(self.hilos.values()):
+            if h.is_alive():
+                h.join(timeout=timeout)
+
+
+def estado(vigilante, libre, arranque, ahora=None):
+    """Lo que enseña estado.json: cómo está el grabador, para la app y la extensión."""
+    ahora = int(time.time() if ahora is None else ahora)
+    return {"v": 1, "version": VERSION, "latido": ahora, "arranque": int(arranque),
+            "gb_libres": None if libre is None else round(libre, 1), "sin_espacio": SIN_ESPACIO.is_set(),
+            "canales": {n: dict(c.estado) for n, c in sorted(vigilante.canales.items())}}
 
 
 # ---------------------------------------------------------------- servidor de pruebas
@@ -757,33 +802,35 @@ def servir(raiz, puerto):
 
 def main():
     ap = argparse.ArgumentParser(description="Graba el audio de directos de Twitch para recuperarlo en el VOD.")
-    ap.add_argument("--config", help="archivo de configuración JSON")
+    ap.add_argument("--config", help="archivo de configuración JSON (se relee solo cada minuto)")
     ap.add_argument("--canal", action="append", help="canal a vigilar (se puede repetir)")
     ap.add_argument("--carpeta", help="carpeta donde guardar las grabaciones")
     ap.add_argument("--streamlink", help="ruta del programa streamlink")
     ap.add_argument("--servir", type=int, metavar="PUERTO", help="sirve las grabaciones en localhost (pruebas)")
     ap.add_argument("--detalle", action="store_true", help="registro más detallado")
+    ap.add_argument("--version", action="store_true", help="dice la versión y sale")
     a = ap.parse_args()
+    if a.version:
+        print(VERSION)
+        return
 
-    cfg = {"canales": [], "carpeta": "datos", "dias_retencion": 30, "segundos_por_trozo": 30,
-           "segundos_entre_comprobaciones": 45, "streamlink": "streamlink", "oauth_token": "",
-           "gb_libres_minimos": 3}
-    if a.config:
-        cfg.update(json.loads(Path(a.config).read_text("utf-8")))
+    cfg = leer_config(a.config) if a.config else dict(DEFECTO)
     if a.canal:
         cfg["canales"] = a.canal
     if a.carpeta:
         cfg["carpeta"] = a.carpeta
     if a.streamlink:
         cfg["streamlink"] = a.streamlink
+    raiz = Path(cfg["carpeta"]).resolve()
+
     logging.basicConfig(level=logging.DEBUG if a.detalle else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
     if not cfg["canales"]:
         ap.error("Indica al menos un canal (en la configuración o con --canal).")
 
-    raiz = Path(cfg["carpeta"]).resolve()
     raiz.mkdir(parents=True, exist_ok=True)
     indice = Indice(raiz)
+    log.info("Grabador %s", VERSION)
 
     def parar(*_):
         PARAR.set()
@@ -792,20 +839,22 @@ def main():
 
     if a.servir:
         servir(raiz, a.servir)
-    hilos = []
-    for nombre in cfg["canales"]:
-        h = threading.Thread(target=Canal(nombre, cfg, raiz, indice).bucle, name=nombre)
-        h.start()
-        hilos.append(h)
-    log.info("Vigilando: %s. Grabaciones en %s", ", ".join(cfg["canales"]), raiz)
+    vigilante = Vigilante(cfg, raiz, indice)
+    vigilante.poner(cfg["canales"])
+    log.info("Grabaciones en %s", raiz)
 
-    ultima_limpieza = ultimo_espacio = 0.0
+    arranque = time.time()
+    ultima_limpieza = ultimo_espacio = ultima_config = ultimo_estado = 0.0
+    ultimo_repaso = time.time() - 11 * 60   # el primero, al minuto de arrancar
+    repaso = None
+    libre = None
     while not PARAR.is_set():
-        if time.time() - ultima_limpieza > 3600:
-            ultima_limpieza = time.time()
+        ahora = time.time()
+        if ahora - ultima_limpieza > 3600:
+            ultima_limpieza = ahora
             indice.limpiar(cfg["dias_retencion"])
-        if time.time() - ultimo_espacio > 60:
-            ultimo_espacio = time.time()
+        if ahora - ultimo_espacio > 60:
+            ultimo_espacio = ahora
             try:
                 libre = indice.liberar(cfg["gb_libres_minimos"])
                 if libre < 0.5 and not SIN_ESPACIO.is_set():
@@ -816,9 +865,33 @@ def main():
                     SIN_ESPACIO.clear()
             except Exception as e:
                 log.warning("No se pudo comprobar el espacio en disco: %s", e)
+        if a.config and ahora - ultima_config > 60:   # cambiar canales u opciones sin reiniciar
+            ultima_config = ahora
+            try:
+                nueva = leer_config(a.config)
+                if nueva["carpeta"] != cfg["carpeta"]:
+                    log.warning("Cambiar la carpeta de las grabaciones necesita reiniciar el grabador.")
+                nueva["carpeta"] = cfg["carpeta"]
+                for opcion in ("canales", "streamlink"):   # lo dado en la orden manda
+                    if getattr(a, "canal" if opcion == "canales" else opcion):
+                        nueva[opcion] = cfg[opcion]
+                cfg.update(nueva)   # el mismo diccionario que leen los canales
+            except Exception as e:
+                log.warning("No se pudo leer la configuración (%s); sigo con la de antes.", e)
+            vigilante.poner(cfg["canales"])
+        if ahora - ultimo_repaso > 12 * 60 and (repaso is None or not repaso.is_alive()):
+            ultimo_repaso = ahora
+            repaso = threading.Thread(target=vigilante.repasar, daemon=True)
+            repaso.start()
+        if ahora - ultimo_estado > 30:
+            ultimo_estado = ahora
+            try:
+                escribir_atomico(raiz / "estado.json", json.dumps(
+                    estado(vigilante, libre, arranque), separators=(",", ":")).encode())
+            except Exception as e:
+                log.warning("No se pudo escribir estado.json: %s", e)
         PARAR.wait(1)
-    for h in hilos:
-        h.join(timeout=20)
+    vigilante.esperar(20)
     log.info("Grabador detenido.")
 
 

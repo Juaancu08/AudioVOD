@@ -89,18 +89,41 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
   1. Todas las mejoras S1 a S10, empezando por S4 (actualizar sin cortar un directo, con vuelta atrás) y S5 (pruebas).
   2. Conectarse con la cuenta de Twitch: el aparato manda al servidor la sesión de Twitch que ya tiene; el servidor la
      comprueba con Twitch (validate), solo admite las dos cuentas de los hermanos, la descarta sin guardarla y da al
-     aparato un permiso propio. La extensión, con la sesión de Twitch de Chrome. El código corto de activación, solo de
-     respaldo para un aparato sin sesión. Primero, comprobar que el validate de Twitch acepta esas sesiones; lo que se
-     vea (página de activación, lista de aparatos), antes en Design.
+     aparato un permiso propio. La extensión, con la sesión de Twitch de Chrome. Todos los aparatos entran solo así:
+     sin página de activación ni código corto (decidido por ti el 2026-12-08). Primero, comprobar que el validate de
+     Twitch acepta esas sesiones; si algún aparato no puede usar la suya, se te pregunta antes de buscar otra salida. La
+     lista de aparatos (con su botón para quitar uno) y el estado del servidor, en nuestros Ajustes de la app (y en la
+     ventana de la extensión si encaja), antes en Design.
   3. La dirección del servidor, dentro de la app y la extensión al compilar, desde un secreto de GitHub (nunca en git;
      el secreto lo crea el usuario: preparar el script o los pasos), con un modo escondido de cambiarla a mano.
   4. Que el audio cargue al momento al saltar con las flechas (tele, móvil y extensión): medir antes dónde se va el
      tiempo y dejar su prueba.
-  5. La dirección con el nombre de Reswitch, conviviendo con la vieja hasta que todos los aparatos se pasen solos.
-     Falta que decidas si compras un dominio o sigues con DuckDNS (el subdominio nuevo lo crearías tú: preparar los
-     pasos).
+  5. La dirección con el nombre de Reswitch: solo el dominio propio de Cloudflare que compraste (su nombre, en
+     `privado/PRIVADO.md`); DuckDNS se quita del todo. La app y la extensión nuevas traen esa dirección dentro y entran
+     con Twitch: fuera la pantalla de escribir la dirección, salvo el modo escondido de pruebas. DuckDNS se quita del
+     servidor (su actualización, su parte en Caddy y su token) en el mismo paso en que se pone allí lo de 2c, sin
+     esperar a que se actualicen los aparatos (decidido por ti el 2026-12-08): hasta que cada uno se actualice, suena el
+     audio de Twitch. Ese paso hace las dos cosas a la vez, con su vuelta atrás. Su cuenta la borras tú. Si cambia la IP, el servidor actualiza él mismo su registro en Cloudflare con un
+     token limitado a esa zona y a editar DNS, que creas tú y pones en el servidor sin que pase por Claude: preparar los
+     pasos y un script, como con la firma.
   Todo se programa y se prueba en local. Al final, la pregunta de la versión (con todo el lote) y, aparte, «¿Lo pongo
   en el servidor?», sin directo en marcha.
+  **La parte 2 va en tres chats, cada uno cerrado con check, revisión y commit, sin publicar** (método decidido por el
+  ayudante el 2026-12-08); la versión, una sola al final de 2c:
+  - **2a · El grabador** (solo el servidor): las pruebas del grabador (S5) primero; `actualizar.sh` con vuelta atrás
+    (S4); S1, S2, S6, S7 y S10; el `estado.json` (S3, solo el dato); y el script que actualiza el registro en Cloudflare
+    con los pasos para que pongas tú el token, con Caddy sirviendo los dos dominios mientras dure el cambio. Y S11, idea
+    tuya: rellenar un hueco de la grabación (un reinicio, una actualización o un corte) con el audio del VOD que Twitch
+    va generando durante el directo, antes de que lo silencie (primero se comprueba con datos que es fiable). **2a se
+    pone en el servidor nada más cerrarla, aunque haya directo** (decidido por ti el 2026-12-08: el hueco lo rellena
+    S11); DuckDNS sigue hasta 2c.
+  - **2b · Entrar con Twitch** (punto 2): antes, un script que lanzas tú en tu ventana, como `vod_1440.py` (pide la
+    sesión con `getpass`, no la escribe en ningún archivo ni en el registro), y dice solo si Twitch la acepta y de qué
+    cuenta. Luego Design (la lista de aparatos y el estado del servidor en Ajustes), el servicio de permisos del
+    servidor, la app y la extensión, y S8 y S9.
+  - **2c · La dirección dentro de la app y la extensión** (puntos 3 y 5) **y el salto con las flechas** (punto 4: medir
+    en la tele, el móvil y la extensión, luego arreglar, con su prueba). Cierra con la pregunta de la versión y, aparte,
+    «¿Lo pongo en el servidor?», que pone lo de 2b y 2c y quita DuckDNS a la vez.
 
 **Espera por ti.**
 
@@ -489,7 +512,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [ ] Servidor · Saber cuánto crédito de Google Cloud queda y hasta cuándo llega (cuando puedas)
   > Lo miras tú en tu cuenta de Google Cloud (Claude no entra). Hecho cuando está apuntado en `privado/PRIVADO.md` con
   > la fecha en que se acaba y qué pasa entonces.
-- [>] Interno · Analizar el grabador y proponer mejoras, y una forma de conectarse sin copiar el enlace largo
+- [x] Interno · Analizar el grabador y proponer mejoras, y una forma de conectarse sin copiar el enlace largo
   > Tus palabras (2026-12-08): «es una versión muy primitiva de lo que hicimos y podría estar mejor… el link es muy
   > largo y tengo que estar siempre copiando y poniendo». Hecho cuando tienes una lista de mejoras (qué falla hoy, qué
   > ganas, riesgo y trabajo) y una forma recomendada de conectarse que vale para la tele, el móvil y la extensión sin
@@ -497,7 +520,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [x] Interno · Comprobar que el código del repositorio es el que corre en el servidor
   > Hecho cuando se sabe, solo mirando, si el grabador del servidor es igual al del repositorio. Comprobado el
   > 2026-12-08 (solo lectura): es el mismo archivo, byte a byte; streamlink 8.6.3.
-- [ ] Servidor · Las mejoras que elijas, programadas aquí y probadas en local
+- [>] Servidor · Las mejoras que elijas, programadas aquí y probadas en local
   > Hecho cuando cada mejora elegida tiene su prueba, pasa el check y funciona en un servidor de pruebas local, nunca en
   > el de verdad. Ponerlo en el servidor es aparte: solo con tu sí, sin directo en marcha y con forma de volver atrás.
   > Si se perdiera una grabación, el respaldo es tu copia de Stream Recorder, que se subiría con tu sí.
@@ -509,7 +532,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 
 - [x] Interno · Pruebas de la sincronía en la app: la lista de audio con sus huecos y la etiqueta de tiempo de cada trozo
   > `ListasHls.audio`, `ListasHls.maestraConAudio` y `FuenteAvod.etiquetaId3`, con un `info.json` de muestra.
-- [ ] Interno · Pruebas del grabador: leer las tramas de audio, su marca de tiempo y el índice, con trozos de muestra
+- [x] Interno · Pruebas del grabador: leer las tramas de audio, su marca de tiempo y el índice, con trozos de muestra
 - [ ] Interno · Pruebas de comparar versiones, en la app (`Actualizador.esMasNueva`) y en la extensión (`masNueva`)
 - [ ] Interno · Pruebas del audio en el móvil: la caché del índice (`AvodMovil.grabaciones`), `sinServidor` y
   `estadoServidor`

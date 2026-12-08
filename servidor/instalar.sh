@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
-# Instala el grabador en un servidor Ubuntu (22.04 o 24.04), por ejemplo una VM gratuita de Oracle.
+# Instala el grabador en un servidor Ubuntu (22.04 o 24.04), por ejemplo una máquina pequeña de Google Cloud.
 #
-#   sudo bash instalar.sh CANAL DOMINIO
-#   sudo bash instalar.sh mistreamer mi-audio.duckdns.org
+#   sudo bash instalar.sh CANAL DOMINIO [OTRO_DOMINIO…]
+#   sudo bash instalar.sh mistreamer midominio.org
 #
-# Se puede volver a ejecutar sin miedo: conserva la clave, la configuración y las grabaciones.
+# Se puede volver a ejecutar sin miedo: conserva la clave, la configuración, los dominios y las grabaciones, y se niega
+# si hay un directo grabándose. Para poner al día un grabador ya instalado, mejor actualizar.sh (guarda el anterior).
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then echo "Ejecútalo con sudo." >&2; exit 1; fi
-if [[ $# -lt 2 ]]; then echo "Uso: sudo bash instalar.sh CANAL DOMINIO" >&2; exit 1; fi
+if [[ $# -lt 2 ]]; then echo "Uso: sudo bash instalar.sh CANAL DOMINIO [OTRO_DOMINIO…]" >&2; exit 1; fi
 
 CANAL="$(echo "$1" | tr '[:upper:]' '[:lower:]')"
-DOMINIO="$2"
+shift
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APP=/opt/audio-vod
-ETC=/etc/audio-vod
+# shellcheck source=comun.sh
+source "$AQUI/comun.sh"
 DATOS=/var/lib/audio-vod/datos
+
+negarse_si_hay_directo
 
 echo "==> Instalando paquetes"
 export DEBIAN_FRONTEND=noninteractive
@@ -28,10 +31,11 @@ mkdir -p "$APP" "$ETC" "$DATOS"
 chown -R audio-vod:audio-vod /var/lib/audio-vod
 chmod 755 /var/lib/audio-vod "$DATOS"
 
-echo "==> Instalando streamlink"
+echo "==> Instalando streamlink y el grabador"
 [[ -x "$APP/venv/bin/python" ]] || python3 -m venv "$APP/venv"
 "$APP/venv/bin/pip" install --quiet --upgrade pip streamlink
-install -m 644 "$AQUI/grabador.py" "$APP/grabador.py"
+touch "$APP/.streamlink-al-dia"
+copiar_grabador "$AQUI"
 
 if [[ ! -f "$ETC/config.json" ]]; then
   cat > "$ETC/config.json" <<EOF
@@ -53,50 +57,10 @@ fi
 
 [[ -f "$ETC/clave" ]] || { openssl rand -hex 16 > "$ETC/clave"; chmod 600 "$ETC/clave"; }
 CLAVE="$(cat "$ETC/clave")"
+for D in "$@"; do anadir_dominio "$D"; done
 
-echo "==> Configurando el servicio del grabador"
-cat > /etc/systemd/system/audio-vod.service <<EOF
-[Unit]
-Description=Grabador de audio de directos de Twitch
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=audio-vod
-ExecStart=$APP/venv/bin/python $APP/grabador.py --config $ETC/config.json
-Restart=always
-RestartSec=10
-UMask=0022
-
-[Install]
-WantedBy=multi-user.target
-EOF
-
-echo "==> Configurando el servidor web con HTTPS"
-if [[ -f /etc/caddy/Caddyfile ]] && ! grep -q "audio-vod" /etc/caddy/Caddyfile; then
-  cp /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.anterior.$(date +%s)"
-fi
-cat > /etc/caddy/Caddyfile <<EOF
-# audio-vod: sirve las grabaciones solo a quien conozca la clave
-{
-	# Sin HTTP/3: usa el puerto UDP 443, que los cortafuegos de la nube suelen tener cerrado.
-	servers {
-		protocols h1 h2
-	}
-}
-
-$DOMINIO {
-	handle_path /$CLAVE/* {
-		root * $DATOS
-		header Access-Control-Allow-Origin "*"
-		header Cache-Control "no-cache"
-		file_server
-	}
-	handle {
-		respond 404
-	}
-}
-EOF
+echo "==> Configurando el servicio del grabador y sus temporizadores"
+poner_servicios
 
 echo "==> Abriendo los puertos 80 y 443 en el cortafuegos del servidor"
 if command -v iptables >/dev/null; then
@@ -107,22 +71,26 @@ fi
 if command -v netfilter-persistent >/dev/null; then netfilter-persistent save >/dev/null 2>&1 || true; fi
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then ufw allow 80,443/tcp >/dev/null; fi
 
-systemctl daemon-reload
-systemctl enable --now audio-vod >/dev/null
-systemctl restart audio-vod
-systemctl enable caddy >/dev/null 2>&1 || true
-systemctl restart caddy
+echo "==> Arrancando el grabador"
+arrancar_y_comprobar "$("$APP/venv/bin/python" "$APP/grabador.py" --version)"
+
+echo "==> Configurando el servidor web con HTTPS"
+if [[ -f "$CADDYFILE" ]] && ! grep -q "audio-vod" "$CADDYFILE"; then
+  cp "$CADDYFILE" "$CADDYFILE.de-antes.$(date +%s)"
+fi
+poner_caddy
 
 cat <<EOF
 
 Listo. El grabador ya vigila el canal "$CANAL".
 
-  Dirección para la extensión:   https://$DOMINIO/$CLAVE
+  Dirección para la extensión:   https://$(dominios | head -1)/$CLAVE
 
   Ver qué hace el grabador:      sudo journalctl -u audio-vod -f
-  Cambiar canal u opciones:      sudo nano $ETC/config.json && sudo systemctl restart audio-vod
+  Cambiar canal u opciones:      sudo nano $ETC/config.json   (el grabador lo relee solo en un minuto)
+  Poner al día el grabador:      copia servidor/ y lanza sudo bash actualizar.sh
 
-Si la dirección no carga: revisa que $DOMINIO apunte a la IP pública de este servidor y que
-los puertos 80 y 443 estén abiertos también en el panel de tu proveedor (Oracle: reglas de entrada de la
-subred; Google Cloud: casillas "Permitir tráfico HTTP/HTTPS" de la máquina).
+Si la dirección no carga: revisa que el dominio apunte a la IP pública de este servidor y que los puertos 80 y 443
+estén abiertos también en el panel de tu proveedor (Google Cloud: casillas "Permitir tráfico HTTP/HTTPS" de la
+máquina). Con un dominio en Cloudflare, el servidor puede ponerlo al día solo: sudo bash $APP/actualizar.sh --cloudflare
 EOF

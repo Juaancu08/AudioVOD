@@ -12,13 +12,13 @@ docs/HERRAMIENTAS.md); la extensión, en http://localhost:<puerto>.
 import argparse
 import functools
 import http.server
-import json
 import sys
 import time
 import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "servidor"))
+import formatos as F  # noqa: E402
 import grabador as g  # noqa: E402
 
 
@@ -38,7 +38,7 @@ def lista_solo_audio(vod):
 def fabricar(vod, raiz, minutos, quitar):
     raiz.mkdir(parents=True, exist_ok=True)
     url = lista_solo_audio(vod)
-    lista = g.parse_lista(g.http_get(url).decode("utf-8", "replace"), url)
+    lista = F.parse_lista(g.http_get(url).decode("utf-8", "replace"), url)
     indice = g.Indice(raiz)
     grab = g.Grabacion(raiz, "prueba", time.time() - 86400, 30, indice)
     if grab.info["trozos"]:
@@ -48,17 +48,7 @@ def fabricar(vod, raiz, minutos, quitar):
     for s in lista["segs"]:
         if s["rel"] >= minutos * 60:
             break
-        datos = g.http_get(s["uri"], timeout=60)
-        if s["mapa"]:
-            ii = inits.get(s["mapa"]) or inits.setdefault(s["mapa"], g.info_init(g.http_get(s["mapa"])))
-            escala, perfil, fi, ch, hz = ii
-            primera, durt, crudas = g.muestras_fmp4(datos)
-            m = primera / escala
-            dt = (durt / escala) if durt else 1024.0 / hz
-            tramas = [g.cab_adts(perfil, fi, ch, len(x)) + x for x in crudas]
-        else:
-            m, hz, tramas = g.tramas_ts(datos)
-            dt = 1024.0 / hz
+        m, dt, tramas = F.audio_de_trozo(g.http_get(s["uri"], timeout=60), g.Canal.inicio_de(s, inits))
         if ancla is None:
             ancla = m   # como resolver_vod(): la marca del primer audio del VOD
         grab.info["dt"] = dt

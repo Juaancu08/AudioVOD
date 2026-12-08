@@ -24,8 +24,9 @@ el directo.
 
 | Parte | Carpeta | Qué hace |
 |---|---|---|
-| Grabador | `servidor/grabador.py` | Vigila los canales de `config.json`, pide el directo con `streamlink` y guarda el audio en trozos de unos 30 s, con su marca de tiempo original. Al acabar busca el VOD y guarda el ancla. Mantiene `indice.json`, borra lo más viejo (`dias_retencion`) y deja de guardar si el disco se llena. Sirve los archivos él mismo solo en pruebas (`--servir`). |
-| Instalador del servidor | `servidor/instalar.sh` | Monta el grabador en un Ubuntu: entorno de Python con `streamlink`, servicio `audio-vod`, clave de acceso y Caddy con HTTPS. Se puede repetir sin perder nada. |
+| Grabador | `servidor/grabador.py`, `servidor/formatos.py` | Vigila los canales de `config.json` (lo relee cada minuto), pide el directo con `streamlink` y guarda el audio en trozos de unos 30 s, con su marca de tiempo original (`formatos.py` lee las listas HLS y los trozos TS y fMP4). Busca el VOD y guarda el ancla, rellena los huecos con el audio del VOD en curso (S11: Twitch no lo silencia hasta que acaba el directo; nunca usa lo `-muted`) y repasa cada 12 min las grabaciones de 72 h sin VOD, sin ancla o con huecos. Mantiene `indice.json` y `estado.json`, borra lo más viejo (`dias_retencion`) y deja de guardar si el disco se llena. Lleva su `VERSION`. Sirve los archivos él mismo solo en pruebas (`--servir`). Pruebas en `servidor/pruebas`. |
+| Instalador y actualizador del servidor | `servidor/instalar.sh`, `servidor/actualizar.sh`, `servidor/comun.sh` | `instalar.sh` monta el grabador en un Ubuntu: entorno de Python con `streamlink`, servicio `audio-vod`, temporizadores, clave de acceso y Caddy con HTTPS. `actualizar.sh` pone uno nuevo sin cortar un directo y con vuelta atrás, cambia los dominios y guarda el token de Cloudflare. Lo que comparten (el Caddyfile, los servicios, «¿hay un directo?»), en `comun.sh`. Los dos se niegan con un directo grabándose. |
+| Registro del dominio | `servidor/cloudflare_dns.py` | Cada 5 min (temporizador `audio-vod-dns`), deja el registro del dominio propio en Cloudflare con la IP del servidor. Sin token, no hace nada. |
 | Extensión de Chrome | `extension/` | En las páginas de twitch.tv: `content.js` es el motor del sonido (si el VOD tiene grabación, reproduce un `<audio>` propio igualado al vídeo y silencia el del vídeo con Web Audio) y el aviso que sale unos segundos sobre el vídeo; `reproductor.js`, el botón de Reswitch en los controles con su panel (qué suena, interruptor, ajuste fino, avisos) y los tramos silenciados en la barra; `listas.js`, la marca en las miniaturas con grabación; `logica.js`, lo que tiene lógica de esas dos; sus estilos, en `reswitch.css`. La ventana (`popup.html`, `popup.js`) es solo para configurar: bienvenida, servidor, últimas grabaciones, versión nueva y diagnóstico. `fondo.js` pone el punto del icono mientras falta el servidor. Manifest V3. |
 | App de tele y móvil | `tv/` | Xtra (subárbol de git) con lo propio en `tv/app/src/main/java/com/github/andreyasadchy/xtra/tv/`. En la tele abre una interfaz propia para el mando (`TvActivity`); en el móvil, la de Xtra con el audio del servidor enganchado. Detalle archivo por archivo en `tv/AUDIOVOD.md`. |
 | Herramientas | `herramientas/` | `vod_1440.py` (+ `descargar_1440.cmd`): descarga un VOD en 1440p con el audio completo; `servir_video.js`: sirve ese vídeo por la red de casa para VLC o Kodi. |
@@ -35,8 +36,8 @@ el directo.
 
 ## Cómo cuadra el audio (lo esencial)
 
-- Las tramas AAC del directo y del VOD son las mismas, con la misma marca de tiempo interna. **Tiempo del VOD = marca del
-  trozo − ancla.** El ancla (unos 62–64 s) se lee del primer trozo de audio del VOD y se guarda en `info.json`
+- Las tramas AAC del directo y del VOD llevan la misma marca de tiempo interna (el audio del VOD puede ir recodificado,
+  pero cada trama cae en el mismo sitio: medido el 2026-12-08). **Tiempo del VOD = marca del trozo − ancla.** El ancla (unos 62–64 s) se lee del primer trozo de audio del VOD y se guarda en `info.json`
   (`ancla`, `ancla_exacta`).
 - Cada trozo dura unos 32 s (1500 tramas de 1024/48000 s).
 - Twitch marca los segmentos silenciados con `muted` en su nombre dentro de la lista del VOD: de ahí salen los «tramos
@@ -58,13 +59,17 @@ el directo.
 
 | Qué | Dónde |
 |---|---|
-| Código y entorno | `/opt/audio-vod/grabador.py`, `/opt/audio-vod/venv` |
-| Configuración y clave de acceso | `/etc/audio-vod/config.json`, `/etc/audio-vod/clave` |
-| Grabaciones | `/var/lib/audio-vod/datos`: `indice.json` y `<canal>/<fecha>/info.json` con sus trozos `.aac` |
-| Servicio y registro | systemd `audio-vod` (`journalctl -u audio-vod`); Caddy sirve `https://<dominio>/<clave>/…` |
+| Código y entorno | `/opt/audio-vod/` (`grabador.py`, `formatos.py`, `cloudflare_dns.py`, `comun.sh`, `actualizar.sh`), `/opt/audio-vod/venv`; el grabador anterior, en `/opt/audio-vod/anterior` |
+| Configuración y clave de acceso | `/etc/audio-vod/config.json`, `/etc/audio-vod/clave`, `/etc/audio-vod/dominios` (uno por línea), `/etc/audio-vod/cloudflare.json` (solo root) |
+| Grabaciones | `/var/lib/audio-vod/datos`: `indice.json`, `estado.json` y `<canal>/<fecha>/info.json` con sus trozos `.aac` |
+| Servicio y registro | systemd `audio-vod` (`journalctl -u audio-vod`), temporizadores `audio-vod-streamlink` y `audio-vod-dns`; Caddy sirve `https://<dominio>/<clave>/…` en todos los dominios |
+
+Formato de `estado.json` (cada 30 s): `{v, version, latido, arranque, gb_libres, sin_espacio, canales: {<canal>:
+{en_directo, grabando, ultimo_audio, cortes, sin_grabar_desde, ultimo_error: {t, texto}}}}`.
 
 Formato de `info.json`: `{v, canal, inicio, vod_id, ancla, ancla_exacta, dt, trozos: [[nombre, marca_en_segundos,
-n_tramas]], en_directo, actualizado}`.
+n_tramas]], en_directo, actualizado, rellenos}`; `rellenos` son los nombres de los trozos puestos desde el VOD en curso
+(y `indice.json` lleva entonces `rellenado_s`, los segundos rellenados).
 
 **En cada aparato Android:** preferencias `audiovod_tv`: `servidor` (dirección con su clave), `recientes` (seguir
 viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es la de Xtra.
@@ -171,8 +176,12 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   `tools/iconos/GenerarIconos.java`; el check avisa si alguno no coincide con lo que genera.
 - **Pruebas automáticas:** `tools/pruebas` (la extensión, en un navegador simulado, `navegador-simulado.js`) y `tv/app/src/test` (la app, en el
   PC); las lanza el check. **Grabación de prueba con un hueco:** `tools/grabacion_con_hueco.py`.
-- **Grabador:** escritura atómica `escribir_atomico()`, índice `Indice` (con limpieza por días y por espacio), lectura
-  de tramas TS y fMP4, `resolver_vod()` para el ancla.
+- **Grabador:** escritura atómica `escribir_atomico()`, índice `Indice` (con limpieza por días y por espacio, y
+  `por_repasar()` para el repaso), lectura de tramas TS y fMP4 (`formatos.py`), `resolver_vod()` para el ancla, los
+  canales en marcha en `Vigilante` y el estado en `estado()`. Trozos de muestra para las pruebas:
+  `servidor/pruebas/muestras.py`.
+- **Tocar el servidor:** siempre con `actualizar.sh` (nunca a mano): ya mira si hay un directo, guarda lo anterior y
+  vuelve solo si falla.
 
 ## Reglas que conviene no romper
 

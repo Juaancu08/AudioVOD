@@ -22,14 +22,38 @@ usuario y de su hermano.
 
 - **Conectarse al servidor con la cuenta de Twitch (2026-12-08).** El aparato manda al servidor la sesión de Twitch que
   ya tiene (la extensión, la de Chrome); el servidor la comprueba con Twitch, solo admite las cuentas de los dos
-  hermanos, la descarta sin guardarla y da al aparato un permiso propio; conectado, ya no depende de Twitch. Un código
-  corto de activación, solo de respaldo para aparatos sin sesión. Sin registrar ninguna app en Twitch. Sustituye a la
-  clave de cuatro palabras y al código con QR. Palabras del usuario: «lo hacemos así».
+  hermanos, la descarta sin guardarla y da al aparato un permiso propio; conectado, ya no depende de Twitch. Todos los
+  aparatos (tele, Chromecast, móviles y Chrome) entran solo así: sin página de activación ni código corto de respaldo.
+  La lista de aparatos, con su botón para quitar uno, y el estado del servidor van en nuestros Ajustes de la app (y en
+  la ventana de la extensión si encaja). Si algún aparato no pudiera usar la sesión de Twitch, se le pregunta al
+  usuario antes de buscar otra salida. Sin registrar ninguna app en Twitch. Sustituye a la clave de cuatro palabras y
+  al código con QR. Palabras del usuario: «lo hacemos así» y «la página de activación no hace falta si Reswitch entra
+  a mi cuenta a través del inicio de sesión de Twitch».
 - **La dirección del servidor, dentro de la app y la extensión (2026-12-08).** No se escribe en ningún aparato: se mete
   al compilar desde un secreto de GitHub (nunca en git), con un modo escondido para cambiarla a mano. Queda escondida,
   no cifrada; la seguridad es la cuenta de Twitch. Palabras del usuario: «vale, lo hacemos así». Sustituye a «La
-  dirección del servidor no va en el APK» (abajo) cuando se haga, en la parte 2. El dominio (comprado o DuckDNS, con
-  el nombre de Reswitch) está por decidir.
+  dirección del servidor no va en el APK» (abajo) cuando se haga, en la parte 2. Va el dominio propio de Cloudflare
+  (abajo).
+- **Un dominio propio para el servidor (2026-12-08).** El usuario compró un dominio con el nombre de Reswitch en
+  Cloudflare, con su cuenta (el nombre, solo en `privado/PRIVADO.md`: el dominio del servidor no va en git). El
+  servidor usa solo ese dominio y DuckDNS se quita del todo (su actualización, su parte en Caddy y su token; la cuenta
+  la borra el usuario) en el mismo paso en que se pone en el servidor lo nuevo de la app (2b y 2c), sin esperar a que
+  los aparatos se actualicen: hasta que cada uno lo haga, suena el audio de Twitch. Ese paso hace las dos cosas a la
+  vez, con vuelta atrás. Palabras del usuario: «pero quiero quitar el dominio del dns en cuanto hagamos la
+  actualización». La
+  app y la extensión traen la dirección dentro y entran con Twitch; no hay pantalla para escribirla, salvo el modo
+  escondido de pruebas. El servidor actualiza él mismo su registro si cambia la IP, con un token de Cloudflare
+  limitado a esa zona y a editar DNS que pone el usuario. Palabras del usuario: «[el dominio] ya está» y «no, que solo
+  tenga el dominio y se borre el de duckdns; como el inicio de sesión se va a hacer por cuenta de twitch no es tanto
+  lío ni poner servidores ni nada, va a ir integrado en la app».
+- **Rellenar los huecos de la grabación con el VOD en curso y poner el grabador aunque haya directo (2026-12-08).**
+  Mejora S11 del grabador: un hueco (un reinicio, una actualización o un corte) se rellena con el audio del VOD que
+  Twitch va generando durante el directo, antes de que lo silencie, si los datos dicen que es fiable. Con ese
+  paracaídas, la parte 2a (solo el grabador) se pone en el servidor nada más cerrarla, aunque haya directo; DuckDNS
+  sigue hasta la versión nueva de la app. Palabras del usuario: «¿y si coge ese trozo del VOD que se genera en Twitch
+  cuando todavía está en directo? Twitch, hasta que no sube el VOD completo una vez terminado el directo, no silencia
+  nada» y «avísame cuando termine la primera tanda, hacemos eso y ya continuamos y somos felices, y para otra
+  actualización que hagamos ya tenemos ese paracaídas de cogerlo del VOD generado».
 - **Mejorar todo el servidor y que el audio cargue al momento al saltar (2026-12-08).** Las mejoras S1 a S10 de
   `docs/REVISION.md` y medir y arreglar la espera del audio al adelantar o retrasar. Palabras del usuario: «¿no se puede
   mejorar aún más el código de, por ejemplo, que cuando le doy a las flechas de dirección para adelantar o retrasar el
