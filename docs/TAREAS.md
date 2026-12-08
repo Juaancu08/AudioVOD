@@ -78,7 +78,7 @@ guardar. Publicado en la 0.3.4 (2026-12-08). Para probar: Móvil nuevo 22 a 28 y
 
 **Lote «Título que se encoge y lupa nueva» (2026-12-08, Móvil nuevo 32 y 33):** en los Ajustes del móvil, el título
 grande se encoge al bajar y la lupa abre el buscador de Material a pantalla completa, como en la propuesta aprobada en
-Design. Para probar: Móvil nuevo 32 y 33.
+Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
 
 **Espera por ti.**
 

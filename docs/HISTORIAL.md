@@ -7,6 +7,15 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 0.3.5 · 2026-12-08 · Título que se encoge y lupa nueva
+
+- **El título de cada pantalla de Ajustes se encoge al bajar:** el nombre grande se hace pequeño y se queda arriba,
+  junto a la flecha y la lupa, y al volver arriba se hace grande otra vez.
+- **Una lupa nueva para buscar ajustes:** al tocarla, el buscador crece hasta ocupar la pantalla, con el teclado ya
+  puesto. Lo encontrado sale mientras escribes, sin importar tildes: los interruptores se cambian ahí mismo y lo que
+  abre una pantalla lleva a ella. Se cierra con la flecha o con el gesto de atrás, que lo encoge siguiendo el dedo.
+- Funciona en claro y en oscuro, con la letra del móvil muy grande y, en la tele, con el mando.
+
 ## 2026-12-08 · Título que se encoge y lupa nueva (Móvil nuevo 32 y 33)
 
 - **El título de cada pantalla de Ajustes se encoge al bajar** y se queda arriba, pequeño, junto a la flecha y la lupa,
