@@ -298,7 +298,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > los dos. Hoy el tema está fijo en oscuro (quitado en «Todos los ajustes» 1): esto lo vuelve a abrir.
 - [ ] Tele · Al abrir el reproductor no se ve dónde está el foco hasta pulsar OK
   > Lo dijiste el 2026-12-08: «le tengo que dar al ok cuando sale el reproductor para ver el foco». Reproducido en la
-  > tele virtual con la 0.3.2: al abrir un directo, ningún botón está marcado; al pulsar OK aparece el foco en
+  > tele virtual con la versión de ahora: al abrir un directo, ningún botón está marcado; al pulsar OK aparece el foco en
   > «Reproducir». Hecho cuando, al abrir el reproductor, el foco se ve ya en un botón sin pulsar nada. Va en el lote de
   > la tele (Móvil nuevo 4), con el foco del mando.
 
