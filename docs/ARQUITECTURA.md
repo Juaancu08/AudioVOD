@@ -119,6 +119,9 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
   `PantallaServidor.kt` (Ajustes de la tele), en `AjustesActivity` (Ajustes del móvil) o con `GuardarServidorActivity`
   (compartir texto o `audiovod://servidor?url=`). El texto del estado («Conectado · N grabaciones», «Sin conexión»,
   «Sin configurar») sale de `estadoServidor()` (`Tema.kt`), en la tele y en el móvil.
+- **Ajustes del móvil:** todos en `CatalogoAjustes` (pantallas, filas, clave de Xtra y valor de fábrica, y lo quitado
+  con su valor seguro); `AjustesActivity` los pinta con las piezas de `FilasAjustes.kt` y `AjustesMovil` los esconde
+  en Xtra. Un ajuste nuevo va en el catálogo; la prueba `CatalogoAjustesTest` avisa si Xtra trae uno que no está.
 - **Audio en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos), dice qué suena (`suena`, «Audio
   completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` y marca las tarjetas con `etiquetar()`.
 - **Actualizaciones:** `Actualizador.ultima()` (solo el APK `ARCHIVO_APK` de la release, con `version()`), `esMasNueva()`, `puedeInstalar()` y `pedirPermiso()` (el permiso de

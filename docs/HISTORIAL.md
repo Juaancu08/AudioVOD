@@ -7,6 +7,17 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-08 · Todos los ajustes (lote 1)
+
+- **Ajustes del móvil, ampliados:** la pantalla principal con la calidad con datos móviles, seguir sonando al salir,
+  la ventana flotante y los avisos de directos, y subpantallas nuevas con el aspecto de Reswitch: Reproductor (con
+  Carga del vídeo), Botones del reproductor (con el menú ⋮) y Descargas. Cada ajuste guarda donde lo hacía Xtra.
+- «Calidad al empezar» dice «La última que usaste» en lugar de «Valor guardado».
+- Quitados los ajustes que en Reswitch no hacen nada o son técnicos (intermediarios, token de la API, depurar, tema,
+  idioma…): vuelven a su valor seguro al abrir la app. El chat, las listas y pantallas y la copia de seguridad siguen
+  en «Otros ajustes» hasta el lote 2.
+- Prueba nueva: cada ajuste de Xtra está en los nuestros, quitado o apuntado para el lote 2.
+
 ## 0.3.1 · 2026-12-08 · Icono nuevo y Ajustes del móvil
 
 - **Icono nuevo, la A, «Hueco cosido»:** una onda en barras claras con el tramo que Twitch silenció cosido en zigzag

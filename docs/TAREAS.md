@@ -48,6 +48,10 @@ cambio en cada aparato lo haces tú, con `docs/MUDANZA.md`.
 móvil nuevos, con el interruptor del servidor. Publicado en la 0.3.1 (2026-12-08). Para probar: Móvil nuevo 3 y 9.
 Lo siguiente: Móvil nuevo 10 y 11, rehacer en nuestros Ajustes todos los de Xtra.
 
+**Lote «Todos los ajustes» 1 (2026-12-08, Móvil nuevo 10 y 11):** los ajustes del reproductor, sus botones y las
+descargas, rehechos en nuestros Ajustes; lo quitado vuelve a su valor seguro. Para probar: Móvil nuevo 10 (su nota) y
+11. Lo siguiente: el lote 2 (chat, listas y pantallas, copia de seguridad y buscador).
+
 **Lote «Base del móvil nuevo» (2026-12-08, Móvil nuevo 1 y 2):** la skill de Material 3 Expressive en el proyecto,
 la guía de diseño encima (`docs/DISENO.md`) y el aspecto elegido en Design: oscuro, con los colores de Twitch y los
 morados en pastel.
@@ -231,7 +235,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > en pastel, con el icono de la app como marca de audio completo; los valores, en `docs/DISENO.md`.
 - [~] Móvil · Ajustes del móvil, nuestra, en Expressive, con el interruptor del servidor
   > Probado en el móvil virtual con un servidor de prueba: «Conectado · 1 grabación», apagado dice «Apagado · suena el
-  > audio de Twitch» y la dirección sigue guardada, y «Todos los ajustes» abre los de Xtra. Los menús de Xtra abren
+  > audio de Twitch» y la dirección sigue guardada, y «Otros ajustes» abre los de Xtra que quedan. Los menús de Xtra abren
   > estos. Para ti, en el móvil, ⋮ → Ajustes: los bloques como en la propuesta; al apagar «Audio de mi servidor», los VOD
   > suenan con Twitch, y al encenderlo vuelve el audio completo sin escribir nada. La calidad al empezar, seguir sonando
   > con la pantalla apagada y actualizar sola hacen lo mismo que antes en los ajustes de Xtra. No está hecha hasta
@@ -251,16 +255,25 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > perderlo. Registrado en Google, con los secretos de GitHub puestos y «Probar firma» en verde. Falta, por tu
   > parte, en la tele y el móvil (los tuyos y los de tu hermano): Reswitch con su
   > servidor y la sesión de Twitch, AudioVOD desinstalada y, con la versión siguiente, que Reswitch se actualiza sola.
-  > Autorizar tus aparatos en la consola, sin prisa (obligatorio en España desde 2027).
+  > Autorizar tus aparatos en la consola, sin prisa (obligatorio en España desde 2027). En el Chromecast, Reswitch
+  > 0.3.1 ya está instalada (2026-12-08), con el permiso de actualizarse y el servidor puesto: falta entrar en Twitch,
+  > probarla y desinstalar AudioVOD.
 - [~] Tele · El icono A (Hueco cosido) en la app (tele y móvil), el cartel de la tele, la extensión y los documentos
   > Visto en el móvil virtual (icono) y en la tele virtual (cartel y cabecera), con la 0.3.0 publicada instalada y la
   > nueva puesta encima sin desinstalar. La extensión, solo en la hoja de iconos a tamaño real (no cargada en un Chrome
   > aparte). Para ti, al publicar: el icono del móvil, el pequeño de las notificaciones, el cartel y la cabecera de la
   > tele, y en Chrome, tras recargar la extensión, el icono de la barra.
-- [ ] Móvil · Todos los ajustes de Xtra, rehechos en nuestros Ajustes, y fuera «Todos los ajustes»
+- [>] Móvil · Todos los ajustes de Xtra, rehechos en nuestros Ajustes, y fuera «Todos los ajustes»
   > Decidido por ti (`docs/PLAN.md`): ninguno se queda con el aspecto viejo. Hecho cuando cada ajuste de Xtra que se
-  > usa está en nuestros Ajustes, con el mismo aspecto, y no queda ningún camino a los de Xtra.
-- [ ] Móvil · «Calidad al empezar» dice «La última que usaste» en lugar de «Valor guardado»
+  > usa está en nuestros Ajustes, con el mismo aspecto, y no queda ningún camino a los de Xtra. Va en dos lotes: el 1,
+  > la pantalla principal nueva, Reproductor (con Carga del vídeo), Botones del reproductor, Descargas y la prueba de
+  > las claves; el 2, Chat, Listas y pantallas, la copia de seguridad, el buscador y fuera «Todos los ajustes». Para
+  > ti, del lote 1, en el móvil, ⋮ → Ajustes:
+  > Reproductor (como la muestra de Design), Botones del reproductor, Descargas y, dentro de Reproductor, Carga del
+  > vídeo; lo que tenías puesto sigue igual. «Todos los ajustes» se llama ahora «Otros ajustes» y solo tiene lo del
+  > lote 2.
+- [~] Móvil · «Calidad al empezar» dice «La última que usaste» en lugar de «Valor guardado»
+  > Para ti: en Ajustes, «Calidad al empezar» y «Calidad con datos móviles».
 
 ## Servidor
 

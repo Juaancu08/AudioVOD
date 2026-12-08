@@ -1,13 +1,20 @@
 package com.github.andreyasadchy.xtra.tv
 
+import android.Manifest
 import android.app.Activity
+import android.app.admin.DeviceAdminReceiver
+import android.app.admin.DevicePolicyManager
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,33 +29,26 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,20 +57,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import com.github.andreyasadchy.xtra.R
+import androidx.lifecycle.ViewModelProvider
+import com.github.andreyasadchy.xtra.tv.CatalogoAjustes.Accion
+import com.github.andreyasadchy.xtra.tv.CatalogoAjustes.Efecto
+import com.github.andreyasadchy.xtra.tv.CatalogoAjustes.Propia
 import com.github.andreyasadchy.xtra.ui.login.LoginActivity
 import com.github.andreyasadchy.xtra.ui.settings.SettingsActivity
+import com.github.andreyasadchy.xtra.ui.settings.SettingsViewModel
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.prefs
@@ -79,14 +83,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * Los Ajustes de la interfaz de móvil, nuestros (objetivo «Móvil nuevo», 3): por bloques, en Material 3 Expressive
- * (`docs/DISENO.md`). Lo que no está aquí sigue en los ajustes de Xtra, en «Todos los ajustes». Los menús de Xtra abren
- * esta pantalla en lugar de la suya; lo que se ha traído aquí se esconde allí (`AjustesMovil`).
+ * Los Ajustes de la interfaz de móvil, nuestros (objetivo «Móvil nuevo», 3 y 10): por bloques, en Material 3 Expressive
+ * (`docs/DISENO.md`), con las pantallas y filas de `CatalogoAjustes`. Lo que aún no se ha rehecho sigue en los ajustes
+ * de Xtra, en «Otros ajustes» (hasta el lote 2). Los menús de Xtra abren esta pantalla en lugar de la suya; lo que está
+ * aquí, o se ha quitado, se esconde allí (`AjustesMovil`).
  */
 class AjustesActivity : ComponentActivity() {
 
     /** Sube al volver a la pantalla, para comprobar otra vez el servidor y la sesión. */
     private var vuelta by mutableIntStateOf(0)
+
+    /** El de los ajustes de Xtra: lo que hacen sus botones (olvidar posiciones, avisos de directos, traer descargas). */
+    private val xtra by lazy { ViewModelProvider(this, SettingsViewModel.SettingsViewModelFactory)[SettingsViewModel::class.java] }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -95,6 +103,7 @@ class AjustesActivity : ComponentActivity() {
             TemaReswitch {
                 PantallaAjustes(
                     vuelta = vuelta,
+                    xtra = xtra,
                     alSalir = ::finish,
                     // Como Xtra al volver de sus ajustes: si algo cambió (también el servidor, que marca las tarjetas),
                     // la pantalla de debajo se vuelve a crear.
@@ -135,12 +144,26 @@ class AjustesActivity : ComponentActivity() {
     }
 }
 
+/** Las pantallas a las que se puede entrar desde la principal, por su título (es lo que se guarda al girar el móvil). */
+private val SUBPANTALLAS = with(CatalogoAjustes) { listOf(REPRODUCTOR, CARGA, BOTONES, MENU, DESCARGAS) }
+
 @Composable
-private fun PantallaAjustes(vuelta: Int, alSalir: () -> Unit, alCambiar: () -> Unit, alCambiarCuenta: () -> Unit) {
+private fun PantallaAjustes(
+    vuelta: Int,
+    xtra: SettingsViewModel,
+    alSalir: () -> Unit,
+    alCambiar: () -> Unit,
+    alCambiarCuenta: () -> Unit,
+) {
     val context = LocalContext.current
     val repo = remember { Repositorio(context.applicationContext) }
     val prefs = remember { context.prefs() }
     var dialogo by rememberSaveable { mutableStateOf<Dialogo?>(null) }
+
+    // ----- Las subpantallas: se entra con «Abrir» y se sale con la flecha o el botón de atrás -----
+    var pila by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val pantalla = pila.lastOrNull()?.let { t -> SUBPANTALLAS.firstOrNull { it.titulo == t } } ?: CatalogoAjustes.PRINCIPAL
+    BackHandler(enabled = pila.isNotEmpty()) { pila = pila.dropLast(1) }
 
     // ----- Servidor -----
     var direccion by remember { mutableStateOf(repo.direccionServidor) }
@@ -179,129 +202,164 @@ private fun PantallaAjustes(vuelta: Int, alSalir: () -> Unit, alCambiar: () -> U
     }
     val salir = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { alCambiarCuenta() }
 
-    // ----- Reproducción y aplicación (los mismos ajustes de Xtra) -----
-    val calidades = remember { context.resources.getStringArray(R.array.playerQualityEntries).toList() }
-    val valoresCalidad = remember { context.resources.getStringArray(R.array.playerQualityValues).toList() }
-    var calidad by remember { mutableStateOf(prefs.getString(C.PLAYER_DEFAULT_QUALITY, "saved") ?: "saved") }
-    var bloqueada by remember { mutableStateOf(prefs.getBoolean(C.PLAYER_BACKGROUND_AUDIO_LOCKED, true)) }
+    // ----- Las filas hechas a mano -----
     var actualizarSola by remember { mutableStateOf(prefs.getBoolean(C.UPDATE_CHECK_ENABLED, true)) }
+    var calidad2k by remember { mutableStateOf(repo.permitirHevc) }
     val todos = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == Activity.RESULT_OK) alCambiar()
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 32.dp),
-    ) {
-        Box(Modifier.height(64.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
-            IconButton(onClick = alSalir, modifier = Modifier.size(48.dp)) {
-                Icono(Ico.Atras, MaterialTheme.colorScheme.onSurface, 24)
+    @Composable
+    fun propia(cual: Propia, forma: Shape) = when (cual) {
+        Propia.SERVIDOR -> Fila(
+            Ico.Servidor, "Audio de mi servidor", estado, forma,
+            principal = true,
+            punto = if (encendido && conectado == true) Reswitch.conectado else MaterialTheme.colorScheme.outline,
+            accion = Modifier.toggleable(encendido, role = Role.Switch) { quiere ->
+                if (quiere && !hayDireccion) {
+                    dialogo = Dialogo.Direccion
+                } else {
+                    repo.servidorActivo = quiere
+                    activo = quiere
+                    alCambiar()
+                }
+            },
+        ) { Interruptor(encendido) }
+        Propia.DIRECCION -> Fila(
+            Ico.Enlace, "Dirección del servidor",
+            if (hayDireccion) "Guardada · se mantiene aunque lo apagues" else "Sin poner · toca para escribirla",
+            forma,
+            accion = Modifier.clickable { dialogo = Dialogo.Direccion },
+        ) { Flecha() }
+        Propia.CUENTA -> Fila(
+            Ico.Persona, "Twitch",
+            when {
+                sesion && usuario != null -> "Sesión iniciada como $usuario"
+                sesion -> "Sesión iniciada"
+                else -> "Sin iniciar sesión · toca para entrar"
+            },
+            forma,
+            accion = Modifier.clickable {
+                if (sesion) dialogo = Dialogo.CerrarSesion
+                else entrar.launch(Intent(context, LoginActivity::class.java))
+            },
+        ) { Flecha() }
+        // Lo mismo que el ajuste de la tele: los códecs que se piden a Twitch (el 1440p solo llega en HEVC o AV1).
+        Propia.CALIDAD_2K -> Fila(
+            Ico.Calidad, "1440p cuando lo haya", "Apágalo si el móvil se traba con esa calidad", forma,
+            accion = Modifier.toggleable(calidad2k, role = Role.Switch) {
+                repo.permitirHevc = it
+                calidad2k = it
+            },
+        ) { Interruptor(calidad2k) }
+        Propia.ACTUALIZAR_SOLA -> Fila(
+            Ico.Actualizar, "Actualizar sola", "Versión ${Actualizador.actual}", forma,
+            accion = Modifier.toggleable(actualizarSola, role = Role.Switch) {
+                prefs.edit { putBoolean(C.UPDATE_CHECK_ENABLED, it) }
+                actualizarSola = it
+                if (it) pedirPermisoDeInstalar(context)
+            },
+        ) { Interruptor(actualizarSola) }
+        Propia.ACERCA_DE -> Fila(
+            Ico.Info, "Acerca de Reswitch", "Mvrex · basada en Xtra (AGPL-3.0)", forma,
+            accion = Modifier.clickable { dialogo = Dialogo.AcercaDe },
+        ) { Flecha() }
+        // Hasta el lote 2 de «Todos los ajustes»: lo que aún no se ha rehecho aquí.
+        Propia.LOS_DE_XTRA -> Fila(
+            Ico.Engranaje, "Otros ajustes", "Chat, listas y pantallas y copia de seguridad", forma,
+            accion = Modifier.clickable { todos.launch(AjustesActivity.todosLosDeXtra(context)) },
+        ) { Flecha() }
+    }
+
+    /** Lo que hacía Xtra al cambiar el ajuste, además de guardarlo. */
+    fun efecto(cual: Efecto?, encendidoAhora: Boolean) {
+        when (cual) {
+            null -> Unit
+            Efecto.AVISOS_DE_DIRECTOS -> {
+                val actividad = context as? Activity
+                if (actividad != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ActivityCompat.checkSelfPermission(actividad, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    ActivityCompat.requestPermissions(actividad, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+                }
+                xtra.toggleNotifications(
+                    enabled = encendidoAhora,
+                    networkLibrary = prefs.getString(C.NETWORK_LIBRARY, C.OKHTTP),
+                    gqlHeaders = TwitchApiHelper.getGQLHeaders(context, true),
+                    helixHeaders = TwitchApiHelper.getHelixHeaders(context),
+                )
+            }
+            Efecto.PERMISO_DE_BLOQUEO -> if (encendidoAhora) {
+                val politica = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+                val admin = ComponentName(context, DeviceAdminReceiver::class.java)
+                if (!politica.isAdminActive(admin)) {
+                    context.startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin))
+                }
             }
         }
-        Text(
-            "Ajustes",
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp).semantics { heading() },
-        )
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Bloque(
-                "Audio recuperado",
-                { forma ->
-                    Fila(
-                        Ico.Servidor, "Audio de mi servidor", estado, forma,
-                        principal = true,
-                        punto = if (encendido && conectado == true) Reswitch.conectado else MaterialTheme.colorScheme.outline,
-                        accion = Modifier.toggleable(encendido, role = Role.Switch) { quiere ->
-                            if (quiere && !hayDireccion) {
-                                dialogo = Dialogo.Direccion
-                            } else {
-                                repo.servidorActivo = quiere
-                                activo = quiere
-                                alCambiar()
+    }
+
+    fun hacer(accion: Accion) {
+        when (accion) {
+            Accion.OLVIDAR_POSICIONES -> dialogo = Dialogo.OlvidarPosiciones
+            Accion.IMPORTAR_DESCARGAS -> {
+                xtra.importDownloads()
+                Toast.makeText(context, "Buscando las descargas guardadas en la app…", Toast.LENGTH_SHORT).show()
+            }
+            Accion.ADMINISTRADOR_DEL_DISPOSITIVO -> try {
+                context.startActivity(Intent().setComponent(ComponentName("com.android.settings", "com.android.settings.DeviceAdminSettings")))
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(context, "Este móvil no tiene esa pantalla de Android", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    key(pantalla.titulo) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 32.dp),
+        ) {
+            Box(Modifier.height(64.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
+                IconButton(
+                    onClick = { if (pila.isEmpty()) alSalir() else pila = pila.dropLast(1) },
+                    modifier = Modifier.size(48.dp).semantics { contentDescription = "Volver" },
+                ) {
+                    Icono(Ico.Atras, MaterialTheme.colorScheme.onSurface, 24)
+                }
+            }
+            Text(
+                pantalla.titulo,
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp).semantics { heading() },
+            )
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                pantalla.bloques.forEach { bloque ->
+                    Bloque(
+                        bloque.titulo,
+                        filasVisibles(context, bloque.filas).map { a ->
+                            @Composable { forma: Shape ->
+                                when (a) {
+                                    is CatalogoAjustes.Interruptor -> FilaInterruptor(a, forma) { efecto(a.efecto, it) }
+                                    is CatalogoAjustes.Eleccion -> FilaEleccion(a, forma)
+                                    is CatalogoAjustes.Numero -> FilaNumero(a, forma)
+                                    is CatalogoAjustes.Velocidades -> FilaVelocidades(a, forma)
+                                    is CatalogoAjustes.Hacer -> Fila(a.ico, a.titulo, a.explicacion, forma, accion = Modifier.clickable { hacer(a.accion) })
+                                    is CatalogoAjustes.Abrir -> Fila(
+                                        a.ico, a.titulo, a.explicacion, forma,
+                                        accion = Modifier.clickable { pila = pila + a.pantalla.titulo },
+                                    ) { Flecha() }
+                                    is CatalogoAjustes.Propio -> propia(a.cual, forma)
+                                }
                             }
                         },
-                    ) { Interruptor(encendido) }
-                },
-                { forma ->
-                    Fila(
-                        Ico.Enlace, "Dirección del servidor",
-                        if (hayDireccion) "Guardada · se mantiene aunque lo apagues" else "Sin poner · toca para escribirla",
-                        forma,
-                        accion = Modifier.clickable { dialogo = Dialogo.Direccion },
-                    ) { Flecha() }
-                },
-            )
-            Bloque(
-                "Cuenta",
-                { forma ->
-                    Fila(
-                        Ico.Persona, "Twitch",
-                        when {
-                            sesion && usuario != null -> "Sesión iniciada como $usuario"
-                            sesion -> "Sesión iniciada"
-                            else -> "Sin iniciar sesión · toca para entrar"
-                        },
-                        forma,
-                        accion = Modifier.clickable {
-                            if (sesion) dialogo = Dialogo.CerrarSesion
-                            else entrar.launch(Intent(context, LoginActivity::class.java))
-                        },
-                    ) { Flecha() }
-                },
-            )
-            Bloque(
-                "Reproducción",
-                { forma ->
-                    Fila(
-                        Ico.Video, "Calidad al empezar",
-                        calidades.getOrNull(valoresCalidad.indexOf(calidad)) ?: calidad,
-                        forma,
-                        accion = Modifier.clickable { dialogo = Dialogo.Calidad },
-                    ) { Flecha() }
-                },
-                { forma ->
-                    Fila(
-                        Ico.Auriculares, "Seguir sonando con la pantalla apagada", null, forma,
-                        accion = Modifier.toggleable(bloqueada, role = Role.Switch) {
-                            prefs.edit { putBoolean(C.PLAYER_BACKGROUND_AUDIO_LOCKED, it) }
-                            bloqueada = it
-                        },
-                    ) { Interruptor(bloqueada) }
-                },
-            )
-            Bloque(
-                "Aplicación",
-                { forma ->
-                    Fila(
-                        Ico.Actualizar, "Actualizar sola", "Versión ${Actualizador.actual}", forma,
-                        accion = Modifier.toggleable(actualizarSola, role = Role.Switch) {
-                            prefs.edit { putBoolean(C.UPDATE_CHECK_ENABLED, it) }
-                            actualizarSola = it
-                            if (it) pedirPermisoDeInstalar(context)
-                        },
-                    ) { Interruptor(actualizarSola) }
-                },
-                { forma ->
-                    Fila(
-                        Ico.Info, "Acerca de Reswitch", "Mvrex · basada en Xtra (AGPL-3.0)", forma,
-                        accion = Modifier.clickable { dialogo = Dialogo.AcercaDe },
-                    ) { Flecha() }
-                },
-            )
-            Bloque(
-                "Más",
-                { forma ->
-                    Fila(
-                        Ico.Engranaje, "Todos los ajustes", "Tema, chat, reproductor, descargas y más", forma,
-                        accion = Modifier.clickable { todos.launch(AjustesActivity.todosLosDeXtra(context)) },
-                    ) { Flecha() }
-                },
-            )
+                    )
+                }
+            }
         }
     }
 
@@ -328,31 +386,17 @@ private fun PantallaAjustes(vuelta: Int, alSalir: () -> Unit, alCambiar: () -> U
             },
             dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
         )
-        Dialogo.Calidad -> AlertDialog(
+        Dialogo.OlvidarPosiciones -> AlertDialog(
             onDismissRequest = { dialogo = null },
-            title = { Text("Calidad al empezar") },
-            text = {
-                Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
-                    calidades.zip(valoresCalidad).forEach { (nombre, valor) ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .selectable(calidad == valor, role = Role.RadioButton) {
-                                    prefs.edit { putString(C.PLAYER_DEFAULT_QUALITY, valor) }
-                                    calidad = valor
-                                    dialogo = null
-                                },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = calidad == valor, onClick = null, modifier = Modifier.padding(horizontal = 8.dp))
-                            Text(nombre, style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                }
+            title = { Text("Olvidar dónde te quedaste") },
+            text = { Text("Todos los vídeos volverán a empezar desde el principio. ¿Lo borro?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    dialogo = null
+                    xtra.deletePositions()
+                }) { Text("Borrar") }
             },
-            confirmButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { dialogo = null }) { Text("Cancelar") } },
         )
         Dialogo.AcercaDe -> AlertDialog(
             onDismissRequest = { dialogo = null },
@@ -375,7 +419,7 @@ private fun PantallaAjustes(vuelta: Int, alSalir: () -> Unit, alCambiar: () -> U
     }
 }
 
-private enum class Dialogo { Direccion, CerrarSesion, Calidad, AcercaDe }
+private enum class Dialogo { Direccion, CerrarSesion, OlvidarPosiciones, AcercaDe }
 
 /**
  * Lo mismo que hace Xtra al encender «Actualizar sola»: en Android 14, si aún no tiene el permiso de instalar apps (y no
@@ -455,90 +499,3 @@ private fun DialogoDireccion(repo: Repositorio, alCerrar: () -> Unit, alGuardar:
         },
     )
 }
-
-/** Un apartado: su título en gris y sus filas pegadas, redondeadas por fuera y casi rectas por dentro. */
-@Composable
-private fun Bloque(titulo: String, vararg filas: @Composable (Shape) -> Unit) {
-    Text(
-        titulo,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(Reswitch.separacionFilas)) {
-        filas.forEachIndexed { i, fila ->
-            val arriba = if (i == 0) Reswitch.radioBloque else Reswitch.radioUnion
-            val abajo = if (i == filas.lastIndex) Reswitch.radioBloque else Reswitch.radioUnion
-            fila(RoundedCornerShape(topStart = arriba, topEnd = arriba, bottomStart = abajo, bottomEnd = abajo))
-        }
-    }
-}
-
-/** Una fila de Ajustes: icono gris, nombre, explicación (con un punto de color si lo lleva) y lo de la derecha. */
-@Composable
-private fun Fila(
-    ico: Ico,
-    titulo: String,
-    detalle: String?,
-    forma: Shape,
-    principal: Boolean = false,
-    punto: Color? = null,
-    accion: Modifier,
-    final: @Composable () -> Unit,
-) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = forma, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier
-                .clip(forma)
-                .then(accion)
-                .heightIn(min = if (principal) 88.dp else 72.dp)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                Icono(ico, MaterialTheme.colorScheme.onSurfaceVariant, 22)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    titulo,
-                    style = if (principal) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (detalle != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (punto != null) Box(Modifier.size(8.dp).clip(CircleShape).background(punto))
-                        Text(detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            final()
-        }
-    }
-}
-
-/** El interruptor de la guía: lo pulsa la fila entera, así que él solo enseña el estado (con el tic si está encendido). */
-@Composable
-private fun Interruptor(encendido: Boolean) {
-    val c = MaterialTheme.colorScheme
-    Switch(
-        checked = encendido,
-        onCheckedChange = null,
-        thumbContent = if (encendido) {
-            { Icono(Ico.Tic, c.primary, 16) }
-        } else {
-            null
-        },
-        colors = SwitchDefaults.colors(
-            checkedTrackColor = c.primary,
-            checkedThumbColor = c.onPrimary,
-            checkedBorderColor = c.primary,
-            uncheckedTrackColor = c.surfaceContainerHighest,
-            uncheckedThumbColor = c.outline,
-            uncheckedBorderColor = c.outline,
-        ),
-    )
-}
-
-@Composable
-private fun Flecha() = Icono(Ico.Siguiente, MaterialTheme.colorScheme.onSurfaceVariant, 20)

@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
 /** Iconos de la interfaz, dibujados a mano sobre una rejilla de 24×24. */
@@ -22,7 +24,40 @@ enum class Ico {
     Lupa, Casa, Corazon, Explorar, Grabaciones, Atras, Directo, Reintentar,
     // De línea, para las filas de Ajustes del móvil (`AjustesActivity`).
     Servidor, Enlace, Persona, Video, Auriculares, Actualizar, Info, Siguiente, Tic, Engranaje,
+    // Las de las demás filas de Ajustes, escritas como trazos de SVG (`TRAZOS`).
+    OjoTachado, Flotante, Candado, Altavoz, SinAuriculares, Sol, Retroceder, Avanzar, Velocidad, Calidad, VideoTachado,
+    Campana, Marcador, Papelera, Movil, Mover, Barras, Senal, Botones, Descarga,
 }
+
+/**
+ * Iconos de línea escritos como el trazo `d` de un SVG de 24×24 (los mismos de la propuesta en Design): se dibujan con el
+ * mismo trazo que los demás iconos de línea.
+ */
+private val TRAZOS = mapOf(
+    Ico.OjoTachado to "M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.6 6.6C4.4 8 2.8 10.1 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.5 4.8-1.3",
+    Ico.Flotante to "M5 4h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM13 12h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z",
+    Ico.Candado to "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4",
+    Ico.Altavoz to "M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14",
+    Ico.SinAuriculares to "M3 14v-2a9 9 0 0 1 18 0v2M4.5 14h1A1.5 1.5 0 0 1 7 15.5v3A1.5 1.5 0 0 1 5.5 20h-1A1.5 1.5 0 0 1 3 18.5v-3A1.5 1.5 0 0 1 4.5 14zM16 15l4 4M20 15l-4 4",
+    Ico.Sol to "M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+    Ico.Retroceder to "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
+    Ico.Avanzar to "M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5",
+    Ico.Velocidad to "M12 13l4-4M3.5 17a9 9 0 1 1 17 0",
+    Ico.Calidad to "M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM7 15V9l2.5 3L12 9v6M15 9h2a2 2 0 0 1 0 6h-2z",
+    Ico.VideoTachado to "M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3 3l18 18",
+    Ico.Campana to "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0",
+    Ico.Marcador to "M6 3h12v18l-6-4-6 4z",
+    Ico.Papelera to "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+    Ico.Movil to "M10 2h4a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4zM10 6h4",
+    Ico.Mover to "M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3",
+    Ico.Barras to "M4 12h16M4 6h10M4 18h7",
+    Ico.Senal to "M4 20v-3M9 20v-7M14 20V9M19 20V4",
+    Ico.Botones to "M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z",
+    Ico.Descarga to "M12 3v12M7 10l5 5 5-5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3",
+)
+
+/** Cada trazo, leído una sola vez. */
+private val caminos = HashMap<Ico, Path>()
 
 @Composable
 fun Icono(ico: Ico, color: Color, tam: Int = 22, modifier: Modifier = Modifier) {
@@ -184,6 +219,12 @@ fun Icono(ico: Ico, color: Color, tam: Int = 22, modifier: Modifier = Modifier) 
             Ico.Reintentar -> {
                 drawArc(color, 40f, 290f, false, Offset(4.5f * u, 4.5f * u), Size(15 * u, 15 * u), style = Stroke(2.4f * u, cap = StrokeCap.Round))
                 relleno(color, u, 15.5f, 2.5f, 21.5f, 5.5f, 16.5f, 9.5f)
+            }
+            else -> TRAZOS[ico]?.let { d ->
+                val camino = caminos.getOrPut(ico) { PathParser().parsePathString(d).toPath() }
+                scale(u, u, pivot = Offset.Zero) {
+                    drawPath(camino, color, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
             }
         }
     }

@@ -24,6 +24,13 @@ usuario y de su hermano.
   de Reswitch, con el mismo aspecto, y desaparece «Todos los ajustes», que lleva a los viejos. Palabras del usuario:
   «no, los quiero todos reechos»; poner solo una parte con nuestro aspecto y dejar el resto como estaba «no es lo que
   hemos dicho».
+- **Cómo quedan todos los ajustes (2026-12-08).** Aprobada la organización propuesta (pantalla principal por bloques
+  y subpantallas Reproductor, Botones del reproductor, Chat, Listas y pantallas y Descargas, con buscador) y quitar lo
+  que en Reswitch no hace nada o es técnico: los intermediarios y el cambio de vídeo en los anuncios, el token GQL, las
+  pantallas «Token de la API», «Depurar» y «Tema», la biblioteca de red, el idioma, la dirección, la frecuencia y el
+  navegador de las actualizaciones y cinco ajustes técnicos del chat. Un ajuste quitado vuelve a su valor seguro (el
+  que necesita Reswitch o el de fábrica de Xtra), para que nadie se quede con uno que ya no puede cambiar. Se hace en
+  dos lotes; «Todos los ajustes» se queda hasta el segundo. Respuesta del usuario: «ok».
 - **Sincronía por la marca de tiempo interna del audio**, no a ojo: las tramas del directo y del VOD son las mismas, y
   solo hay que guardar el ancla. El ajuste fino de la extensión queda para casos raros.
 - **El servidor, en Google Cloud** (una máquina pequeña con Ubuntu), con un nombre de DuckDNS, HTTPS con Caddy y la clave

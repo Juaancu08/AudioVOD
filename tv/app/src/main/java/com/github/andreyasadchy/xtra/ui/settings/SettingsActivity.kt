@@ -924,6 +924,7 @@ class SettingsActivity : AppCompatActivity() {
     class ChatSettingsFragment : MaterialPreferenceFragment() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.chat_preferences, rootKey)
+            com.github.andreyasadchy.xtra.tv.AjustesMovil.preparar(this) // AudioVOD: lo quitado no sale
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
                 findPreference<ListPreference>(C.CHAT_IMAGE_LIBRARY)?.apply {
                     setEntries(R.array.imageLibraryEntriesNoWebp)
