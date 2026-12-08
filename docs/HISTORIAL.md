@@ -7,6 +7,18 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 0.3.4 · 2026-12-08 · Material 3 Expressive
+
+- **Ajustes, con las piezas nuevas de Material 3 Expressive:** las filas se redondean un poco al pulsarlas, los
+  botones se cuadran al pulsarlos y las esperas («Comprobando…», la descarga de una versión) llevan una onda.
+- **Colores completos:** los errores salen en el rojo de Twitch, en claro y en oscuro, y el resto de colores de apoyo
+  en los grises de la app. En claro, el interruptor apagado se ve un poco más.
+- **Moverse por Ajustes:** el paso entre pantallas es más ágil, y el gesto de atrás deja ver la pantalla de debajo
+  creciendo un poco, como en el resto de Android, sin tapar la barra de gestos.
+- **Vibración al guardar:** al escribir la dirección del servidor o un número, un toque de «hecho» si vale y otro de
+  «no» si está mal.
+- Con la letra del móvil muy grande, Ajustes se sigue leyendo entero.
+
 ## 2026-12-08 · Material 3 1.5.0 y lo pequeño de la skill (Móvil nuevo 16 y 22 a 31)
 
 - **Material 3 Expressive estable** (material3 1.5.0, fijado sobre la BOM de antes): el tema de Ajustes pasa a
@@ -19,7 +31,8 @@ la instala.
 - **Vibración al guardar:** un toque de «hecho» al guardar la dirección del servidor o un número, y uno de «no» si está
   mal.
 - Ajustes probados con la letra al 200 % (arreglado el punto de «Conectado»); contrastes del tema claro medidos en la
-  guía; los últimos redondeos sueltos, al tema. La paleta completa, aprobada en Design: los errores en el rojo de «En directo» y los
+  guía (la bola del interruptor apagado, en claro, oscurecida un punto para llegar a 3:1); los últimos redondeos
+  sueltos, al tema. La paleta completa, aprobada en Design: los errores en el rojo de «En directo» y los
   colores de apoyo en los grises de la paleta.
 
 ## 2026-12-08 · Skill nueva de Material 3 Expressive (Móvil nuevo 17 a 21)

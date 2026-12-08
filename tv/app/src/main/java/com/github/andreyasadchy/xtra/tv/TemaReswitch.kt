@@ -60,7 +60,9 @@ class Paleta(
  * (`MotionScheme.expressive()`): dentro de una pantalla todo se anima con `MaterialTheme.motionScheme`.
  */
 object Reswitch {
-    private val outline = Color(0xFF848494)
+    /** Contorno; bola y borde del interruptor apagado. En claro, un punto más oscuro para llegar a 3:1 sobre la pista. */
+    private val contornoOscuro = Color(0xFF848494)
+    private val contornoClaro = Color(0xFF828292)
 
     /** El rojo de «En directo» de Twitch, que es también el de los errores: un solo rojo por tema. */
     private val rojoOscuro = Color(0xFFFF8280)
@@ -87,7 +89,7 @@ object Reswitch {
             surfaceContainer = Color(0xFF1F1F23),
             surfaceContainerHigh = Color(0xFF26262C),
             surfaceContainerHighest = Color(0xFF323239),
-            outline = outline,
+            outline = contornoOscuro,
             outlineVariant = Color(0xFF3B3B44),
             error = rojoOscuro,
             onError = Color(0xFF0E0E10),
@@ -125,7 +127,7 @@ object Reswitch {
             surfaceContainer = Color(0xFFFFFFFF),
             surfaceContainerHigh = Color(0xFFE6E6EA),
             surfaceContainerHighest = Color(0xFFE6E6EA),
-            outline = outline,
+            outline = contornoClaro,
             outlineVariant = Color(0xFFD3D3D9),
             error = rojoClaro,
             onError = Color(0xFFFFFFFF),

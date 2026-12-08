@@ -20,6 +20,8 @@ usuario y de su hermano.
 
 ## Decisiones tomadas
 
+- **Interruptor apagado algo más oscuro en claro (2026-12-08).** De `#848494` a `#828292`, lo mínimo para llegar a
+  3:1 sobre su pista. Palabras del usuario: «sí a las dos, oscurécelo y publica la 0.3.4».
 - **La paleta completa, sin colores nuevos (2026-12-08).** Los errores van en el rojo de «En directo» de Twitch y los
   colores de apoyo de Material (secundario y terciario), en los grises de la paleta; se descartó un morado suave para
   el apoyo. Palabras del usuario: «lo que me ha propuesto esta bien». Valores en `docs/DISENO.md`.

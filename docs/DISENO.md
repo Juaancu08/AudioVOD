@@ -83,7 +83,7 @@ del tema (`TemaReswitch.kt`), nunca sueltos por las pantallas. Entre paréntesis
 | Fondo de los diálogos | `dialogo` (propio) | `#2A2A30` | `#FFFFFF` |
 | Texto | `onSurface` | `#EFEFF1` (14,3:1) | `#0E0E10` (19,3:1 sobre bloque, 18,0:1 sobre fondo) |
 | Texto 2, iconos y títulos de apartado | `onSurfaceVariant` | `#ADADB8` (7,4:1) | `#53535F` (7,6:1 sobre bloque, 7,1:1 sobre fondo) |
-| Contorno; bola y borde del interruptor apagado | `outline` | `#848494` (3,5:1 sobre la pista apagada) | `#848494` (3,7:1 sobre bloque; 2,96:1 sobre la pista apagada: la bola queda justo por debajo de 3:1) |
+| Contorno; bola y borde del interruptor apagado | `outline` | `#848494` (3,5:1 sobre la pista apagada) | `#828292` (3,8:1 sobre bloque y 3,0:1 sobre la pista apagada; oscurecido un punto el 2026-12-08 para llegar a 3:1) |
 | Separaciones finas | `outlineVariant` | `#3B3B44` | `#D3D3D9` |
 | En directo (fondo) y su texto | `enDirecto` / `sobreDirecto` (propios) | `#FF8280` / `#0E0E10` (8,0:1) | `#E91916` / `#FFFFFF` (4,6:1) |
 | Conectado (punto) | `conectado` (propio) | `#5CFFBE` (12,9:1) | `#00A86B` (3,1:1 sobre bloque) |

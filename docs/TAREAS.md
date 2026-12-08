@@ -74,7 +74,7 @@ Material 3 Expressive, con la tele del mismo aspecto oscuro (objetivo «Móvil n
 **Lote «Material 3 1.5.0 y lo pequeño de la skill» (2026-12-08, Móvil nuevo 16 y 22 a 31):** la app con Material 3
 Expressive estable (material3 1.5.0) y, en Ajustes del móvil, la lista de Material, botones que cambian de forma al
 pulsar, esperas onduladas, las curvas de Material entre pantallas, el gesto de atrás como pide Android y vibración al
-guardar. Para probar: Móvil nuevo 22 a 28 y 30. Después: Móvil nuevo 32 y 33, cada uno con su propuesta en Design.
+guardar. Publicado en la 0.3.4 (2026-12-08). Para probar: Móvil nuevo 22 a 28 y 30. Después: Móvil nuevo 32 y 33, cada uno con su propuesta en Design.
 
 **Espera por ti.**
 
@@ -89,8 +89,6 @@ guardar. Para probar: Móvil nuevo 22 a 28 y 30. Después: Móvil nuevo 32 y 33,
    va: justo después de «Actualizaciones solas»?
 6. Que el punto donde te quedas en un VOD sea el mismo en todas partes, también en la web de Twitch (objetivo «Seguir
    donde lo dejé»): ¿en qué puesto lo quieres?
-7. En el tema claro, la bola del interruptor apagado queda justo por debajo del contraste que pide Material (2,96 de
-   3). ¿La oscurezco un poco (se notaría poco) o se queda así?
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -391,9 +389,9 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > de la letra al máximo, y mira nuestros Ajustes.
 - [x] Interno · Los contrastes del tema claro, medidos y apuntados en la guía
   > Punto 16. Hecho cuando la tabla de colores de `docs/DISENO.md` da el contraste de cada texto del tema claro y todos
-  > llegan a 4,5:1 (o lo que no llegue está arreglado). Todos los textos llegan. Lo único justo: la bola del
-  > interruptor apagado sobre su pista, 2,96:1 (pide 3:1); su borde sobre el bloque, 3,7:1. Arreglarlo se vería: Espera
-  > por ti.
+  > llegan a 4,5:1 (o lo que no llegue está arreglado). Todos los textos llegan. La bola del interruptor apagado sobre
+  > su pista se quedaba en 2,96:1 (pide 3:1): oscurecida un punto en claro, de `#848494` a `#828292` (3,04:1), con tu sí
+  > del 2026-12-08.
 - [ ] Móvil · El título grande de cada pantalla de Ajustes se encoge al bajar y se queda arriba
   > Punto 7, después de este lote (`LargeFlexibleTopAppBar`). Hecho cuando apruebas la propuesta en Design y, en el
   > móvil, al desplazar el título se hace pequeño y se queda arriba.
