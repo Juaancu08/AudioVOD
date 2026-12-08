@@ -115,7 +115,7 @@ if (-not (Invoke-Paso 'Versión: VERSION y extensión iguales' $root {
 
 # --- Servidor y herramientas en Python: que se dejen leer (sin escribir __pycache__)
 if (-not (Invoke-Paso 'Servidor: Python sin errores de sintaxis' $root {
-    python -c "import ast, sys; [ast.parse(open(f, encoding='utf-8').read(), f) for f in sys.argv[1:]]" servidor/grabador.py servidor/formatos.py servidor/cloudflare_dns.py herramientas/vod_1440.py tools/grabacion_con_hueco.py
+    python -c "import ast, sys; [ast.parse(open(f, encoding='utf-8').read(), f) for f in sys.argv[1:]]" servidor/grabador.py servidor/formatos.py servidor/cloudflare_dns.py servidor/puerta.py herramientas/vod_1440.py herramientas/probar_sesion_twitch.py tools/grabacion_con_hueco.py
 })) { $fallos += 'Servidor: Python' }
 
 if (-not (Invoke-Paso 'Servidor: pruebas del grabador y sus scripts' $root {

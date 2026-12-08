@@ -253,6 +253,10 @@ falla, vuelve a lo de antes. Las pruebas del grabador y de lo que hacen los scri
 
 Si el token se pierde o se filtra: borrarlo en Cloudflare, crear otro y repetir el paso 3.
 
+El registro va siempre en «solo DNS» (nube gris), nunca con el proxy de Cloudflare (nube naranja): en España bloquean
+las IP de ese proxy durante el fútbol, y así el dominio apunta directo al servidor y no le afecta. Si alguien lo pasa a
+naranja, `cloudflare_dns.py` lo vuelve a poner en gris a los 5 minutos (con su prueba).
+
 Opciones de `config.json`: `canales`, `carpeta`, `dias_retencion` (30; 0 = no borrar), `segundos_por_trozo`,
 `segundos_entre_comprobaciones`, `streamlink` y `oauth_token` (opcional: la sesión de Twitch, para grabar sin cortes por
 anuncios con una cuenta suscrita o con Turbo; la pone el usuario, nunca Claude).

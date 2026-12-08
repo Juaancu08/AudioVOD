@@ -7,6 +7,22 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-08 · Extensión y seguir por donde ibas, parte 2b-1: entrar con Twitch, el servidor (Servidor 4)
+
+- Comprobado que Twitch (validate) acepta la sesión de Chrome (la cookie `auth-token`), con
+  `herramientas/probar_sesion_twitch.py`, que la pide sin enseñarla ni guardarla; la de la tele y el móvil ya la
+  comprueba la app al entrar.
+- Propuesta «Servidor y aparatos» aprobada en Design: el estado del servidor, tu cuenta y los aparatos de los dos
+  hermanos, con su papelera, en Ajustes del móvil; la ventana de la extensión, con «Entrar con Twitch».
+- La puerta del servidor (`servidor/puerta.py`): cada aparato entra con su sesión de Twitch, solo las cuentas
+  admitidas, y recibe un permiso propio; las grabaciones nuevas (`/audio/`) solo con permiso y sin CORS abierto. Las
+  cuentas, con `actualizar.sh --cuenta`. Con sus pruebas, en el check. Sin poner aún en el servidor.
+- Solo entran las sesiones de la web y de la app de tele de Twitch (no un token dado a otra web), y la revisión dejó
+  la puerta más firme: si `cuentas.json` se rompe sigue con la última lista buena, un fallo al guardar no da el permiso
+  y un 401 de Caddy ya no sale como guardable.
+- El registro del dominio propio va siempre en «solo DNS», nunca con el proxy de Cloudflare, que en España bloquean
+  durante el fútbol: si lo encuentra en naranja, lo corrige (con su prueba).
+
 ## 2026-12-08 · Extensión y seguir por donde ibas, parte 2a: el grabador (Servidor 4, Pruebas 2)
 
 - Pruebas del grabador (S5): listas HLS, tramas TS y fMP4, trozos, reconexiones, índice y limpieza, con trozos de
@@ -30,6 +46,8 @@ la instala.
 - Puesto en el servidor el 2026-12-08, durante un directo y con el sí del usuario (`actualizar.sh
   --aunque-haya-directo`): el reinicio duró unos 5 s y no dejó hueco (la lista del directo aún tenía esos trozos), y
   S11 rellenó a los 9 s de arrancar el hueco de 18 s que esa grabación tenía al principio. Sin huecos después.
+- El usuario puso el token de Cloudflare en el servidor (`actualizar.sh --cloudflare`, 2026-12-08): el dominio propio
+  apunta al servidor y responde por HTTPS con su certificado (comprobado desde fuera).
 
 ## 2026-12-08 · Extensión y seguir por donde ibas, parte 1 (Seguir donde lo dejé 1 y 2, Móvil nuevo 36 y 37)
 

@@ -116,11 +116,32 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
     tuya: rellenar un hueco de la grabación (un reinicio, una actualización o un corte) con el audio del VOD que Twitch
     va generando durante el directo, antes de que lo silencie (primero se comprueba con datos que es fiable). **2a se
     pone en el servidor nada más cerrarla, aunque haya directo** (decidido por ti el 2026-12-08: el hueco lo rellena
-    S11); DuckDNS sigue hasta 2c.
+    S11); DuckDNS sigue hasta 2c. El token de Cloudflare ya está puesto en el servidor (lo puso el usuario el
+    2026-12-08 con `actualizar.sh --cloudflare`): el dominio propio apunta al servidor y responde por HTTPS.
   - **2b · Entrar con Twitch** (punto 2): antes, un script que lanzas tú en tu ventana, como `vod_1440.py` (pide la
     sesión con `getpass`, no la escribe en ningún archivo ni en el registro), y dice solo si Twitch la acepta y de qué
     cuenta. Luego Design (la lista de aparatos y el estado del servidor en Ajustes), el servicio de permisos del
-    servidor, la app y la extensión, y S8 y S9.
+    servidor, la app y la extensión, y S8 y S9. Va en dos chats:
+    - **2b-1 · El script, Design y la puerta del servidor** (cerrada el 2026-12-08 con check, revisión y commit; sin
+      poner en el servidor). Validate acepta la sesión de Chrome (cookie `auth-token`) y la de la app de tele y móvil
+      (`Datos.comprobarCodigo` ya la valida). Propuesta «Servidor y aparatos» aprobada en Design (lámina `Aparatos`,
+      enganchada a `Prototipo`; la ventana de la extensión, en `ExtVentana`) con las cuatro decisiones de
+      `docs/PLAN.md`. La puerta: `servidor/puerta.py` (`docs/ARQUITECTURA.md`, «La puerta»).
+    - **2b-2 · La app, la extensión y S8** (en un chat nuevo):
+      1. App (tele y móvil): al tener sesión de Twitch, `POST /entrar` con `{"twitch": <GQL_TOKEN2>, "aparato":
+         {"tipo": "movil"|"tele", "nombre": <modelo>, "id": <el suyo, si ya tenía>}}`; guardar `permiso` e `id`; pedir
+         el audio por `/audio/…` con `Authorization: Bearer <permiso>`; con 401, volver a entrar una vez; con 403,
+         «Tu cuenta no tiene acceso». Mientras la dirección no vaya dentro (2c), se usa la de Ajustes sin la clave.
+      2. Móvil: la pantalla «Servidor y aparatos» de Design (estado de `/audio/estado.json`, la cuenta y
+         `GET`/`DELETE /aparatos`), en lugar de la fila «Dirección del servidor»; con su vibración y atrás predictivo.
+      3. Tele: solo el estado del servidor en sus Ajustes (decisión 4).
+      4. Extensión: la parte interna (`fondo.js`) lee la cookie `auth-token` de twitch.tv (permiso «cookies» y el
+         dominio en `host_permissions`), entra y pide el audio; la página de Twitch ya no ve la dirección ni la clave
+         (S9). La ventana, como en `ExtVentana` (bienvenida con «Entrar con Twitch», estado, «Sin acceso»).
+      5. S8: el enlace que guarda el servidor (`GuardarServidorActivity`) pregunta antes de cambiar nada y usa
+         `cambiarServidor()`.
+      Antes de poner nada en el servidor: las cuentas admitidas con `actualizar.sh --cuenta` (la del usuario, en
+      `privado/PRIVADO.md`; la del hermano, que la dé el usuario: el número lo dice `probar_sesion_twitch.py`).
   - **2c · La dirección dentro de la app y la extensión** (puntos 3 y 5) **y el salto con las flechas** (punto 4: medir
     en la tele, el móvil y la extensión, luego arreglar, con su prueba). Cierra con la pregunta de la versión y, aparte,
     «¿Lo pongo en el servidor?», que pone lo de 2b y 2c y quita DuckDNS a la vez.

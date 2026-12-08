@@ -96,6 +96,30 @@ class Comun(unittest.TestCase):
         self.assertIn("respond 404", c)
         self.assertNotIn("browse", c)
 
+    def test_caddyfile_con_la_puerta(self):
+        (self.dir / "etc" / "dominios").write_text("nuevo.org\n")
+        c = self.bash("caddyfile").stdout
+        # Entrar y la lista de aparatos van a la puerta, que solo escucha en 127.0.0.1
+        self.assertIn("handle /entrar {\n\t\treverse_proxy 127.0.0.1:8090", c)
+        self.assertIn("handle /aparatos* {\n\t\treverse_proxy 127.0.0.1:8090", c)
+        # Las grabaciones con permiso: la puerta lo comprueba antes de servir cada archivo
+        audio = c[c.index("handle_path /audio/* {"):]
+        audio = audio[:audio.index("\n\t}\n")]
+        self.assertIn("forward_auth 127.0.0.1:8090 {\n\t\t\t\turi /permiso", audio)
+        # En «route», la puerta va antes que las cabeceras de caché: un 401 no sale como guardable un año
+        self.assertIn("route {", audio)
+        self.assertLess(audio.index("forward_auth"), audio.index("header @trozos"))
+        self.assertIn("root * %s" % (self.dir / "datos").as_posix(), audio)
+        self.assertIn('Cache-Control "private, max-age=31536000, immutable"', audio)
+        self.assertNotIn("Access-Control-Allow-Origin", audio)   # S9: sin CORS abierto a cualquier web
+
+    def test_cuentas_admitidas(self):
+        r = self.bash("poner_cuenta 111 yo; poner_cuenta 222 hermano; poner_cuenta 111 yo2; quitar_cuenta 222")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        d = json.loads((self.dir / "etc" / "cuentas.json").read_text())
+        self.assertEqual(d, {"cuentas": {"111": "yo2"}})
+        self.assertNotEqual(self.bash("poner_cuenta abc yo").returncode, 0)   # el número, no el nombre
+
     def test_sin_dominios_no_escribe_nada(self):
         r = self.bash("caddyfile")
         self.assertNotEqual(r.returncode, 0)
@@ -157,6 +181,14 @@ class Cloudflare(unittest.TestCase):
         api = ApiFalsa([{"id": "r1", "content": "198.51.100.1", "proxied": False}])
         self.assertEqual(cf.poner(api, "midominio.org", "203.0.113.7"), "cambiado")
         self.assertEqual(api.llamadas[-1][:2], ("PATCH", "/dns_records/r1"))
+
+    def test_si_lo_encuentra_en_naranja_lo_pasa_a_solo_dns(self):
+        # El proxy de Cloudflare (la nube naranja) lo bloquean en España durante el fútbol: siempre solo DNS
+        api = ApiFalsa([{"id": "r1", "content": "203.0.113.7", "proxied": True}])
+        self.assertEqual(cf.poner(api, "midominio.org", "203.0.113.7"), "cambiado")
+        metodo, ruta, cuerpo = api.llamadas[-1]
+        self.assertEqual((metodo, ruta), ("PATCH", "/dns_records/r1"))
+        self.assertIs(cuerpo["proxied"], False)
 
     def test_sin_configuracion_no_hace_nada(self):
         cf.CONFIG = Path(tempfile.gettempdir()) / "no-existe-cloudflare.json"

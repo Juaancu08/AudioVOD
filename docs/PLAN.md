@@ -29,6 +29,14 @@ usuario y de su hermano.
   usuario antes de buscar otra salida. Sin registrar ninguna app en Twitch. Sustituye a la clave de cuatro palabras y
   al código con QR. Palabras del usuario: «lo hacemos así» y «la página de activación no hace falta si Reswitch entra
   a mi cuenta a través del inicio de sesión de Twitch».
+- **Servidor y aparatos (2026-12-08, aprobado en Design: lámina «Servidor y aparatos»).** En Ajustes del móvil, una
+  pantalla con el estado del servidor, la cuenta con la que se entró y los aparatos con acceso. Palabras del usuario:
+  «sí, las cuatro me valen». Las cuatro:
+  1. La lista de aparatos, con su papelera, solo en la app del móvil; la extensión enseña el estado y su cuenta.
+  2. Cada hermano ve y puede quitar también los aparatos del otro.
+  3. Quitar un aparato le corta el acceso sin bloquearlo para siempre: si en él sigue abierta la sesión de Twitch,
+     vuelve a entrar solo (lo dice una nota en la pantalla); para un aparato perdido, se cierra su sesión en Twitch.
+  4. En la tele, solo el estado del servidor en sus Ajustes; la lista, en el móvil.
 - **La dirección del servidor, dentro de la app y la extensión (2026-12-08).** No se escribe en ningún aparato: se mete
   al compilar desde un secreto de GitHub (nunca en git), con un modo escondido para cambiarla a mano. Queda escondida,
   no cifrada; la seguridad es la cuenta de Twitch. Palabras del usuario: «vale, lo hacemos así». Sustituye a «La

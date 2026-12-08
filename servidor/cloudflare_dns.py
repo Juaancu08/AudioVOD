@@ -50,12 +50,14 @@ class Api:
 def poner(api, nombre, ip):
     """Deja el registro A de `nombre` con `ip`. Devuelve qué hizo: «igual», «creado» o «cambiado»."""
     registros = api.llamar("GET", "/dns_records?" + urllib.parse.urlencode({"type": "A", "name": nombre}))
+    # Siempre «solo DNS» (nube gris), también si alguien lo pasó a naranja: en España bloquean las IP del proxy de
+    # Cloudflare durante el fútbol, y con el registro directo al servidor eso no nos afecta
     cuerpo = {"type": "A", "name": nombre, "content": ip, "ttl": 120, "proxied": False}
     if not registros:
         api.llamar("POST", "/dns_records", cuerpo)
         return "creado"
     r = registros[0]
-    if r["content"] == ip and not r.get("proxied"):
+    if r["content"] == ip and r.get("proxied") is False:
         return "igual"
     api.llamar("PATCH", "/dns_records/%s" % r["id"], cuerpo)
     return "cambiado"

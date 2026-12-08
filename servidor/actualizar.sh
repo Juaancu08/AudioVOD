@@ -12,6 +12,9 @@
 #   sudo bash actualizar.sh --cloudflare    pide el token y la zona de Cloudflare, los guarda (solo root) y añade el
 #                                           dominio a Caddy
 #   sudo bash actualizar.sh --streamlink    pone al día streamlink (lo lanza solo, cada semana, un temporizador)
+#   sudo bash actualizar.sh --cuenta NÚMERO NOMBRE   admite una cuenta de Twitch (su número: lo dice
+#                                           herramientas/probar_sesion_twitch.py) para entrar con su sesión
+#   sudo bash actualizar.sh --quitar-cuenta NÚMERO   deja de admitirla (sus aparatos pierden el permiso)
 #
 # Con un directo grabándose se niega (sale con 2) y no toca nada, salvo con --aunque-haya-directo. Las grabaciones, la clave y config.json no se tocan.
 set -euo pipefail
@@ -68,6 +71,8 @@ actualizar() {
     rm -rf "$ANTERIOR"   # lo guardado como «anterior» sería el nuevo roto: no se deja para un --volver
     exit 1
   fi
+  echo "==> La puerta"
+  arrancar_puerta || echo "    (la puerta no arranca: los aparatos que entran con Twitch no tendrán audio; el grabador sigue)" >&2
   echo "==> Caddy"
   poner_caddy || echo "    (Caddy sigue con lo que tenía)"
   echo "Listo: grabador $nueva. Para volver al de antes: sudo bash $APP/actualizar.sh --volver"
@@ -164,7 +169,9 @@ case "${1:-}" in
     poner_caddy ;;
   --cloudflare) cloudflare ;;
   --streamlink) streamlink_al_dia ;;
-  *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  --cuenta) poner_cuenta "${2:-}" "${3:-}"; echo "Cuenta ${3:-} admitida." ;;
+  --quitar-cuenta) quitar_cuenta "${2:-}"; echo "Cuenta ${2:-} quitada." ;;
+  *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
 exit
 }

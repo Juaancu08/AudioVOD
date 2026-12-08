@@ -74,6 +74,9 @@ if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then ufw 
 echo "==> Arrancando el grabador"
 arrancar_y_comprobar "$("$APP/venv/bin/python" "$APP/grabador.py" --version)"
 
+echo "==> Arrancando la puerta (entrar con Twitch)"
+arrancar_puerta || echo "    (la puerta no arranca: revisa sudo journalctl -u audio-vod-puerta)" >&2
+
 echo "==> Configurando el servidor web con HTTPS"
 if [[ -f "$CADDYFILE" ]] && ! grep -q "audio-vod" "$CADDYFILE"; then
   cp "$CADDYFILE" "$CADDYFILE.de-antes.$(date +%s)"
@@ -87,6 +90,7 @@ Listo. El grabador ya vigila el canal "$CANAL".
   Dirección para la extensión:   https://$(dominios | head -1)/$CLAVE
 
   Ver qué hace el grabador:      sudo journalctl -u audio-vod -f
+  Admitir tu cuenta de Twitch:   sudo bash $APP/actualizar.sh --cuenta NÚMERO NOMBRE
   Cambiar canal u opciones:      sudo nano $ETC/config.json   (el grabador lo relee solo en un minuto)
   Poner al día el grabador:      copia servidor/ y lanza sudo bash actualizar.sh
 

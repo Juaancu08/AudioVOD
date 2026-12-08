@@ -7,7 +7,10 @@ ETC="${ETC:-/etc/audio-vod}"
 CADDYFILE="${CADDYFILE:-/etc/caddy/Caddyfile}"
 SYSTEMD="${SYSTEMD:-/etc/systemd/system}"
 # Lo que se copia a $APP: el grabador y sus herramientas
-ARCHIVOS=(grabador.py formatos.py cloudflare_dns.py comun.sh actualizar.sh)
+ARCHIVOS=(grabador.py formatos.py cloudflare_dns.py puerta.py comun.sh actualizar.sh)
+# La puerta (entrar con Twitch y el permiso de cada aparato) escucha solo aquí; Caddy le pasa lo de fuera
+PUERTA="127.0.0.1:8090"
+APARATOS="${APARATOS:-/var/lib/audio-vod/puerta/aparatos.json}"
 
 # La carpeta de las grabaciones, la de config.json
 datos() {
@@ -101,7 +104,29 @@ $lista {
 		Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
-	# Las grabaciones, solo para quien conozca la clave
+	# Entrar con la sesión de Twitch y la lista de aparatos: la puerta (puerta.py)
+	handle /entrar {
+		reverse_proxy $PUERTA
+	}
+	handle /aparatos* {
+		reverse_proxy $PUERTA
+	}
+	# Las grabaciones, para los aparatos con permiso: la puerta lo comprueba antes de servir cada archivo
+	# (en «route», en este orden: las cabeceras de caché solo se ponen si la puerta ha dejado pasar)
+	handle_path /audio/* {
+		route {
+			forward_auth $PUERTA {
+				uri /permiso
+			}
+			root * $carpeta
+			@trozos path *.aac
+			@listas not path *.aac
+			header @trozos Cache-Control "private, max-age=31536000, immutable"
+			header @listas Cache-Control "no-cache"
+			file_server
+		}
+	}
+	# Las grabaciones con la clave, para los aparatos de antes de entrar con Twitch (se quita en la parte 2c)
 	handle_path /$clave/* {
 		root * $carpeta
 		header Access-Control-Allow-Origin "*"
@@ -219,11 +244,61 @@ OnUnitActiveSec=5min
 WantedBy=timers.target
 EOF
 
+  cat > "$SYSTEMD/audio-vod-puerta.service" <<EOF
+[Unit]
+Description=La puerta del servidor: entrar con Twitch y el permiso de cada aparato
+After=network.target
+
+[Service]
+User=audio-vod
+ExecStart=/usr/bin/python3 $APP/puerta.py --cuentas $ETC/cuentas.json --aparatos $APARATOS --puerto ${PUERTA##*:}
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=$(dirname "$APARATOS")
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
   systemctl daemon-reload
   systemctl enable audio-vod >/dev/null 2>&1 || true
   # Los temporizadores no son imprescindibles: si fallan se avisa, pero no se para a medias
   systemctl enable --now audio-vod-streamlink.timer audio-vod-dns.timer >/dev/null 2>&1 ||
     echo "    (no se pudieron poner los temporizadores; el grabador sigue igual)" >&2
+}
+
+# Las cuentas de Twitch admitidas, por su número (no por su nombre, que se puede cambiar), en $ETC/cuentas.json.
+# La puerta lo relee sola al cambiar.
+poner_cuenta() {
+  [[ "${1:-}" =~ ^[0-9]+$ && -n "${2:-}" ]] || { echo "Uso: poner_cuenta NÚMERO NOMBRE" >&2; return 1; }
+  cuentas_cambiar "$1" "$2"
+}
+
+quitar_cuenta() {
+  [[ "${1:-}" =~ ^[0-9]+$ ]] || { echo "Uso: quitar_cuenta NÚMERO" >&2; return 1; }
+  cuentas_cambiar "$1" ""
+}
+
+cuentas_cambiar() {
+  python3 - "$ETC/cuentas.json" "$1" "$2" <<'EOF'
+import json, os, sys
+ruta, numero, nombre = sys.argv[1:]
+d = json.load(open(ruta, encoding="utf-8")) if os.path.exists(ruta) else {"cuentas": {}}
+if nombre:
+    d["cuentas"][numero] = nombre
+else:
+    d["cuentas"].pop(numero, None)
+tmp = ruta + ".nuevo"
+json.dump(d, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+os.replace(tmp, ruta)
+EOF
+  chmod 640 "$ETC/cuentas.json"
+  # Sin poder leerlo, la puerta no admitiría a nadie: si el grupo no existe (solo en las pruebas), se avisa
+  chown root:audio-vod "$ETC/cuentas.json" 2>/dev/null || echo "    (aviso: no se pudo dar $ETC/cuentas.json al grupo audio-vod)" >&2
 }
 
 # Copia el grabador de la carpeta $1 a $APP
@@ -232,6 +307,19 @@ copiar_grabador() {
   for f in "${ARCHIVOS[@]}"; do
     install -m 644 "$1/$f" "$APP/$f"   # install deja un archivo nuevo: no pisa un script que se esté ejecutando
   done
+}
+
+# (Re)arranca la puerta. Reiniciarla no corta nada: los aparatos ya conectados siguen con su permiso guardado.
+arrancar_puerta() {
+  install -d -o audio-vod -g audio-vod -m 700 "$(dirname "$APARATOS")"
+  systemctl enable audio-vod-puerta >/dev/null 2>&1 || true
+  systemctl restart audio-vod-puerta
+  sleep 2
+  if ! systemctl is-active --quiet audio-vod-puerta; then
+    echo "La puerta no sigue en marcha tras arrancar:" >&2
+    journalctl -u audio-vod-puerta -n 20 --no-pager >&2 || true
+    return 1
+  fi
 }
 
 # Arranca (o reinicia) el grabador y comprueba que sigue en marcha y dice la versión esperada
