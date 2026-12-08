@@ -285,6 +285,10 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Hecho cuando, al elegir solo el de ajustes, Reswitch se vuelve a abrir con ellos, y una copia elegida desde
   > «Descargas» (direcciones sin «.xml») se reconoce bien. Con los dos archivos ya va. Visto en la revisión del lote
   > «Todos los ajustes» 2.
+- [ ] Móvil · Tema claro además del oscuro, con el ajuste «Automático» (sigue al sistema), «Claro» y «Oscuro»
+  > Idea tuya (2026-12-08): «podriamos hacer claro y oscuro». La paleta clara se propone primero en Design; la tele
+  > sigue siempre en oscuro. Va antes de «Las demás pantallas del móvil», para que cada pantalla nueva salga ya con
+  > los dos. Hoy el tema está fijo en oscuro (quitado en «Todos los ajustes» 1): esto lo vuelve a abrir.
 
 ## Servidor
 
