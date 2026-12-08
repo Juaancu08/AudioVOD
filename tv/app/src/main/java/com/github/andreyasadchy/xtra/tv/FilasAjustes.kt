@@ -44,6 +44,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -132,6 +134,19 @@ fun Fila(
     }
 }
 
+/**
+ * Lo que hace de interruptor una fila (o un trozo de ella): la pulsación entera lo cambia, el lector de pantalla lo
+ * anuncia como interruptor y el móvil da un toque corto al encender y otro al apagar (`docs/DISENO.md`).
+ */
+@Composable
+fun Modifier.alternar(encendido: Boolean, alCambiar: (Boolean) -> Unit): Modifier {
+    val tacto = LocalHapticFeedback.current
+    return toggleable(encendido, role = Role.Switch) {
+        tacto.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+        alCambiar(it)
+    }
+}
+
 /** El interruptor de la guía: lo pulsa la fila entera, así que él solo enseña el estado (con el tic si está encendido). */
 @Composable
 fun Interruptor(encendido: Boolean) {
@@ -193,7 +208,7 @@ fun FilaInterruptor(a: Interruptor, forma: Shape, alCambiar: (Boolean) -> Unit) 
     var encendido by remember { mutableStateOf(prefs.getBoolean(a.clave, a.encendido)) }
     Fila(
         a.ico, a.titulo, a.explicacion, forma,
-        accion = Modifier.toggleable(encendido, role = Role.Switch) {
+        accion = Modifier.alternar(encendido) {
             prefs.edit { putBoolean(a.clave, it) }
             encendido = it
             alCambiar(it)

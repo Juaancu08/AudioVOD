@@ -5,6 +5,7 @@ import android.graphics.Color as ColorAndroid
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -131,6 +132,18 @@ object Reswitch {
         labelMedium = TextStyle(fontFamily = Inter, fontWeight = FontWeight.W700, fontSize = 13.sp, lineHeight = 16.sp, letterSpacing = 0.04.em),
         headlineSmall = TextStyle(fontFamily = Grotesk, fontWeight = FontWeight.W700, fontSize = 24.sp, lineHeight = 32.sp),
     )
+
+    /**
+     * Los muelles del movimiento (la skill, «Motion»: muelles en vez de duraciones). Sin rebote en las pantallas
+     * enteras, que al pasarse dejarían ver el borde; los efectos (aparecer, apagarse), rápidos.
+     */
+    object movimiento {
+        /** Mover una pantalla entera: entrar, volver y el gesto de atrás. */
+        fun <T> pantalla() = spring<T>(dampingRatio = 0.9f, stiffness = 380f)
+
+        /** Aparecer y apagarse. */
+        fun <T> efecto() = spring<T>(dampingRatio = 1f, stiffness = 1600f)
+    }
 
     val formas = Shapes(
         small = RoundedCornerShape(radioUnion),

@@ -146,6 +146,9 @@ viendo) y `tramos_<vod>` (tramos silenciados en caché). La sesión de Twitch es
   (oscura y clara), en `TemaReswitch.kt` (`Reswitch.oscuro`, `Reswitch.claro`, `LocalPaleta` para los colores propios
   y `DialogoAjustes` para los diálogos). **Claro u oscuro** lo decide solo `TemaMovil` (la fila «Tema», guardada en
   `reswitch_tema`; la tele, siempre oscura): lo usan nuestras pantallas y, con un enganche en `applyTheme`, las de Xtra.
+- **Movimiento entre pantallas del móvil:** `PilaAnimada` (`Navegacion.kt`), una pila de pantallas con su transición al
+  entrar y volver y el atrás predictivo; los muelles, en `Reswitch.movimiento`. Toda pantalla nueva del móvil la usa
+  (`docs/DISENO.md`, «Movimiento»).
 - **Medir la sincronía:** `Depuracion.kt` (tele y móvil, por adb) y `tools/medir-sincronia.js`, que la calcula contra
   el vídeo (ver `docs/HERRAMIENTAS.md`).
 - **Iconos:** todos (app, cartel de la tele, marca de la cabecera, notificación, icono temático y extensión) salen de

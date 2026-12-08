@@ -7,9 +7,13 @@ guía no las repite: solo pone encima lo propio de Reswitch. La skill es la base
 cosa (`docs/PLAN.md`), manda su decisión, y esta guía dice en qué se aparta. Fuera de eso no hay normas propias que
 contradigan la skill.
 
-Una salvedad de método, no de diseño: los ejemplos de código de la skill pueden no coincidir con la librería que usa la
-app (Compose BOM de `tv/gradle/libs.versions.toml`). Si un nombre no existe o cambió, se usa el que tenga la librería,
-con la misma intención.
+**Material 3 Expressive es estable** desde material3 1.5.0 (18-11-2026; BOM 2026.11.01 y posteriores): se usa todo,
+menos lo que en esa versión sigue en pruebas (`LoadingIndicator` y `ContainedLoadingIndicator`, `MaterialShapes` con
+`toShape`/`toPath`, `AppBarWithSearch`, el paralaje del carrusel y la hoja inferior fija). La skill se escribió para la
+versión de pruebas de 2025 y lo marca todo como experimental (`@OptIn(ExperimentalMaterial3ExpressiveApi::class)`, que
+ya no existe): esa marca no vale. La app aún está en la BOM 2026.09.00 (material3 1.4.0), que no trae las piezas
+estables; mientras no se suba (objetivo «Móvil nuevo», tarea 16), se hace lo mismo con las piezas de la 1.4.0 y la
+misma intención. Si un nombre de la skill no existe o cambió, se usa el de la librería.
 
 ## Lo que Reswitch pone encima
 
@@ -82,6 +86,49 @@ Inter: 18 seminegrita para el ajuste principal, 16 media para el nombre de un aj
 
 **Interruptor:** pista de 52 × 32; encendido, pista `primary` y bola de 24 en `onPrimary` con un tic `primary`;
 apagado, pista `surfaceContainerHighest` con borde de 2 en `outline` y bola de 16 en `outline`. Igual en los dos temas.
+
+## Movimiento
+
+La skill manda (su apartado «Motion»: muelles en vez de duraciones, y «Predictive Back Gesture Animations»). Lo propio
+de Reswitch, en el móvil:
+
+- **Toda pantalla nuestra del móvil se mueve al entrar y al salir** (hoy, Ajustes; las que vengan, igual). La nueva
+  llega desde la derecha y la de atrás se aparta un poco a la izquierda; al volver con la flecha, la de arriba se
+  encoge y se va, y la de atrás vuelve a su sitio. Nunca un cambio de golpe. Se hace con `PilaAnimada`
+  (`Navegacion.kt`), que sirve para cualquier pila de pantallas.
+- **Atrás predictivo en todas** (la regla para cada pantalla nueva): al arrastrar desde el borde, la pantalla sigue al dedo (se encoge, se redondea y
+  deja ver la anterior) y, si se suelta antes, vuelve a su sitio. En la primera pantalla de una actividad no se coge el gesto: sale
+  la animación de Android de volver a la pantalla anterior o al inicio.
+- **Lo que aparece dentro de una pantalla** (la lupa, un bloque que cambia) se funde, sin saltos.
+- **Muelles, en un solo sitio:** `Reswitch.movimiento` (`TemaReswitch.kt`): `pantalla` para mover pantallas enteras
+  (sin rebote, que dejaría ver el borde) y `efecto` para aparecer y apagarse. Hoy, muelles a mano (la 1.4.0 no trae el
+  `motionScheme` estable); al subir a la 1.5.0 pasan a `MaterialTheme.motionScheme` (tarea 16), en ese mismo sitio.
+- **Si en Android se quitan las animaciones**, todo cambia al momento (Compose lo respeta solo; no se fuerza nada).
+- **La tele** no lleva atrás predictivo (no hay gesto): sus cambios siguen el foco del mando.
+
+## La skill, apartado por apartado
+
+Lo que se decidió de cada parte de la skill (2026-12-08). «Al subir» = con material3 1.5.0 (tarea 16).
+
+| Apartado de la skill | Se usa | Cómo, o por qué no |
+|---|---|---|
+| Tema (`MaterialExpressiveTheme`) | Sí | Hoy `MaterialTheme` con nuestros colores, letra y formas (`TemaReswitch`); al subir, `MaterialExpressiveTheme` con los mismos valores. |
+| Movimiento: muelles y tokens (`motionScheme`) | Sí | Muelles en todo (`Reswitch.movimiento`); al subir, los tokens de `MaterialTheme.motionScheme`. |
+| Transiciones de pantalla y atrás predictivo | Sí | `PilaAnimada` («Movimiento», arriba). |
+| Elementos compartidos entre pantallas | Sí, cuando haya | Al pasar de una lista a su detalle (las demás pantallas del móvil); hoy no hay ninguno. |
+| Animaciones por fotogramas clave | Sí, cuando haga falta | Ninguna pantalla lo pide aún. |
+| Formas: tokens y redondeos | En parte | El redondeo lo eligió el usuario (los valores de arriba); no se usan los tokens «increased». |
+| Formas que cambian (`MaterialShapes`, morphing) | No | Siguen en pruebas en la 1.5.0. El cambio de forma de los botones Expressive estables, sí, al subir. |
+| Letra con énfasis (`*Emphasized`) | No | La letra la eligió el usuario (Space Grotesk e Inter); el énfasis ya va en el peso y el tamaño. |
+| Color: esquemas `expressive*ColorScheme` y color dinámico | No | Dos paletas propias y fijas, de Twitch (decisión del usuario). |
+| Color: terciario y papeles de énfasis | No | El morado solo donde hace falta; los papeles siempre en pareja (`primary` / `onPrimary`). |
+| Componentes Expressive (botones, grupos, barras, menús, progreso ondulado…) | Sí, al subir | Al rehacer cada pantalla del móvil, la pieza estable que toque. Hoy, las de la 1.4.0. `LoadingIndicator`, no (en pruebas): la rueda de progreso normal. `VerticalSlider`: sin comprobar. |
+| Estados al pulsar y con foco | Sí | La onda de Material en cada fila y botón; en la tele, el foco de «Lo que Reswitch pone encima». |
+| Respuesta háptica | Sí | Un toque corto al encender y otro al apagar cada interruptor (`Modifier.alternar`). |
+| Accesibilidad: tamaño táctil, contraste, lector de pantalla | Sí | Filas de 72 o más y botones de 48; contrastes medidos en la tabla; textos y descripciones en español. |
+| Movimiento reducido | Sí | Con las animaciones quitadas en Android, todo cambia al momento (Compose lo respeta solo; `LocalReduceMotion` de la skill no existe). |
+| Rendimiento (`graphicsLayer`, muelles fijos, claves estables) | Sí | Tal cual. |
+| Errores comunes | Sí | Menos el 1 (`@OptIn`, ya no hace falta), el 8 y el 14 (no usamos esquemas expressive ni color dinámico). |
 
 ## Cómo se propone un cambio de aspecto
 

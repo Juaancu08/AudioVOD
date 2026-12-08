@@ -90,7 +90,7 @@ fun DialogoPestanas(lista: Pestanas.Lista, alCerrar: () -> Unit, alGuardar: () -
                         Row(
                             Modifier
                                 .clip(RoundedCornerShape(50))
-                                .toggleable(p.visible, role = Role.Switch) { texto = Pestanas.guardar(Pestanas.visible(pestanas, p.clave, it)) }
+                                .alternar(p.visible) { texto = Pestanas.guardar(Pestanas.visible(pestanas, p.clave, it)) }
                                 .semantics { contentDescription = "Se ve ${p.nombre}" }
                                 .padding(horizontal = 4.dp),
                         ) { Interruptor(p.visible) }

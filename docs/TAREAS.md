@@ -55,8 +55,9 @@ descargas, rehechos en nuestros Ajustes; lo quitado vuelve a su valor seguro.
 seguridad, «Buscar versión nueva» y la lupa, en nuestros Ajustes; fuera «Otros ajustes». Publicado con el lote 1 en
 la 0.3.2 (2026-12-08). Para probar: Móvil nuevo 10 (su nota) y 11.
 
-**Lote «Tema claro» (2026-12-08, Móvil nuevo 14):** el móvil con tema claro y oscuro, elegido en Ajustes → Aspecto →
-Tema (Automático viene puesto); la tele, siempre oscura. Sin publicar. Para probar: Móvil nuevo 14.
+**Lote «Tema claro» (2026-12-08, Móvil nuevo 13 y 15):** el móvil con tema claro y oscuro, elegido en Ajustes → Aspecto →
+Tema (Automático viene puesto); la tele, siempre oscura. Y el movimiento de Ajustes (entrar, volver y atrás
+predictivo). Sin publicar. Para probar: Móvil nuevo 13 y 15.
 
 **Lote «Base del móvil nuevo» (2026-12-08, Móvil nuevo 1 y 2):** la skill de Material 3 Expressive en el proyecto,
 la guía de diseño encima (`docs/DISENO.md`) y el aspecto elegido en Design: oscuro, con los colores de Twitch y los
@@ -307,6 +308,17 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > tele virtual con la versión de ahora: al abrir un directo, ningún botón está marcado; al pulsar OK aparece el foco en
   > «Reproducir». Hecho cuando, al abrir el reproductor, el foco se ve ya en un botón sin pulsar nada. Va en el lote de
   > la tele (Móvil nuevo 4), con el foco del mando.
+- [~] Móvil · Movimiento en Ajustes: transición al entrar y salir de cada pantalla y atrás predictivo
+  > Lo dijiste el 2026-12-08: «cuando pasa a otra pantalla como por ejemplo reproductor no hace ninguna animacion, y
+  > no tiene la animacion esa de cuando dejas pulsado volver». Probado en el móvil virtual. Para ti, en el móvil, ⋮ →
+  > Ajustes → Reproductor: entra deslizándose; con la flecha vuelve animado; arrastrando despacio desde el borde, la
+  > pantalla se encoge y sigue al dedo, y si sueltas antes, vuelve. En la principal de Ajustes, el gesto deja ver la
+  > pantalla de la que venías. Va con el tema claro, antes de publicar.
+- [ ] Interno · Subir a la BOM con material3 1.5.0 y pasar nuestras pantallas del móvil a las piezas Expressive estables
+  > Expressive es estable desde material3 1.5.0 (18-11-2026; BOM 2026.11.01 y posteriores); la app está en la BOM
+  > 2026.09.00 (material3 1.4.0). Hecho cuando la app compila y pasa el check con la versión nueva, nuestras pantallas
+  > del móvil usan las piezas y el movimiento Expressive (`MaterialExpressiveTheme`, `MaterialTheme.motionScheme` en
+  > lugar de `Reswitch.movimiento`) y la tele sigue bien. Lo que sigue en pruebas en la 1.5.0, no (`docs/DISENO.md`).
 
 ## Servidor
 

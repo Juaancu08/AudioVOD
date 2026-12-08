@@ -19,6 +19,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +39,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -59,7 +62,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -164,10 +166,10 @@ private fun PantallaAjustes(
     val prefs = remember { context.prefs() }
     var dialogo by rememberSaveable { mutableStateOf<Dialogo?>(null) }
 
-    // ----- Las subpantallas: se entra con «Abrir» y se sale con la flecha o el botón de atrás -----
+    // ----- Las subpantallas: se entra con «Abrir» y se sale con la flecha o el gesto de atrás (`PilaAnimada`) -----
     var pila by rememberSaveable { mutableStateOf(listOf<String>()) }
-    val pantalla = pila.lastOrNull()?.let { t -> SUBPANTALLAS.firstOrNull { it.titulo == t } } ?: CatalogoAjustes.PRINCIPAL
-    BackHandler(enabled = pila.isNotEmpty()) { pila = pila.dropLast(1) }
+    fun pantallaDe(claves: List<String>) =
+        claves.lastOrNull()?.let { t -> SUBPANTALLAS.firstOrNull { it.titulo == t } } ?: CatalogoAjustes.PRINCIPAL
 
     // ----- El buscador: mientras está abierto, la pantalla enseña lo encontrado; atrás lo cierra -----
     var buscando by rememberSaveable { mutableStateOf(false) }
@@ -244,7 +246,7 @@ private fun PantallaAjustes(
             Ico.Servidor, "Audio de mi servidor", estado, forma,
             principal = true,
             punto = if (encendido && conectado == true) LocalPaleta.current.conectado else MaterialTheme.colorScheme.outline,
-            accion = Modifier.toggleable(encendido, role = Role.Switch) { quiere ->
+            accion = Modifier.alternar(encendido) { quiere ->
                 if (quiere && !hayDireccion) {
                     dialogo = Dialogo.Direccion
                 } else {
@@ -276,14 +278,14 @@ private fun PantallaAjustes(
         // Lo mismo que el ajuste de la tele: los códecs que se piden a Twitch (el 1440p solo llega en HEVC o AV1).
         Propia.CALIDAD_2K -> Fila(
             Ico.Calidad, "1440p cuando lo haya", "Apágalo si el móvil se traba con esa calidad", forma,
-            accion = Modifier.toggleable(calidad2k, role = Role.Switch) {
+            accion = Modifier.alternar(calidad2k) {
                 repo.permitirHevc = it
                 calidad2k = it
             },
         ) { Interruptor(calidad2k) }
         Propia.ACTUALIZAR_SOLA -> Fila(
             Ico.Actualizar, "Actualizar sola", "Versión ${Actualizador.actual}", forma,
-            accion = Modifier.toggleable(actualizarSola, role = Role.Switch) {
+            accion = Modifier.alternar(actualizarSola) {
                 prefs.edit { putBoolean(C.UPDATE_CHECK_ENABLED, it) }
                 actualizarSola = it
                 if (it) pedirPermisoDeInstalar(context)
@@ -389,13 +391,21 @@ private fun PantallaAjustes(
 
     // Cada pantalla recuerda hasta dónde se había bajado: al volver de una subpantalla, se sigue donde se estaba.
     val desplazamientos = remember { HashMap<String, ScrollState>() }
-    key(pantalla.titulo, buscando) {
+    PilaAnimada(pila, atras = { pila = pila.dropLast(1) }, gesto = !buscando) { claves ->
+        val pantalla = pantallaDe(claves)
+        // La lupa solo vale en la pantalla de arriba; abrirla y cerrarla funde una vista con la otra.
+        val conLupa = buscando && claves == pila
+        AnimatedContent(
+            conLupa,
+            transitionSpec = { fadeIn(Reswitch.movimiento.efecto()) togetherWith fadeOut(Reswitch.movimiento.efecto()) },
+            label = "lupa",
+        ) { lupa ->
         Column(
             Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(if (buscando) rememberScrollState() else desplazamientos.getOrPut(pantalla.titulo) { ScrollState(0) })
+                .verticalScroll(if (lupa) rememberScrollState() else desplazamientos.getOrPut(pantalla.titulo) { ScrollState(0) })
                 .padding(bottom = 32.dp),
         ) {
             Row(Modifier.height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -414,7 +424,7 @@ private fun PantallaAjustes(
                 ) {
                     Icono(Ico.Atras, MaterialTheme.colorScheme.onSurface, 24)
                 }
-                if (buscando) {
+                if (lupa) {
                     CampoDeBusqueda(busqueda, { busqueda = it }, Modifier.weight(1f).padding(end = 12.dp))
                 } else {
                     Box(Modifier.weight(1f))
@@ -426,7 +436,7 @@ private fun PantallaAjustes(
                     }
                 }
             }
-            if (buscando) {
+            if (lupa) {
                 ResultadosDeBusqueda(busqueda) { e, forma -> fila(e.fila, e.pantalla, forma) }
             } else {
                 Text(
@@ -444,6 +454,7 @@ private fun PantallaAjustes(
                     }
                 }
             }
+        }
         }
     }
 
