@@ -68,7 +68,8 @@ bits). Lo que falta es avisar cuando algo va mal. Las mejoras, de más a menos �
 - **S9 · La clave pasa por la página de Twitch** (`content.js`): se ve en las herramientas de Chrome. Arreglo: pedirlo
   desde la parte interna de la extensión y quitar el `*` de CORS.
   *En parte (2026-12-08):* la ruta nueva `/audio/` del servidor va sin CORS abierto y con el permiso de cada aparato
-  (la puerta); falta la extensión (parte 2b-2) y quitar la ruta vieja con la clave (2c).
+  (la puerta); la extensión lo pide todo desde `fondo.js` (2b-2a): la página no ve dirección, permiso ni peticiones.
+  Falta quitar la ruta vieja con la clave (2c).
 - **S10 · Detalles**: forzar a disco antes de renombrar (`:366-370`), no pisar un `info.json` roto (`:450-462`), caché
   larga de los `.aac`, compresión y cabeceras de seguridad en Caddy, la clave de Twitch fuera de la línea de órdenes.
   *Hecho (2026-12-08):* todo lo de la lista; la sesión de Twitch va en un archivo temporal de solo el grabador.

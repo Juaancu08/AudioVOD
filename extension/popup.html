@@ -78,6 +78,9 @@
              font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; flex: none; }
   .abrir { color: var(--prim); font-size: 14px; font-weight: 600; flex: none; }
   .ico { width: 24px; height: 24px; color: var(--texto2); flex: none; display: flex; align-items: center; justify-content: center; }
+  .aviso { background: var(--bloque); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .aviso-titulo { display: flex; align-items: center; gap: 10px; }
+  #bienvenidaAviso.mal, #sinAccesoAviso.mal { color: var(--error); }
   .nueva { margin-top: 16px; background: var(--contPrim); color: var(--sobreCont); border-radius: 20px; padding: 14px 16px; display: flex;
            gap: 12px; align-items: flex-start; text-decoration: none; }
   .nueva strong { display: block; font-size: 15px; line-height: 21px; }
@@ -94,11 +97,23 @@
       <p>Vuelve a poner en los VOD de Twitch el audio que Twitch silencia, con la grabación de tu servidor.</p>
     </div>
     <div class="pasos">
-      <div class="paso"><b>1</b><span class="t1">Pon la dirección de tu servidor.</span></div>
+      <div class="paso"><b>1</b><span class="t1">Ten abierta tu cuenta de Twitch en este Chrome. Reswitch entra con ella en tu servidor.</span></div>
       <div class="paso"><b>2</b><span class="t1">Abre un VOD de Twitch. Los que tienen grabación llevan el icono de Reswitch en su miniatura.</span></div>
       <div class="paso"><b>3</b><span class="t1">Suena solo. El botón de Reswitch del reproductor dice qué suena y deja ajustarlo.</span></div>
     </div>
-    <button class="lleno" id="irConectar" type="button" style="align-self: flex-start">Poner mi servidor</button>
+    <button class="lleno" id="entrarTwitch" type="button" style="align-self: flex-start">Entrar con Twitch</button>
+    <span class="t2" id="bienvenidaAviso" role="status" hidden></span>
+  </section>
+
+  <section class="bienvenida" id="vistaSinAcceso" hidden>
+    <div class="cab" style="padding: 0"><img class="icono" src="iconos/icono.svg" width="36" height="36" alt=""><span class="nombre">Reswitch</span></div>
+    <div class="aviso">
+      <div class="aviso-titulo"><span class="punto" style="background: var(--error); margin: 0"></span><span class="t1" id="sinAccesoTitulo" style="font-weight: 600"></span></div>
+      <span class="t2" id="sinAccesoTexto"></span>
+    </div>
+    <span class="t2" id="sinAccesoPaso" style="padding: 0 8px"></span>
+    <button class="lleno" id="volverAProbar" type="button" style="align-self: flex-start">Volver a probar</button>
+    <span class="t2" id="sinAccesoAviso" role="status" hidden></span>
   </section>
 
   <section id="vistaConectar" hidden>
@@ -107,10 +122,10 @@
       <span class="nombre">Tu servidor</span>
     </div>
     <form class="formulario" id="formulario">
-      <label class="t2" for="servidor">Dirección del servidor, con su clave</label>
-      <input type="text" id="servidor" placeholder="https://tu-servidor.duckdns.org/clave" spellcheck="false" autocomplete="off">
+      <label class="t2" for="servidor">Dirección del servidor</label>
+      <input type="text" id="servidor" placeholder="https://tu-servidor.org" spellcheck="false" autocomplete="off">
       <span class="t2" id="prueba" role="status">La que te dio el instalador. Se guarda solo en este Chrome.</span>
-      <div class="acciones"><button class="lleno" type="submit" id="conectar">Conectar</button></div>
+      <div class="acciones"><button class="lleno" type="submit" id="conectar">Entrar con Twitch</button></div>
     </form>
   </section>
 
@@ -122,7 +137,8 @@
 
     <div class="sec">Servidor</div>
     <div class="grupo">
-      <div class="fila"><span class="punto" id="punto"></span><span class="txt"><span class="t1" id="servidorHost"></span><span class="t2" id="servidorInfo"></span></span><button class="texto-boton" id="cambiar" type="button">Cambiar</button></div>
+      <div class="fila"><span class="punto" id="punto"></span><span class="txt"><span class="t1" id="servidorTitulo"></span><span class="t2" id="servidorInfo"></span></span><button class="texto-boton" id="cambiar" type="button">Cambiar</button></div>
+      <div class="fila"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="txt"><span class="t1">Entraste con Twitch</span><span class="t2" id="cuenta"></span></span></div>
     </div>
 
     <div id="bloqueGrabaciones" hidden>
@@ -143,6 +159,7 @@
     </div>
   </section>
 
+  <script src="servidor.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

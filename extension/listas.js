@@ -1,6 +1,7 @@
 // En las listas de vídeos de Twitch (un canal, Siguiendo, la página de vídeos…): el icono redondo de Reswitch sobre la
 // miniatura de cada VOD que tiene grabación en tu servidor, la misma marca de «Audio completo» que en la tele y el
-// móvil. Las grabaciones se leen del índice del servidor (indice.json), como mucho cada 5 minutos.
+// móvil. Las grabaciones se leen del índice del servidor (indice.json), como mucho cada 5 minutos; lo pide la parte
+// interna de la extensión (fondo.js), como todo lo del servidor.
 (() => {
   'use strict';
   if (window.__reswitchListas) return;
@@ -9,26 +10,25 @@
   const L = ReswitchLogica;
   const ICONO = chrome.runtime.getURL('iconos/icono.svg');
   let conGrabacion = new Set();
-  let servidorLeido = '';
+  let activoLeido = false;
   let leidoEn = 0;
 
-  async function leerIndice(servidor) {
-    try {
-      const r = await fetch(servidor.replace(/\/+$/, '') + '/indice.json', { cache: 'no-store' });
-      if (!r.ok) return;
-      const g = (await r.json()).grabaciones || [];
+  function leerIndice() {
+    chrome.runtime.sendMessage({ tipo: 'pedir', ruta: 'indice.json' }, r => {
+      void chrome.runtime.lastError;
+      if (!r || !r.ok) return;   // sin conexión o sin acceso: se quedan las marcas que había
+      const g = r.json.grabaciones || [];
       conGrabacion = new Set(g.map(x => String(x.vod_id || '')).filter(x => /^\d+$/.test(x)));
-    } catch (e) { /* sin conexión: se quedan las marcas que había */ }
+    });
   }
 
   function marcar() {
     const a = window.__reswitch;
-    const cfg = a ? a.cfg() : {};
-    const servidor = cfg.activo ? cfg.servidor || '' : '';
-    if (servidor !== servidorLeido || (servidor && Date.now() - leidoEn > 5 * 60 * 1000)) {
-      servidorLeido = servidor;
+    const activo = !!(a && a.cfg().activo);
+    if (activo !== activoLeido || (activo && Date.now() - leidoEn > 5 * 60 * 1000)) {
+      activoLeido = activo;
       leidoEn = Date.now();
-      if (servidor) leerIndice(servidor); else conGrabacion = new Set();
+      if (activo) leerIndice(); else conGrabacion = new Set();
     }
     for (const enlace of document.querySelectorAll('a[data-a-target="preview-card-image-link"]')) {
       const id = L.idDeEnlace(enlace.getAttribute('href'));

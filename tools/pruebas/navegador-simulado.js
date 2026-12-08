@@ -8,9 +8,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const CODIGO = fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'content.js'), 'utf8');
+const SERVIDOR_JS = fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'servidor.js'), 'utf8');
 const DT = 1024 / 48000;
 const ANCLA = 62.5;
-const SERVIDOR = 'http://servidor-de-prueba/clave';
+// Lo que pide la parte interna de la extensión (fondo.js) por la página: la página manda solo la ruta.
+const SERVIDOR = 'http://servidor-de-prueba/audio';
 const VOD = '1234567890';
 
 // Una grabación de 5 trozos de 32 s (1500 tramas) sin el tercero: hueco del segundo 64 al 96 del VOD.
@@ -118,6 +120,15 @@ function navegador(info) {
   }
   const respuesta = j => ({ ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(j)) });
 
+  // fondo.js: recibe la ruta y devuelve el JSON o los bytes en base64, como en Chrome.
+  function sendMessage(msj, responder) {
+    fetch(SERVIDOR + '/' + msj.ruta).then(async r => {
+      if (!r.ok) return responder({ ok: false, error: 'el servidor respondió ' + r.status });
+      if (msj.bytes) return responder({ ok: true, b64: Buffer.from(await r.arrayBuffer()).toString('base64') });
+      responder({ ok: true, json: await r.json() });
+    });
+  }
+
   const documento = {
     hidden: false,
     head: { appendChild() {} },
@@ -131,23 +142,25 @@ function navegador(info) {
     console: { warn() {}, log() {} },
     document: documento,
     location: { pathname: '/videos/' + VOD },
-    fetch, Audio, MediaSource, AudioContext, AbortController,
+    fetch: () => { throw new Error('la página no pide nada al servidor: lo pide fondo.js'); }, Audio, MediaSource, AudioContext, AbortController,
     URL: { createObjectURL: () => 'blob:audio', revokeObjectURL() {} },
     setTimeout, clearTimeout,
     // Los relojes de la extensión no corren solos: la prueba la mueve a mano, paso a paso.
     setInterval: fn => { relojes.push(fn); return relojes.length; }, clearInterval() {},
-    Promise, Date, Math, JSON, Map, WeakMap, Number, String, ArrayBuffer, Error,
+    Promise, Date, Math, JSON, Map, WeakMap, Number, String, ArrayBuffer, Error, Object, Uint8Array, atob, btoa,
     chrome: {
       storage: {
-        local: { get: (cfg, cb) => cb({ ...cfg, servidor: SERVIDOR, activo: true, ajusteMs: 0, indicador: false }) },
+        local: { get: (cfg, cb) => cb({ ...cfg, activo: true, ajusteMs: 0, indicador: false }) },
         onChanged: { addListener() {} },
       },
-      runtime: { onMessage: { addListener: f => { alMensaje = f; } }, getURL: r => 'chrome-extension://prueba/' + r },
+      runtime: { onMessage: { addListener: f => { alMensaje = f; } }, getURL: r => 'chrome-extension://prueba/' + r,
+        sendMessage, lastError: undefined },
     },
   };
   contexto.window = contexto;
   contexto.addEventListener = () => {};
   vm.createContext(contexto);
+  vm.runInContext(SERVIDOR_JS, contexto, { filename: 'servidor.js' });
   vm.runInContext(CODIGO, contexto, { filename: 'content.js' });
 
   const esperar = () => new Promise(r => setImmediate(r));

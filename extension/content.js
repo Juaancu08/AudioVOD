@@ -15,7 +15,7 @@
   const BYTES_EN_MEMORIA = 6 * 1024 * 1024;
   const ESPERA_DESCARGA_MS = 20000;
 
-  let cfg = { servidor: '', activo: true, ajusteMs: 0, indicador: true };
+  let cfg = { activo: true, ajusteMs: 0, indicador: true };
   let sesion = null;
   const rutas = new WeakMap();      // vídeo -> { ctx, ganancia } para poder silenciarlo sin tocar su volumen
 
@@ -23,11 +23,21 @@
 
   const idVod = () => (location.pathname.match(/^\/videos\/(\d+)/) || [])[1] || null;
 
-  async function pedirJSON(url) {
-    const r = await fetch(url, { cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return r.json();
+  // Las grabaciones las pide la parte interna de la extensión (fondo.js), que entra en el servidor con Twitch: esta
+  // página no ve ni la dirección ni el permiso, y Twitch no ve las peticiones (S9). Si no se puede entrar, el error lleva
+  // `acceso` (sin_servidor, sin_sesion, sin_acceso…).
+  function pedirAlServidor(ruta, bytes) {
+    return new Promise((res, rej) => {
+      chrome.runtime.sendMessage({ tipo: 'pedir', ruta, bytes }, r => {
+        const fallo = chrome.runtime.lastError;
+        if (fallo || !r) return rej(new Error(fallo ? fallo.message : 'la extensión no respondió'));
+        if (!r.ok) return rej(Object.assign(new Error(r.error || 'no se pudo pedir al servidor'), { acceso: r.acceso }));
+        res(bytes ? ReswitchServidor.deBase64(r.b64).buffer : r.json);
+      });
+    });
   }
+
+  const pedirJSON = ruta => pedirAlServidor(ruta, false);
 
   function enBuffer(el, t) {
     const b = el.buffered;
@@ -128,9 +138,8 @@
     }
 
     async iniciar() {
-      if (!cfg.servidor) { this.estado = 'sin_servidor'; return; }
-      this.raiz = cfg.servidor.replace(/\/+$/, '') + '/';
       await this.buscarGrabacion();
+      if (this.estado === 'sin_servidor') return;
       this.cada(60000, () => { if (this.estado === 'sin_grabacion' || this.estado === 'error') this.buscarGrabacion(); });
       this.cada(30000, () => { if (this.base && (this.enDirecto || !this.exacta)) this.cargarInfo().catch(() => {}); });
       this.cada(200, this.alTick);
@@ -138,17 +147,17 @@
 
     async buscarGrabacion() {
       try {
-        const idx = await pedirJSON(this.raiz + 'indice.json');
+        const idx = await pedirJSON('indice.json');
         if (!this.viva) return;
         const g = (idx.grabaciones || []).find(x => String(x.vod_id) === this.vodId);
         if (!g) { this.estado = 'sin_grabacion'; return; }
         this.canal = g.canal;
-        this.base = this.raiz + g.canal + '/' + g.carpeta + '/';
+        this.base = g.canal + '/' + g.carpeta + '/';
         await this.cargarInfo();
       } catch (e) {
-        this.estado = 'error';
+        this.estado = e.acceso === 'sin_servidor' ? 'sin_servidor' : 'error';
         this.detalle = String(e.message || e);
-        console.warn(PRE, 'No se pudo consultar el servidor:', e);
+        console.warn(PRE, 'No se pudo consultar el servidor:', this.detalle);
       }
     }
 
@@ -306,13 +315,13 @@
 
     async pedir(tr, tActual) {
       tr.pidiendo = true;
-      // Una descarga que no responde se corta y se reintenta, en vez de esperar para siempre.
-      const corte = new AbortController();
-      const reloj = setTimeout(() => corte.abort(), ESPERA_DESCARGA_MS);
+      // Una descarga que no responde se deja y se reintenta, en vez de esperar para siempre.
+      let reloj = null;
+      const plazo = new Promise((_, rej) => {
+        reloj = setTimeout(() => rej(Object.assign(new Error('plazo'), { name: 'AbortError' })), ESPERA_DESCARGA_MS);
+      });
       try {
-        const r = await fetch(this.base + tr.f, { signal: corte.signal });
-        if (!r.ok) throw new Error('el servidor respondió ' + r.status);
-        const datos = await r.arrayBuffer();
+        const datos = await Promise.race([pedirAlServidor(this.base + tr.f, true), plazo]);
         clearTimeout(reloj);
         if (!this.viva) return;
         await this.enCola(async () => {
@@ -596,8 +605,10 @@
     for (const k of Object.keys(cambios)) {
       if (!(k in cfg)) continue;
       cfg[k] = cambios[k].newValue;
-      if (k === 'servidor' || k === 'activo') rehacer = true;
+      if (k === 'activo') rehacer = true;
     }
+    // Al entrar en el servidor (o cambiarlo, o quedarse sin acceso) se vuelve a buscar la grabación.
+    if (cambios.acceso && (cambios.acceso.newValue || {}).estado !== (cambios.acceso.oldValue || {}).estado) rehacer = true;
     if (rehacer) reiniciar();
   });
 

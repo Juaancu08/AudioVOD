@@ -7,6 +7,19 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-08 · Extensión y seguir por donde ibas, parte 2b-2a: la extensión entra con Twitch (Servidor 4)
+
+- La extensión entra en tu servidor con la cuenta de Twitch abierta en Chrome (su cookie), sin escribir ninguna clave,
+  y guarda el permiso que le da el servidor; si cambias de cuenta en Twitch, vuelve a entrar sola.
+- Todo lo del servidor lo pide la parte interna de la extensión: la página de Twitch ya no ve la dirección, el permiso
+  ni las peticiones (S9). Tras no poder entrar, no lo reintenta en cada trozo (el límite del servidor es por IP), un
+  fallo pasajero no tira el permiso, y los trozos ya bajados se aprovechan al saltar en el vídeo.
+- La ventana nueva, como en Design: bienvenida con «Entrar con Twitch», el estado del servidor y tu cuenta, y «Esta
+  cuenta de Twitch no tiene acceso». Hasta 2c se sigue escribiendo la dirección (Chrome pide permiso para ella).
+- `tools/puerta_local.py`: una puerta de pruebas en el PC, con Twitch fingido o de verdad. Las pruebas de la extensión
+  (`tools/pruebas/extension-entrar.test.js`), en el check.
+- 2b-2 se partió en dos chats: la app y S8 van en 2b-2b.
+
 ## 2026-12-08 · Extensión y seguir por donde ibas, parte 2b-1: entrar con Twitch, el servidor (Servidor 4)
 
 - Comprobado que Twitch (validate) acepta la sesión de Chrome (la cookie `auth-token`), con

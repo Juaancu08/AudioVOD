@@ -183,11 +183,12 @@ viejas. Nada de esto va a git: se compila, se copia el APK fuera y se deja todo 
 - **Extensión:** en un Chrome sin ventana y con perfil propio (`--headless=new --remote-debugging-pipe
   --enable-unsafe-extension-debugging --user-data-dir=<carpeta>`), cargar una copia de `extension/` con la versión
   bajada (`Extensions.loadUnpacked` por el protocolo de depuración), abrir su `popup.html` y leer `#nueva`. Chrome ya no
-  admite `--load-extension`. Para lo que pinta en Twitch, una grabación de prueba local (`tools/grabacion_con_hueco.py
-  --servir 8787`) puesta como servidor (`chrome.storage.local.set({servidor:'http://localhost:8787'})`) y Chrome con
-  `--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,BlockInsecurePrivateNetworkRequests`:
-  sin eso, Chrome no deja que una web pública (Twitch) pida cosas a `localhost` (con el servidor de verdad no pasa). Así
-  cargada, la extensión no aguanta un `chrome.runtime.reload` ni un reinicio de Chrome (sale «bloqueada»). Para
+  admite `--load-extension`. Para entrar con Twitch y lo que pinta en Twitch, la puerta de pruebas
+  (`tools/puerta_local.py`, ver «Probar la extensión») con una grabación de prueba, y en la copia de la extensión
+  `http://127.0.0.1/*` añadido a `host_permissions` (sin ventana, Chrome no puede enseñar la pregunta del permiso). La
+  sesión fingida se pone desde una página de la extensión con `chrome.cookies.set` en `.twitch.tv` (así Chrome avisa del
+  cambio como al entrar en twitch.tv; puesta por el canal de depuración, no avisa) y se quita antes de abrir un VOD: con
+  ella, Twitch pide iniciar sesión. Así cargada, la extensión no aguanta un `chrome.runtime.reload` ni un reinicio de Chrome (sale «bloqueada»). Para
   probar que Chrome toma una versión nueva de la carpeta al reiniciarse: Chrome for Testing (la versión de pruebas de
   Google, que sí admite `--load-extension`), bajado a una carpeta temporal y borrado al acabar. Allí también se vio que
   `chrome.runtime.reload()` deja la extensión bloqueada, aunque no cambie nada.
@@ -214,11 +215,19 @@ Twitch» y «fin del hueco en el segundo N: suena la grabación».
 ## Probar la extensión
 
 En `chrome://extensions`, «Cargar descomprimida» con la carpeta `extension/`. El Chrome del usuario es suyo: para
-probar, otro perfil de Chrome. Sin servidor a mano, el grabador sirve en local para pruebas:
-`python servidor\grabador.py --canal <canal> --carpeta datos --servir 8787` y en la extensión `http://localhost:8787`.
-Chrome no deja que una página de internet (Twitch) pida datos a `localhost`: en el Chrome de pruebas se arranca con
-`--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,BlockInsecurePrivateNetworkRequests`.
-Con el servidor de verdad (en internet) no hace falta.
+probar, otro perfil de Chrome. La extensión entra en el servidor con Twitch, así que se prueba contra la puerta de
+pruebas, que hace en el PC lo mismo que el servidor (Caddy y `puerta.py`) y nunca toca el de verdad:
+
+```powershell
+python tools/puerta_local.py --carpeta <carpeta con indice.json> --puerto 8787
+```
+
+La carpeta, la de `tools/grabacion_con_hueco.py` (sin `--servir`). En la extensión, la dirección
+`http://127.0.0.1:8787`. Twitch se finge: con la cookie `auth-token` de twitch.tv a `prueba-yo` entra una cuenta
+admitida, con `prueba-otro` una sin acceso, y cualquier otra es una sesión que Twitch no acepta. Con
+`--twitch-de-verdad --cuenta <número>` la sesión se comprueba con Twitch y solo entra esa cuenta: para probar con la
+del usuario, que la pone él (la sesión no se lee, no se copia y no se guarda). La puerta frena tras 10 entradas en 10
+minutos desde la misma IP, como la de verdad: si se repite mucho una prueba, se vuelve a arrancar.
 
 ## El servidor
 

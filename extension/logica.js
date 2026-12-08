@@ -41,7 +41,7 @@ var ReswitchLogica = (() => {
     const r = (tono, titular, detalle, extra) =>
       Object.assign({ tono, titular, detalle: detalle || '', suena: false, propio: false, conTramos: false }, extra);
     if (!cfg.activo) return r('neutro', 'Suena el audio de Twitch', 'En todos los VOD, hasta que vuelvas a encender tu grabación aquí abajo.');
-    if (!cfg.servidor || e.estado === 'sin_servidor') {
+    if (e.estado === 'sin_servidor') {
       return r('mal', 'Falta conectar el servidor', 'Ponlo en el icono de Reswitch de la barra de Chrome.');
     }
     switch (e.estado) {

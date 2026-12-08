@@ -5,7 +5,16 @@
   "version": "0.3.5",
   "description": "Vuelve a poner en los VOD de Twitch el audio que Twitch silencia, con la grabación del directo de tu propio servidor.",
   "permissions": [
-    "storage"
+    "storage",
+    "cookies"
+  ],
+  "host_permissions": [
+    "https://*.twitch.tv/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "icons": {
     "16": "iconos/icono16.png",
@@ -27,6 +36,7 @@
         "https://www.twitch.tv/*"
       ],
       "js": [
+        "servidor.js",
         "content.js",
         "logica.js",
         "reproductor.js",

@@ -127,19 +127,31 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
       (`Datos.comprobarCodigo` ya la valida). Propuesta «Servidor y aparatos» aprobada en Design (lámina `Aparatos`,
       enganchada a `Prototipo`; la ventana de la extensión, en `ExtVentana`) con las cuatro decisiones de
       `docs/PLAN.md`. La puerta: `servidor/puerta.py` (`docs/ARQUITECTURA.md`, «La puerta»).
-    - **2b-2 · La app, la extensión y S8** (en un chat nuevo):
-      1. App (tele y móvil): al tener sesión de Twitch, `POST /entrar` con `{"twitch": <GQL_TOKEN2>, "aparato":
-         {"tipo": "movil"|"tele", "nombre": <modelo>, "id": <el suyo, si ya tenía>}}`; guardar `permiso` e `id`; pedir
-         el audio por `/audio/…` con `Authorization: Bearer <permiso>`; con 401, volver a entrar una vez; con 403,
-         «Tu cuenta no tiene acceso». Mientras la dirección no vaya dentro (2c), se usa la de Ajustes sin la clave.
-      2. Móvil: la pantalla «Servidor y aparatos» de Design (estado de `/audio/estado.json`, la cuenta y
-         `GET`/`DELETE /aparatos`), en lugar de la fila «Dirección del servidor»; con su vibración y atrás predictivo.
-      3. Tele: solo el estado del servidor en sus Ajustes (decisión 4).
-      4. Extensión: la parte interna (`fondo.js`) lee la cookie `auth-token` de twitch.tv (permiso «cookies» y el
-         dominio en `host_permissions`), entra y pide el audio; la página de Twitch ya no ve la dirección ni la clave
-         (S9). La ventana, como en `ExtVentana` (bienvenida con «Entrar con Twitch», estado, «Sin acceso»).
-      5. S8: el enlace que guarda el servidor (`GuardarServidorActivity`) pregunta antes de cambiar nada y usa
-         `cambiarServidor()`.
+    - **2b-2 · La app, la extensión y S8**, partida en dos chats (no cabía en uno):
+      - **2b-2a · La extensión** (2026-12-08). La parte interna
+        (`fondo.js`) entra con la cookie `auth-token` de Chrome, guarda su permiso y pide índice, estado, info y
+        trozos por las páginas de Twitch, que ya no ven la dirección, el permiso ni las peticiones (S9). La ventana,
+        como en `ExtVentana`: bienvenida con «Entrar con Twitch», el estado del servidor y la cuenta, y «Esta cuenta
+        no tiene acceso». Hasta 2c sigue la pantalla de escribir la dirección (desde la bienvenida si no hay ninguna
+        y con «Cambiar»), y Chrome pide permiso para esa dirección al pulsar el botón. Probada contra
+        `tools/puerta_local.py`; con el servidor de verdad no funciona hasta poner allí la puerta (2c). **No se
+        publica ninguna versión hasta poner la puerta en el servidor** (al final de 2c): la extensión publicada se
+        bajaría sola y dejaría de sonar en vuestro Chrome. Falta ver, en un Chrome con ventana, la pregunta del permiso
+        de Chrome para la dirección (en 2c desaparece: la dirección irá en el manifiesto).
+      - **2b-2b · La app y S8** (en un chat nuevo):
+        1. App (tele y móvil): al tener sesión de Twitch, `POST /entrar` con `{"twitch": <GQL_TOKEN2>, "aparato":
+           {"tipo": "movil"|"tele", "nombre": <modelo>, "id": <el suyo, si ya tenía>}}`; guardar `permiso` e `id`;
+           pedir el audio por `/audio/…` con `Authorization: Bearer <permiso>` (también los trozos que pide el
+           reproductor, en `FuenteAvod`, y en el modo combinado de la tele); con 401, volver a entrar una vez; con
+           403, «Tu cuenta no tiene acceso». Mientras la dirección no vaya dentro (2c), se usa la de Ajustes sin la
+           clave. Tras no poder entrar, no reintentar en cada trozo (el límite de la puerta es por IP: la de casa).
+        2. Móvil: la pantalla «Servidor y aparatos» de Design (estado de `/audio/estado.json`, la cuenta y
+           `GET`/`DELETE /aparatos`), en lugar de la fila «Dirección del servidor», que hasta 2c pasa a ser la última
+           fila de esa pantalla; con su vibración y atrás predictivo.
+        3. Tele: solo el estado del servidor en sus Ajustes (decisión 4).
+        4. S8: el enlace que guarda el servidor (`GuardarServidorActivity`) pregunta antes de cambiar nada y usa
+           `cambiarServidor()`.
+        5. Probar contra `tools/puerta_local.py` y, con tu cuenta, en la tele virtual (`--twitch-de-verdad`).
       Antes de poner nada en el servidor: las cuentas admitidas con `actualizar.sh --cuenta` (la del usuario, en
       `privado/PRIVADO.md`; la del hermano, que la dé el usuario: el número lo dice `probar_sesion_twitch.py`).
   - **2c · La dirección dentro de la app y la extensión** (puntos 3 y 5) **y el salto con las flechas** (punto 4: medir
@@ -545,6 +557,14 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Hecho cuando cada mejora elegida tiene su prueba, pasa el check y funciona en un servidor de pruebas local, nunca en
   > el de verdad. Ponerlo en el servidor es aparte: solo con tu sí, sin directo en marcha y con forma de volver atrás.
   > Si se perdiera una grabación, el respaldo es tu copia de Stream Recorder, que se subiría con tu sí.
+- [ ] Servidor · Decidir en enero dónde vive el servidor
+  > Hoy, la e2-micro de Google en us-east1, pagada con el crédito de Google Cloud de tu suscripción (el gasto y el
+  > crédito, en `privado/PRIVADO.md`). Aguanta unos 6 canales a la vez (por la memoria); el límite real es el disco con
+  > 30 días de retención. Lo deciden la medición del salto con las flechas (2c: si la distancia tiene la culpa) y el
+  > gasto de diciembre entero, que miras tú a principios de enero y pasas en una captura. Opciones: quedarse como está;
+  > la e2-micro en Madrid (unos 9–10 € al mes, casi todo con el crédito); o Hetzner (unos 4–5 € al mes de tu bolsillo,
+  > 4 GB de memoria, en Europa: 12 canales o el servidor para más cosas; precios por comprobar en su web). Hecho cuando
+  > eliges con esos datos.
 
 ## Pruebas
 

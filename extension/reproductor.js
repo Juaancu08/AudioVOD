@@ -222,7 +222,7 @@
     boton.setAttribute('aria-label', etiqueta);
     boton.title = etiqueta;
     // Apagado o sin servidor, ni marcas ni leyenda: no hay grabación con la que cruzar.
-    const lista = c.servidor && c.activo ? silenciados(e.vodId) : null;
+    const lista = c.activo && e.estado !== 'sin_servidor' ? silenciados(e.vodId) : null;
     const cruce = lista ? L.cruzar(lista, e.tramos || []) : null;
     ponerMarcas(e, cruce);
     if (!panel) return;
