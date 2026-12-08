@@ -7,22 +7,22 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
-## Lote «Mudanza» · 2026-12-08 · Reswitch, con nombre interno y firma propios
+## 0.3.0 · 2026-12-08 · Ahora se llama Reswitch
 
 - **Reswitch es una app nueva para Android** (`com.mvrex.reswitch`), firmada con una firma propia registrada en Google,
-  en lugar de la de pruebas de Xtra. No se instala encima de AudioVOD: se desinstala la de antes, se instala Reswitch,
-  se pone el servidor y se vuelve a entrar en Twitch (`docs/MUDANZA.md`). La de antes ya no recibe versiones.
+  en lugar de la de pruebas de Xtra. No se instala encima de AudioVOD: se instala Reswitch, se pone el servidor, se
+  vuelve a entrar en Twitch y se desinstala la de antes, paso a paso en
+  [Pasar de AudioVOD a Reswitch](https://github.com/Mvrex/Reswitch/blob/main/docs/MUDANZA.md). La de antes ya no recibe
+  versiones. Las grabaciones están en el servidor y no se pierden.
 - **El archivo de la app en cada versión es `Reswitch.apk`**, y la app solo se actualiza con ese.
 - **El proyecto está en `github.com/Mvrex/Reswitch`**; la app, la interfaz de móvil y la extensión buscan ahí las
   versiones nuevas. La dirección de antes era `github.com/Juaancu08/AudioVOD`.
-
-## Lote «Nombre e icono» · 2026-12-08 · Ahora se llama Reswitch
-
 - **Nombre e icono nuevos:** la app y la extensión se llaman Reswitch y llevan el icono nuevo, un interruptor encendido
   con una onda dentro: bajo el icono del móvil, en el cartel del menú de apps de la tele, en la cabecera de la app, en
-  las notificaciones del móvil, en el icono temático de Android 13 o posterior y en Chrome. Se actualiza encima de la
-  versión que tienes, sin perder nada. En Chrome, la tarjeta de la extensión dice «Audio VOD» hasta que pulsas
-  recargar.
+  las notificaciones del móvil, en el icono temático de Android 13 o posterior y en Chrome.
+- **Extensión de Chrome:** se actualiza como siempre, encima de la que tienes y sin perder nada: abre
+  `instalar-extension.cmd` de esta versión y pulsa recargar en `chrome://extensions`. Hasta que la recargas, su tarjeta
+  dice «Audio VOD».
 
 ## 0.2.3 · 2026-12-07 · El móvil tras cerrar la app a la fuerza
 

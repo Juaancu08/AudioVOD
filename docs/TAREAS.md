@@ -38,11 +38,11 @@ vídeo.
 reproductor» al volver a abrir la app tras cerrarla a la fuerza (Audio 11, para probar).
 
 **Lote «Nombre e icono» (2026-12-08):** la app y la extensión se llaman Reswitch y llevan el icono C (Nombre e icono
-1 y 2). Lo que se ve llega a los aparatos al publicar la versión.
+1 y 2).
 
 **Lote «Mudanza» (2026-12-08, Móvil nuevo 8):** Reswitch pasa a ser una app con paquete (`com.mvrex.reswitch`) y firma
-propios, y el proyecto a `github.com/Mvrex/Reswitch`. Se publica con «Nombre e icono» en la 0.3.0; el cambio en cada
-aparato lo haces tú, con `docs/MUDANZA.md`.
+propios, y el proyecto a `github.com/Mvrex/Reswitch`. Publicado con «Nombre e icono» en la 0.3.0 (2026-12-08); el
+cambio en cada aparato lo haces tú, con `docs/MUDANZA.md`.
 
 **Decidido el 2026-12-07 y el 2026-12-08 (`docs/PLAN.md`):** el nombre Reswitch y el logo C (objetivo «Nombre e
 icono»), un móvil con carrocería propia al estilo Material 3 Expressive, con la tele del mismo aspecto oscuro (objetivo «Móvil
@@ -235,8 +235,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > huella en tu consola de Google (cuenta gratis de distribución limitada, creada el 2026-12-08). Sin versión puente:
   > la 0.3.0 ya es Reswitch (`Reswitch.apk`) y la cambias tú a mano (`docs/MUDANZA.md`). Probado en la tele y el móvil
   > virtuales: la 0.3.0 arranca con el servidor puesto y se actualiza sola a una 0.3.1 de prueba con su firma, sin
-  > perderlo. Registrado en Google y con los secretos de GitHub puestos. Falta, por tu parte: lanzar «Probar firma» en
-  > GitHub (Actions) y verlo en verde, y con la 0.3.0 publicada, en la tele y el móvil: Reswitch con su
+  > perderlo. Registrado en Google, con los secretos de GitHub puestos y «Probar firma» en verde. Falta, por tu
+  > parte, en la tele y el móvil (los tuyos y los de tu hermano): Reswitch con su
   > servidor y la sesión de Twitch, AudioVOD desinstalada y, con la versión siguiente, que Reswitch se actualiza sola.
   > Autorizar tus aparatos en la consola, sin prisa (obligatorio en España desde 2027).
 
