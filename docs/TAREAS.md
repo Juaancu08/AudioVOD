@@ -246,6 +246,9 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > con la pantalla apagada y actualizar sola hacen lo mismo que antes en los ajustes de Xtra. No está hecha hasta
   > Móvil nuevo 10: todos los ajustes de Xtra rehechos aquí (decidido por ti, `docs/PLAN.md`).
 - [ ] Tele · La tele con los mismos colores y formas
+  > Con la misma estética que el móvil, no solo los colores: la misma letra, las mismas formas, piezas y colores,
+  > adaptados al mando y a la pantalla grande (foco bien visible, tamaños de tele). Tus palabras (2026-12-08): «la
+  > tele la quiero con la misma estetica que la app no solo que cambien los colores». Se propone primero en Design.
   > Con el icono redondo de Reswitch en las tarjetas (`docs/DISENO.md`), hecho con el dibujo real del icono de la app.
 - [ ] Móvil · El interruptor de audio (servidor o Twitch) en el menú del reproductor del móvil
 - [ ] Móvil · Los tramos silenciados marcados en la barra del reproductor
