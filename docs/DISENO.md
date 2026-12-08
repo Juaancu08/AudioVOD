@@ -159,6 +159,11 @@ las laminas sueltas y el prototipo interactuable».
    interruptores de verdad. Cada pantalla propuesta va **de las dos formas**: como lámina suelta y dentro del prototipo
    que se puede tocar, con su navegación (`Prototipo.dc.html` en el móvil, con el selector de tema;
    `TelePrototipo.dc.html` en la tele, con el mando en pantalla).
+   **Cada pantalla existe una sola vez** en el lienzo, en la tele y en el móvil (norma del usuario, 2026-12-08: «sí,
+   móntalo así tanto en la tele como en el móvil y en todo design»): es una lámina-componente con la propiedad «tema»
+   (claro u oscuro) y las llamadas que le pasa el prototipo. La versión en claro y los prototipos la usan con
+   `dc-import`, sin copias, así que cambiar una lámina lo actualiza todo. Una propuesta nueva se hace como lámina única
+   y se engancha al prototipo.
 2. **Cuando el usuario la valida**, se quitan del lienzo las láminas que quedan sustituidas, y los colores aprobados
    viven en una sola tabla (`Valores.dc.html`, página «Colores, letra e icono»), además de en «Los valores», arriba.
 3. **Después, ya programada**, se comprueba con capturas de la tele y el móvil virtuales (`CLAUDE.md`, «Cómo se hace un
