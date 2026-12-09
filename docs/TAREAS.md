@@ -180,11 +180,17 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
       solo está en Caddy: no hay ninguna actualización ni token suyo (mirado el 2026-12-09). **Puesta en el servidor el 2026-12-09**
       durante un directo, con tu sí: grabador 2.1.0, puerta y las dos cuentas; las comprobaciones dieron 401 sin caché
       en `/audio/` y `/aparatos`, y DuckDNS con la clave sigue sirviendo. El reinicio no dejó hueco.
-    - **2c-2 · El salto con las flechas** (punto 4), en un chat nuevo y con la puerta ya puesta: medir contra el
-      servidor de verdad en la tele, el móvil y la extensión, arreglar con su prueba y decir con números si la
-      distancia a us-east1 tiene la culpa (para decidir en enero, Servidor 5). Cierra con «¿Publico la versión X.Y.Z?»,
-      con todo el lote, y al publicarla, `--quitar-lo-viejo`. **No se publica hasta poner 2c-1 en el servidor y crear
-      el secreto.**
+    - **2c-2 · El salto con las flechas** (punto 4, 2026-12-09; Servidor 6). Medido con tu cuenta contra el servidor
+      de verdad: en la tele y el móvil lo lento era volver a bajar el vídeo de Twitch al saltar atrás (de 0,8 a 2,5 s),
+      no el audio; en la extensión, el trozo del salto compartía la conexión con otros dos; y el servidor «se enfría»
+      a los pocos segundos sin pedir nada (un trozo, 0,52 s en vez de 0,12-0,2 s). El cambio: la tele y el móvil
+      guardan los últimos 20 s vistos (atrás, de 0,36 a 0,82 s en la tele virtual), la tele salta con la primera
+      pulsación, la extensión pide primero el trozo del salto y suena en cuanto llega, y `actualizar.sh --red` quita el
+      enfriamiento (se pone en el servidor solo con tu sí). Qué mirar, en Servidor 6; los números de la distancia, en
+      Servidor 5. Las capturas de la tele y el móvil contra el servidor de verdad, en las notas del ayudante
+      (`capturas-2c2`). Cierra con «¿Publico la versión X.Y.Z?», con todo el
+      lote, y al publicarla, `--quitar-lo-viejo`. El secreto `RESWITCH_SERVIDOR` lo creaste el 2026-12-09 (lo
+      confirma el flujo de publicar: sin él, no publica).
 
 **Espera por ti.**
 
@@ -601,11 +607,21 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Hoy, la e2-micro de Google en us-east1, pagada con el crédito de Google Cloud de tu suscripción (el gasto y el
   > crédito, en `privado/PRIVADO.md`). Aguanta unos 6 canales a la vez (por la memoria); el límite real es el disco con
   > 30 días de retención; desde el 2026-12-09 el disco es de 150 GB (145 GB útiles) y ya no limita (caben de sobra las 180 grabaciones
-  > que guardará desde 2c). Lo deciden la medición del salto con las flechas (2c: si la distancia tiene la culpa) y el
-  > gasto de diciembre entero, que miras tú a principios de enero y pasas en una captura. Opciones: quedarse como está;
+  > que guardará desde 2c). Lo deciden la medición del salto con las flechas y el gasto de diciembre entero, que miras
+  > tú a principios de enero y pasas en una captura. La medición (2026-12-09, desde España): ida y vuelta a us-east1,
+  > 100 ms; un trozo de audio, 0,73 s con conexión nueva, 0,52 s con la conexión abierta tras una pausa (0,12-0,2 s con
+  > `--red`); en Madrid (20-30 ms) el primero bajaría a unos 0,2-0,3 s. Con `--red`, la distancia solo pesa en el
+  > primer salto tras abrir un vídeo (unos 0,5 s). Recomendación de Claude: por los saltos no hace falta mudarse; que
+  > decida el precio. Opciones: quedarse como está;
   > la e2-micro en Madrid (unos 9–10 € al mes, casi todo con el crédito); o Hetzner (unos 4–5 € al mes de tu bolsillo,
   > 4 GB de memoria, en Europa: 12 canales o el servidor para más cosas; precios por comprobar en su web). Hecho cuando
   > eliges con esos datos.
+- [~] Tele, Móvil y Chrome · El audio carga al momento al saltar con las flechas (cuando puedas)
+  > Para ti: en el Chromecast, un VOD con «Audio completo», atrás 10 s con la flecha: vuelve a sonar casi al momento, sin
+  > la rueda de carga; en el móvil, igual con el botón de 10 s; y en Chrome, al saltar lejos en un VOD, «Audio
+  > recuperado» llega en menos de un segundo. Con `--red` puesto en el servidor, mejor aún. En el Chromecast, mirar
+  > también que el vídeo en 1440p no va a saltos (ahora guarda 20 s más en memoria). Medir: `docs/HERRAMIENTAS.md`,
+  > «Medir los saltos».
 
 ## Pruebas
 

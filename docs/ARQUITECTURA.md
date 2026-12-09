@@ -196,7 +196,14 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   buscador de la lupa (`LupaDeAjustes`, `BuscadorDeAjustes`), que busca con `CatalogoAjustes.buscar`. Una pantalla
   nueva de Ajustes las usa.
 - **Medir la sincronía:** `Depuracion.kt` (tele y móvil, por adb) y `tools/medir-sincronia.js`, que la calcula contra
-  el vídeo (ver `docs/HERRAMIENTAS.md`).
+  el vídeo (ver `docs/HERRAMIENTAS.md`). **Medir los saltos:** también `Depuracion.kt` (cada salto, sus descargas y
+  cuándo vuelve a sonar), en la versión final.
+- **Saltos con las flechas (tele y móvil):** `Saltos` (con su prueba): los dos reproductores guardan los últimos
+  `ATRAS_MS` vistos para volver atrás sin bajarlos otra vez, y la tele salta con la primera pulsación y junta solo las
+  seguidas (`Saltos.espera`). En la extensión, `asegurar()` (`content.js`) pide primero el trozo del segundo actual y
+  los siguientes cuando ya está.
+- **Red del servidor:** `poner_red` (`comun.sh`; `actualizar.sh --red`): que una conexión no vuelva a empezar despacio
+  tras una pausa, para que el audio llegue deprisa tras un salto.
 - **Iconos:** todos (app, cartel de la tele, marca de la cabecera, notificación, icono temático y extensión) salen de
   `tools/iconos/GenerarIconos.java`; el check avisa si alguno no coincide con lo que genera.
 - **Pruebas automáticas:** `tools/pruebas` (la extensión, en un navegador simulado, `navegador-simulado.js`) y `tv/app/src/test` (la app, en el

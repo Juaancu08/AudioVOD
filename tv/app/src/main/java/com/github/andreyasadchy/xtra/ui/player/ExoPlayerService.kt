@@ -710,6 +710,8 @@ class ExoPlayerService : BasePlaybackService() {
                             prefs().getString(C.PLAYER_BUFFER_PLAYBACK, "2000")?.toIntOrNull() ?: 2000,
                             prefs().getString(C.PLAYER_BUFFER_REBUFFER, "2000")?.toIntOrNull() ?: 2000
                         )
+                        // AudioVOD: lo último visto se guarda para volver atrás sin bajarlo otra vez (Saltos.kt).
+                        setBackBuffer(com.github.andreyasadchy.xtra.tv.Saltos.ATRAS_MS, true)
                     }.build()
                 )
                 setAudioAttributes(AudioAttributes.DEFAULT, prefs().getBoolean(C.PLAYER_AUDIO_FOCUS, false))

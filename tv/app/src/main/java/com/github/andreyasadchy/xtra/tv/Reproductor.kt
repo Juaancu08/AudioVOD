@@ -68,6 +68,8 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import android.os.SystemClock
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
@@ -198,6 +200,8 @@ class EstadoReproductor(
     )
 
     val player: ExoPlayer = Depuracion.preparar(context, ExoPlayer.Builder(context))
+        // Lo último visto se guarda: volver atrás con las flechas no baja otra vez vídeo ni audio (Saltos).
+        .setLoadControl(DefaultLoadControl.Builder().setBackBuffer(Saltos.ATRAS_MS, true).build())
         .setAudioAttributes(
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
             true,
@@ -492,10 +496,15 @@ class EstadoReproductor(
         guardar()
     }
 
-    /** Salto relativo; las pulsaciones seguidas se acumulan y se aplican juntas. */
+    /** Salto relativo: la primera pulsación salta ya; las que vienen seguidas se acumulan y se aplican juntas (Saltos). */
     fun saltar(deltaMs: Long) {
-        irA((objetivo ?: player.currentPosition) + deltaMs, espera = 300)
+        val ahora = SystemClock.elapsedRealtime()
+        val espera = Saltos.espera(ahora, ultimaPulsacion)
+        ultimaPulsacion = ahora
+        irA((objetivo ?: player.currentPosition) + deltaMs, espera)
     }
+
+    private var ultimaPulsacion: Long? = null
 
     fun irA(ms: Long, espera: Long = 0) {
         val destino = ms.coerceIn(0, (duracion - 2000).coerceAtLeast(0))

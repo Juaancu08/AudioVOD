@@ -7,6 +7,22 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-09 · Extensión y seguir por donde ibas, parte 2c-2: el salto con las flechas (Servidor 6)
+
+- Medido con la cuenta del usuario contra el servidor de verdad (la medida se queda: `Depuracion.kt`, «Medir los
+  saltos» en `docs/HERRAMIENTAS.md`). En la tele y el móvil, saltar atrás volvía a bajar el vídeo de Twitch y el audio:
+  de 0,8 a 2,5 s. Ahora guardan los últimos 20 s vistos y atrás 10 o 20 s no baja nada (de 0,36 a 0,82 s en la tele
+  virtual, de 0,40 a 0,57 s en el móvil). La tele ya no espera 0,3 s antes de cada salto: salta con la primera
+  pulsación y solo junta las seguidas.
+- La extensión, tras saltar lejos, pide primero solo el trozo de ese segundo (antes, tres a la vez) y suena en cuanto
+  llega, sin esperar a su reloj.
+- El servidor, tras unos segundos sin pedir nada, volvía a empezar cada conexión despacio (un trozo, 0,52 s en vez de
+  0,12-0,2 s): `actualizar.sh --red` lo quita, sin reiniciar nada, e `instalar.sh` ya lo pone.
+- La distancia a us-east1 (100 ms de ida y vuelta) pesa sobre todo en el primer salto tras abrir un vídeo: un trozo en
+  frío tarda 0,73 s, y en Madrid serían unos 0,2-0,3 s (Servidor 5).
+- Capturas de la tele y el móvil contra el servidor de verdad: Ajustes y «Servidor y aparatos», sin la pantalla de la
+  dirección.
+
 ## 2026-12-09 · Extensión y seguir por donde ibas, parte 2c-1: el servidor y la dirección dentro
 
 - El grabador (2.1.0) guarda las 180 grabaciones más recientes entre todos los canales, en vez de borrar por días; si

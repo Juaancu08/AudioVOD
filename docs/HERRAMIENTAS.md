@@ -150,6 +150,12 @@ La app de antes (AudioVOD, `com.audiovod.tv`, hasta la 0.2.3) es otra app para A
   comparar el mismo sonido en dos cargas sin más: en los VOD en fMP4 cada carga cuenta el tiempo desde una base que
   cambia entre 16 y 32 ms según el trozo por el que empieza (eso eran los «30 ms» del lote «Audio 3»); la herramienta
   mide el sonido contra los fotogramas de su propia carga.
+- **Medir los saltos** (tele y móvil, `Depuracion.kt`, también en la versión final): `adb shell setprop
+  log.tag.AudioVODsalto DEBUG` antes de abrir el vídeo y `adb logcat -v time -s AudioVODsalto:I`. Por cada salto anota
+  desde dónde y adónde, cada descarga (vídeo de Twitch o audio del servidor, con sus bytes y lo que tardó), y cuándo
+  vuelve la imagen y suena, en milisegundos desde el salto. En la tele, con los controles escondidos, las flechas
+  saltan 10 s. Las teclas de avance rápido van a la app que tenga Android como reproductor (en la tele virtual, la vieja
+  `com.audiovod.tv` si sigue instalada): usar las flechas.
 - **En 1440p:** hace falta sesión de Twitch iniciada (con un código en twitch.tv/activate) y el ajuste «Vídeo en 1440p
   (HEVC y AV1)».
 - **La tele de verdad es el Chromecast con Google TV** (Android 14, armeabi-v7a, HEVC y AV1), conectado al PC por USB:
@@ -253,6 +259,7 @@ de verdad:** nada se cambia sin el sí del usuario y nunca durante un directo.
 | Quitar lo viejo (al publicar la versión con la dirección dentro) | `sudo bash /opt/audio-vod/actualizar.sh --quitar-lo-viejo <dominio de DuckDNS>`: quita la dirección con la clave y ese dominio, sin tocar el grabador (vale con directo), comprueba y, si falla, vuelve solo. Para deshacerlo: `--volver-lo-viejo` |
 | Ponerlo aunque haya un directo | `sudo bash servidor/actualizar.sh --aunque-haya-directo`, solo con el sí del usuario: el reinicio deja un hueco de unos 15 s que el grabador nuevo rellena con el VOD en curso a los pocos minutos |
 | Volver a lo de antes | `sudo bash /opt/audio-vod/actualizar.sh --volver` (con un directo, solo añadiendo `--aunque-haya-directo`): grabador, servicios, `config.json`, cuentas, dominios y Caddyfile de antes de la última actualización |
+| Que la red no se enfríe entre trozos | `sudo bash /opt/audio-vod/actualizar.sh --red` (`--quitar-red` lo vuelve al valor normal de Linux): sin reiniciar nada, vale con directo. Tras unos segundos sin pedir nada, Linux vuelve a empezar cada conexión despacio y un trozo de audio tras un salto tarda 0,52 s en vez de 0,12-0,2 s. `instalar.sh` ya lo pone |
 | Añadir o quitar un dominio | `sudo bash /opt/audio-vod/actualizar.sh --dominio <nombre>` o `--quitar-dominio <nombre>`: reescribe Caddy y lo recarga sin cortar |
 | Instalar en una máquina nueva | `sudo bash servidor/instalar.sh <canal> <dominio> [otro dominio]` |
 

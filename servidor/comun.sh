@@ -253,6 +253,20 @@ comprobar_puesta() {
   return "$fallos"
 }
 
+# La red, sin enfriarse entre trozos: Linux, tras unos segundos sin mandar nada por una conexión, la vuelve a empezar
+# despacio, y cada trozo de audio tras un salto tardaba 0,52 s en vez de 0,12-0,2 s (medido el 2026-12-09 desde España).
+# Es un ajuste del sistema: se pone y se quita al momento, sin reiniciar nada (vale con directo).
+RED="${RED:-/etc/sysctl.d/90-audio-vod.conf}"
+poner_red() {
+  printf '%s\n' "# audio-vod: los trozos de audio salen deprisa también tras una pausa (al saltar en el vídeo)" \
+    "net.ipv4.tcp_slow_start_after_idle = 0" > "$RED"
+  sysctl -q -p "$RED"
+}
+quitar_red() {
+  rm -f "$RED"
+  sysctl -q -w net.ipv4.tcp_slow_start_after_idle=1
+}
+
 # Las cabeceras de https://$1$2, pidiéndolo a este mismo servidor. Con GET (la puerta no contesta a HEAD), sin el cuerpo.
 pedir_aqui() { curl -sS -o /dev/null -D - --max-time 15 --resolve "$1:443:127.0.0.1" "https://$1$2" 2>&1; }
 

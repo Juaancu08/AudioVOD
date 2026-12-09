@@ -61,6 +61,9 @@ for D in "$@"; do anadir_dominio "$D"; done
 echo "==> Configurando el servicio del grabador y sus temporizadores"
 poner_servicios
 
+echo "==> La red, sin enfriarse entre trozos (al saltar en el vídeo)"
+poner_red || echo "    (no se pudo: es solo una mejora, el resto sigue)" >&2
+
 echo "==> Abriendo los puertos 80 y 443 en el cortafuegos del servidor"
 if command -v iptables >/dev/null; then
   for P in 80 443; do

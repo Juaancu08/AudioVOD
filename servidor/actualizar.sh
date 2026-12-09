@@ -19,6 +19,8 @@
 #   sudo bash actualizar.sh --quitar-dominio NOMBRE   lo quita
 #   sudo bash actualizar.sh --cloudflare    pide el token y la zona de Cloudflare, los guarda (solo root) y añade el
 #                                           dominio a Caddy
+#   sudo bash actualizar.sh --red           que la red no se enfríe entre trozos (el audio carga antes tras un salto);
+#                                           sin reiniciar nada, vale con directo. --quitar-red lo vuelve al valor normal de Linux
 #   sudo bash actualizar.sh --streamlink    pone al día streamlink (lo lanza solo, cada semana, un temporizador)
 #   sudo bash actualizar.sh --cuenta NÚMERO NOMBRE   admite una cuenta de Twitch (su número: lo dice
 #                                           herramientas/probar_sesion_twitch.py) para entrar con su sesión
@@ -266,13 +268,15 @@ case "${1:-}" in
   --volver-lo-viejo) volver_lo_viejo ;;
   --cloudflare) cloudflare ;;
   --streamlink) streamlink_al_dia ;;
+  --red) poner_red; echo "Red puesta: $(sysctl -n net.ipv4.tcp_slow_start_after_idle) (0 = sin enfriarse)." ;;
+  --quitar-red) quitar_red; echo "Red con el valor normal de Linux." ;;
   --cuenta) poner_cuenta "${2:-}" "${3:-}"; echo "Cuenta ${3:-} admitida." ;;
   --quitar-dominio)
     [[ -n "${2:-}" ]] || { echo "Falta el dominio" >&2; exit 1; }
     quitar_dominio "$2"
     poner_caddy ;;
   --quitar-cuenta) quitar_cuenta "${2:-}"; echo "Cuenta ${2:-} quitada." ;;
-  *) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
 exit
 }

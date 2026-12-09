@@ -36,8 +36,10 @@ function rangos(lista) {
   return { length: unidos.length, start: i => unidos[i][0], end: i => unidos[i][1] };
 }
 
-function navegador(info) {
+// `opciones.retener`: los trozos no llegan hasta que la prueba los suelta (`soltar(nombre)`), como con un servidor lejos.
+function navegador(info, opciones = {}) {
   const pedidos = [];
+  const retenidos = new Map();  // nombre del trozo -> lo que lo entrega
   const anexados = [];          // [inicio, fin] de cada trozo puesto en el audio, en segundos del VOD
   const escuchasVideo = {};
   let alMensaje = null;
@@ -116,7 +118,18 @@ function navegador(info) {
     if (nombre === 'info.json') return respuesta(info);
     const trozo = info.trozos.find(t => t[0] === nombre);
     if (!trozo) return { ok: false, status: 404 };
-    return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(trozo[2]) };
+    const r = { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(trozo[2]) };
+    if (!opciones.retener) return r;
+    return new Promise(entregar => retenidos.set(nombre, () => entregar(r)));
+  }
+
+  // Entrega un trozo retenido y deja correr lo que dispara (sin mover el reloj de la extensión).
+  async function soltar(nombre) {
+    const entregar = retenidos.get(nombre);
+    if (!entregar) throw new Error('no se ha pedido ' + nombre);
+    retenidos.delete(nombre);
+    entregar();
+    for (let i = 0; i < 20; i++) await esperar();
   }
   const respuesta = j => ({ ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(j)) });
 
@@ -177,11 +190,21 @@ function navegador(info) {
     if (a && !a.paused) a.currentTime = t;
     for (let i = 0; i < 5; i++) await tic();
   }
-  return { video, audios, anexados, pedidos, ganancias, constantes, documento, estado, irA, tic, esperar };
+  // Un salto del vídeo como en Chrome: avisa con «seeking» y «seeked» (la extensión los escucha), sin mover el reloj.
+  async function saltarA(t) {
+    video.currentTime = t;
+    for (const ev of ['seeking', 'seeked']) {
+      for (const f of escuchasVideo[ev] || []) f();
+      for (let i = 0; i < 20; i++) await esperar();
+    }
+  }
+  const retenidosAhora = () => [...retenidos.keys()];
+  return { video, audios, anexados, pedidos, ganancias, constantes, documento, estado, irA, tic, esperar, soltar, saltarA,
+    retenidosAhora };
 }
 
-async function arrancar(info) {
-  const n = navegador(info);
+async function arrancar(info, opciones) {
+  const n = navegador(info, opciones);
   for (let i = 0; i < 20; i++) await n.esperar();
   assert.equal(n.estado().estado, 'lista', 'la extensión encuentra la grabación');
   return n;

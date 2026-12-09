@@ -177,6 +177,22 @@ class Comun(unittest.TestCase):
         self.assertEqual(d, {"cuentas": {"111": "yo2"}})
         self.assertNotEqual(self.bash("poner_cuenta abc yo").returncode, 0)   # el número, no el nombre
 
+    def test_red_sin_enfriarse_entre_trozos(self):
+        # Sin esto, tras unos segundos sin pedir nada la conexión vuelve a empezar despacio: un trozo de audio pasa de
+        # 0,12-0,2 s a 0,52 s (medido el 2026-12-09). Un «sysctl» de mentira apunta qué se pide.
+        sysctl = self.dir / "bin" / "sysctl"
+        sysctl.write_text('#!/bin/sh\necho "$@" >> "%s/sysctl.log"\n' % self.dir.as_posix(), newline="\n")
+        sysctl.chmod(0o755)
+        conf = self.dir / "etc" / "90-audio-vod.conf"
+        r = self.bash('RED="%s"; poner_red; poner_red' % conf.as_posix())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(conf.read_text().strip().splitlines()[-1], "net.ipv4.tcp_slow_start_after_idle = 0")
+        self.assertIn("-p", (self.dir / "sysctl.log").read_text())
+        r = self.bash('RED="%s"; quitar_red' % conf.as_posix())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse(conf.exists())
+        self.assertIn("net.ipv4.tcp_slow_start_after_idle=1", (self.dir / "sysctl.log").read_text())
+
     def test_sin_dominios_no_escribe_nada(self):
         r = self.bash("caddyfile")
         self.assertNotEqual(r.returncode, 0)

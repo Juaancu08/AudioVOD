@@ -351,6 +351,11 @@
             await this.anexar(tr, datos);
           }
         });
+        // Si es el trozo de lo que se está viendo (tras un salto), que suene ya, sin esperar al reloj.
+        if (this.video && this.viva) {
+          const t = this.video.currentTime + (Number(cfg.ajusteMs) || 0) / 1000;
+          if (t >= tr.ini && t < tr.fin) this.tick();
+        }
       } catch (e) {
         tr.fallos = (tr.fallos || 0) + 1;
         tr.noAntes = Date.now() + Math.min(30000, 1000 * 2 ** (tr.fallos - 1));   // 1 s, 2 s, 4 s… hasta 30 s
@@ -364,10 +369,15 @@
     }
 
     // Pide lo que haga falta alrededor de t. Devuelve true si hay grabación para ese instante.
+    // La primera vez que falta el trozo de t (tras un salto) se pide solo ese: los de después compartirían la conexión y
+    // lo retrasarían (con el servidor lejos, es lo que más tarda). En cuanto llega, o si ya ha fallado alguna vez (que
+    // un trozo roto no deje sin precargar los siguientes), se piden también los de después.
     asegurar(t) {
       const i = this.indiceDe(t);
       if (i < 0) return false;
-      const hasta = Math.min(i + TROZOS_POR_DELANTE, this.trozos.length);
+      const actual = this.trozos[i];
+      const todos = actual.cargado || actual.fallos > 0;
+      const hasta = todos ? Math.min(i + TROZOS_POR_DELANTE, this.trozos.length) : i + 1;
       const ahora = Date.now();
       for (let k = i; k < hasta; k++) {
         const tr = this.trozos[k];

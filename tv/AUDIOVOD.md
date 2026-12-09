@@ -36,7 +36,8 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `BarraAjustes.kt` | Cada pantalla de Ajustes del móvil con la barra grande de Material que encoge el título al bajar (`PantallaDeAjustes`), y la lupa con el buscador a pantalla completa (`LupaDeAjustes`, `BuscadorDeAjustes`) |
 | `TemaMovil.kt` | Claro u oscuro: la fila «Tema» (Automático, Claro, Oscuro) y la regla que siguen nuestras pantallas y las de Xtra; la tele, siempre oscura (probado en el PC) |
 | `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Botones, tarjetas, iconos, colores, tipografías y formatos |
-| `Depuracion.kt` | Medición de sincronía en la tele y el móvil (sonido y fotogramas), desactivada salvo que se pida por adb |
+| `Depuracion.kt` | Medición de sincronía (sonido y fotogramas) y de los saltos (descargas y cuándo vuelve a sonar) en la tele y el móvil, desactivadas salvo que se pidan por adb |
+| `Saltos.kt` | Sin Android, probado en el PC: lo ya visto que guardan los reproductores para volver atrás sin bajarlo otra vez y cuándo junta la tele las pulsaciones seguidas |
 | `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub (solo `Reswitch.apk`, `ARCHIVO_APK`) y las instala |
 | `VersionNueva.kt` | Buscar e instalar a mano una versión nueva con su estado (en la tele y en Ajustes del móvil), dentro del ViewModel de cada uno |
 | `GuardarServidorActivity.kt` | El modo escondido de pruebas: otra dirección del servidor con el enlace `audiovod://servidor?url=…` (por adb), que pregunta antes; sin `url`, vuelve a la que trae la app |
@@ -61,7 +62,7 @@ Archivos de Xtra tocados, a propósito pocos:
   nuestras y ya no están en memoria (`AvodMovil.perdida`), `loadVideo` lo prepara otra vez, como al abrir el vídeo.
   La posición donde empieza un VOD sale de `Repositorio.posicion` (la de tu cuenta de Twitch y, si no, la del
   aparato), y `savePosition` y `updateSavedPosition` la mandan también a Twitch con `Repositorio.avisarTwitch`.
-  Al construir el reproductor, `Depuracion.preparar` y `Depuracion.vigilar` enganchan la medida de sincronía (solo hace algo si se activa por adb). Tras cargar un VOD, una línea arranca `AvodMovil.vigilar`, que cambia
+  Al construir el reproductor, `Depuracion.preparar` y `Depuracion.vigilar` enganchan las medidas de sincronía y de saltos (solo hacen algo si se activan por adb), y su `DefaultLoadControl` guarda lo último visto (`setBackBuffer` con `Saltos.ATRAS_MS`). Tras cargar un VOD, una línea arranca `AvodMovil.vigilar`, que cambia
   de lista en el mismo punto al entrar y al salir de cada hueco de la grabación. Las listas del VOD y del directo se
   piden con `Repositorio.listaVod` y `urlDirecto`,
   como en la tele, y sin los intermediarios contra anuncios de Xtra: piden la lista sin la sesión y Twitch entonces no
