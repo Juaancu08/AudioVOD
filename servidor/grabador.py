@@ -34,7 +34,7 @@ from pathlib import Path
 from formatos import audio_de_trozo, info_init, iso_a_unix, parse_lista, primera_marca
 
 # Sube con cada cambio del grabador: la enseñan el registro y `estado.json`, y la comprueba `actualizar.sh`.
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 
 CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko"  # identificador público de la web de Twitch
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
@@ -93,6 +93,11 @@ def escribir_atomico(ruta, datos):
         f.flush()
         os.fsync(f.fileno())
     os.replace(tmp, ruta)
+
+
+def tamano(carpeta):
+    """Lo que ocupa una carpeta, en bytes."""
+    return sum(f.stat().st_size for f in Path(carpeta).rglob("*") if f.is_file())
 
 
 def leer_info(carpeta):
@@ -169,34 +174,52 @@ class Indice:
                 salida.append((g["canal"], self.raiz / clave))
         return salida
 
-    def limpiar(self, dias):
-        if dias <= 0:
+    def _borrar(self, clave, motivo, *args):
+        shutil.rmtree(self.raiz / clave, ignore_errors=True)
+        del self.datos[clave]
+        log.info(motivo, clave, *args)
+
+    def limpiar(self, maximo):
+        """Guarda las `maximo` grabaciones más recientes entre todos los canales (las en curso cuentan, pero nunca se
+        borran): lo demás, fuera. Con 0, no borra nada."""
+        if maximo <= 0:
             return
-        limite = time.time() - dias * 86400
         with self.lock:
-            for clave, g in list(self.datos.items()):
-                if g["inicio"] < limite and not g["en_directo"]:
-                    shutil.rmtree(self.raiz / clave, ignore_errors=True)
-                    del self.datos[clave]
-                    log.info("Borrada la grabación antigua %s", clave)
+            orden = sorted(self.datos.items(), key=lambda par: -par[1]["inicio"])
+            sobran = len(orden) - maximo
+            for clave, g in reversed(orden):
+                if sobran <= 0:
+                    break
+                if not g["en_directo"]:
+                    self._borrar(clave, "Borrada la grabación más antigua %s (se guardan las %d más recientes)",
+                                 maximo)
+                    sobran -= 1
             self._escribir()
 
-    def liberar(self, gb_minimos):
-        """Si queda poco disco, borra las grabaciones terminadas más antiguas. Devuelve los GB libres."""
-        libre = shutil.disk_usage(self.raiz).free / 2**30
-        if libre >= gb_minimos:
+    def liberar(self, pct_maximo):
+        """Si el disco está lleno al `pct_maximo` % o más, borra las grabaciones terminadas más antiguas hasta bajar
+        de ahí. Devuelve los GB libres."""
+        def medir():
+            u = shutil.disk_usage(self.raiz)
+            return u.free / 2**30, 100 * (u.total - u.free) / u.total, u.total
+
+        libre, usado, total = medir()
+        if usado < pct_maximo:
             return libre
         with self.lock:
+            # Si ni borrando todas las terminadas se bajaría de ahí, el disco lo llena otra cosa: no se borra ninguna
+            sobra = (usado - pct_maximo) / 100 * total
+            if sum(tamano(self.raiz / c) for c, g in self.datos.items() if not g["en_directo"]) <= sobra:
+                log.error("Disco al %d %% y las grabaciones no bastan para bajar del %d %%: lo llena otra cosa; "
+                          "no se borra ninguna.", round(usado), pct_maximo)
+                return libre
             for clave, g in sorted(self.datos.items(), key=lambda par: par[1]["inicio"]):
-                if libre >= gb_minimos:
+                if usado < pct_maximo:
                     break
                 if g["en_directo"]:
                     continue
-                shutil.rmtree(self.raiz / clave, ignore_errors=True)
-                del self.datos[clave]
-                libre = shutil.disk_usage(self.raiz).free / 2**30
-                log.warning("Poco espacio en disco: borrada la grabación más antigua %s (quedan %.1f GB libres)",
-                            clave, libre)
+                self._borrar(clave, "Disco al %d %%: borrada la grabación más antigua %s", round(usado))
+                libre, usado, _ = medir()
             self._escribir()
         return libre
 
@@ -700,16 +723,46 @@ class Canal:
 
 # ---------------------------------------------------------------- configuración y estado
 
-DEFECTO = {"canales": [], "carpeta": "datos", "dias_retencion": 30, "segundos_por_trozo": 30,
-           "segundos_entre_comprobaciones": 45, "streamlink": "streamlink", "oauth_token": "",
-           "gb_libres_minimos": 3}
+DEFECTO = {"canales": [], "carpeta": "datos", "grabaciones_maximas": 180, "disco_maximo_pct": 90,
+           "segundos_por_trozo": 30, "segundos_entre_comprobaciones": 45, "streamlink": "streamlink",
+           "oauth_token": ""}
+VIEJAS = ("dias_retencion", "gb_libres_minimos")   # opciones de antes de 2c (borrar por días): ya no valen
+NUEVAS = ("grabaciones_maximas", "disco_maximo_pct")
 
 
 def leer_config(ruta):
     cfg = dict(DEFECTO)
     cfg.update(json.loads(Path(ruta).read_text("utf-8")))
+    for v in VIEJAS:
+        cfg.pop(v, None)
     cfg["canales"] = sorted({c.lower().strip() for c in cfg["canales"] if c.strip()})
     return cfg
+
+
+def migrar_config(ruta):
+    """Quita de `config.json` las opciones viejas y pone las nuevas con su valor de fábrica, sin tocar lo demás ni su
+    dueño y permisos (lleva la sesión de Twitch). Devuelve si cambió algo. Lo usa `actualizar.sh`."""
+    ruta = Path(ruta)
+    datos = json.loads(ruta.read_text("utf-8"))
+    nuevo = {k: v for k, v in datos.items() if k not in VIEJAS}
+    for k in NUEVAS:
+        nuevo.setdefault(k, DEFECTO[k])
+    if nuevo == datos:
+        return False
+    st = ruta.stat()
+    tmp = ruta.with_name(ruta.name + ".tmp")
+    # El temporal nace ya con los permisos del bueno: lleva la sesión de Twitch
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, st.st_mode & 0o777)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(json.dumps(nuevo, indent=2, ensure_ascii=False) + "\n")
+    os.chmod(tmp, st.st_mode & 0o7777)
+    if hasattr(os, "chown"):
+        try:
+            os.chown(tmp, st.st_uid, st.st_gid)
+        except PermissionError:
+            pass
+    os.replace(tmp, ruta)
+    return True
 
 
 class Vigilante:
@@ -809,9 +862,13 @@ def main():
     ap.add_argument("--servir", type=int, metavar="PUERTO", help="sirve las grabaciones en localhost (pruebas)")
     ap.add_argument("--detalle", action="store_true", help="registro más detallado")
     ap.add_argument("--version", action="store_true", help="dice la versión y sale")
+    ap.add_argument("--migrar-config", metavar="RUTA", help="pone al día config.json (lo usa actualizar.sh) y sale")
     a = ap.parse_args()
     if a.version:
         print(VERSION)
+        return
+    if a.migrar_config:
+        print("cambiada" if migrar_config(a.migrar_config) else "al día")
         return
 
     cfg = leer_config(a.config) if a.config else dict(DEFECTO)
@@ -852,11 +909,11 @@ def main():
         ahora = time.time()
         if ahora - ultima_limpieza > 3600:
             ultima_limpieza = ahora
-            indice.limpiar(cfg["dias_retencion"])
+            indice.limpiar(cfg["grabaciones_maximas"])
         if ahora - ultimo_espacio > 60:
             ultimo_espacio = ahora
             try:
-                libre = indice.liberar(cfg["gb_libres_minimos"])
+                libre = indice.liberar(cfg["disco_maximo_pct"])
                 if libre < 0.5 and not SIN_ESPACIO.is_set():
                     log.error("Disco casi lleno (%.2f GB libres) y no queda nada antiguo que borrar.", libre)
                     SIN_ESPACIO.set()

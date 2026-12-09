@@ -159,7 +159,7 @@ fun PantallaPrincipal(m: Modelo) {
                 ) { Texto("Versión ${m.actualizacion!!.numero} en Ajustes", tam = 13, peso = 600, color = Col.AcentoTexto, lineas = 1) }
             }
             when {
-                !m.servidorConfigurado -> Estado("Servidor sin configurar", Col.Rojo)
+                !m.servidorConfigurado -> Estado("Sin servidor", Col.Rojo)
                 m.servidorOk == true && m.resumenServidor?.bien == false -> Estado(m.resumenServidor!!.linea, Col.Rojo)
                 m.servidorOk == true -> Estado("Servidor conectado", Col.Verde)
                 m.servidorOk == false -> Estado(m.resumenServidor?.linea ?: "Servidor sin conexión", Col.Rojo)
@@ -351,14 +351,11 @@ private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, foco
         }
 
         if (!m.servidorConfigurado) {
-            // Sin vídeo que enseñar, la portada ya da la bienvenida con el mismo botón.
+            // Una copia de Reswitch compilada sin la dirección del servidor (sin el secreto de GitHub). Sin vídeo que
+            // enseñar, la portada ya lo dice.
             if (video != null) Column(Modifier.padding(horizontal = 64.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Texto("Falta la dirección de tu servidor de grabaciones", tam = 20, peso = 600)
-                Texto(
-                    "Sin ella todo funciona, pero los vídeos suenan con el audio de Twitch y sus silencios.",
-                    tam = 15, color = Col.Texto3,
-                )
-                Boton("Poner servidor", { m.abrir(Pantalla.Servidor) }, alto = 46, tam = 15, icono = Ico.Tuerca)
+                Texto("Sin servidor de grabaciones", tam = 20, peso = 600)
+                Texto(AccesoServidor.SIN_CONFIGURAR, tam = 15, color = Col.Texto3)
             }
         } else if (m.servidorOk == false && m.elementos.isEmpty()) {
             // Sin vídeo que enseñar, la portada ya lo cuenta con el mismo botón.
@@ -405,8 +402,8 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
                 when {
                     !m.servidorConfigurado -> {
                         Texto("Bienvenido a Reswitch", tam = 26, peso = 700, fuente = Grotesk)
-                        Texto("Pon la dirección de tu servidor para recuperar el audio silenciado de los VOD.", tam = 17, color = Col.Texto3)
-                        Boton("Poner servidor", { m.abrir(Pantalla.Servidor) }, foco = foco, icono = Ico.Tuerca)
+                        Texto(AccesoServidor.SIN_CONFIGURAR, tam = 17, color = Col.Texto3)
+                        Boton("Reintentar", { m.reintentar() }, foco = foco, icono = Ico.Reintentar)
                     }
                     m.cargando -> Texto("Cargando…", tam = 22, color = Col.Texto3)
                     m.servidorOk == false -> {
@@ -779,8 +776,8 @@ private fun Ajustes(m: Modelo) {
                 m.servidorOk == null || m.resumenServidor == null -> "Comprobando…"
                 else -> m.resumenServidor!!.let { "${it.titulo}. ${it.detalle}" }
             },
-            if (m.servidorConfigurado) "Cambiar" else "Poner servidor",
-        ) { m.abrir(Pantalla.Servidor) }
+            "Reintentar",
+        ) { m.reintentar() }
         val v = m.actualizacion
         val progreso = m.progresoActualizacion
         FilaAjuste(

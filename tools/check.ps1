@@ -61,6 +61,43 @@ if (-not (Invoke-Paso 'Repositorio: nada privado en git' $root {
     }
 })) { $fallos += 'Repositorio: datos privados en git' }
 
+# --- La dirección del servidor va dentro de la app y la extensión solo al publicar (secreto RESWITCH_SERVIDOR): en git,
+# nunca. Se lee de privado/ (si está) y se busca en lo que va a git, sin enseñarla.
+if (-not (Invoke-Paso 'Repositorio: la dirección del servidor no entra en git' $root {
+    $buscar = @()
+    if (Test-Path privado\servidor.txt) {
+        $buscar += ([uri]((Get-Content -Raw privado\servidor.txt).Trim())).Host
+    }
+    if (Test-Path privado\PRIVADO.md) {
+        $privado = Get-Content -Raw privado\PRIVADO.md
+        $buscar += [regex]::Matches($privado, 'IP `([0-9.]+)`') | ForEach-Object { $_.Groups[1].Value }
+        $buscar += [regex]::Matches($privado, '[a-z0-9-]+\.duckdns\.org') | ForEach-Object { $_.Value }
+    }
+    $buscar = $buscar | Where-Object { $_ } | Sort-Object -Unique
+    $nuevos = @(git ls-files --others --exclude-standard)
+    $hallados = @()
+    foreach ($b in $buscar) {
+        $hallados += @(git grep -l -i -F $b)
+        $hallados += $nuevos | Where-Object { (Get-Content -Raw $_ -ErrorAction SilentlyContinue) -like "*$b*" }
+    }
+    $hallados = $hallados | Where-Object { $_ } | Sort-Object -Unique
+    $global:LASTEXITCODE = 0   # git grep sale con 1 cuando no encuentra nada, que es lo bueno
+    if ($hallados) {
+        Write-Host ('   Llevan la dirección, la IP o el dominio viejo del servidor: ' + ($hallados -join ', ')) -ForegroundColor Red
+        $global:LASTEXITCODE = 1
+    }
+    # Y la extensión de git la trae vacía: la pone publicar.yml
+    if ((Get-Content -Raw extension\direccion.js) -notmatch "(?m)^var RESWITCH_DIRECCION = '';\s*$") {
+        Write-Host '   extension/direccion.js tiene que ir vacía en git (la dirección la pone publicar.yml)' -ForegroundColor Red
+        $global:LASTEXITCODE = 1
+    }
+    if (-not $buscar) {
+        Write-Host '   Aviso: sin privado/servidor.txt ni privado/PRIVADO.md no se vigila ninguna dirección' -ForegroundColor Yellow
+    } else {
+        Write-Host "   $($buscar.Count) direcciones vigiladas"
+    }
+})) { $fallos += 'Repositorio: dirección del servidor en git' }
+
 # --- Direcciones: el repositorio es Mvrex/Reswitch. La cuenta vieja solo vale en la historia (GitHub redirige mientras
 # nadie coja ese nombre; si alguien lo coge, lo que apunte allí deja de ver actualizaciones).
 if (-not (Invoke-Paso 'Direcciones: el repositorio de siempre, sin la cuenta vieja' $root {

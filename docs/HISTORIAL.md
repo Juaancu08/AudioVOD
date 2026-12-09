@@ -7,6 +7,18 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-09 · Extensión y seguir por donde ibas, parte 2c-1: el servidor y la dirección dentro
+
+- El grabador (2.1.0) guarda las 180 grabaciones más recientes entre todos los canales, en vez de borrar por días; si
+  el disco llega antes al 90 %, borra las más antiguas hasta bajar de ahí. Nunca una que se está grabando.
+- La app y la extensión traen dentro la dirección del servidor (del secreto `RESWITCH_SERVIDOR` de GitHub, nunca en
+  git): ya no hay que escribirla. Para pruebas, un modo escondido (un enlace por adb en la app, Alt+S en la extensión).
+- Poner en el servidor de una vez, con vuelta atrás: el grabador, la puerta, Caddy con el audio con permiso y las
+  cuentas, comprobando que responde; si algo falla, vuelve solo. Lo viejo (DuckDNS y la dirección con la clave) sigue
+  hasta publicar, y se quita entonces con su propio paso (`--quitar-lo-viejo`), también con vuelta atrás.
+- El check vigila que la dirección, la IP o el dominio viejo del servidor no entran en git (Pruebas 5).
+- Sin poner aún en el servidor ni publicar. El salto con las flechas, en 2c-2.
+
 ## 2026-12-09 · Extensión y seguir por donde ibas, parte 2b-2b: la app entra con Twitch (Servidor 4)
 
 - La app de la tele y el móvil entra en tu servidor con la cuenta de Twitch que ya tiene abierta, sin clave: el

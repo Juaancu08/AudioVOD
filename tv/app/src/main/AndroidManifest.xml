@@ -71,7 +71,8 @@
             android:label="Ajustes"
             android:theme="@style/DarkTheme"
             android:exported="false" />
-        <!-- AudioVOD: guardar la dirección del servidor compartiéndola desde otra app o con un enlace audiovod:// -->
+        <!-- AudioVOD: el modo escondido de pruebas, cambiar la dirección del servidor con un enlace audiovod:// (por adb;
+             sin BROWSABLE, una web no puede abrirlo) -->
         <activity
             android:name=".tv.GuardarServidorActivity"
             android:label="Reswitch: servidor"
@@ -79,14 +80,8 @@
             android:excludeFromRecents="true"
             android:exported="true">
             <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="audiovod" android:host="servidor" />
             </intent-filter>
         </activity>

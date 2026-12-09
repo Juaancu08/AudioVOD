@@ -29,10 +29,9 @@ la misma marca de tiempo interna, así que cada trozo se coloca en su segundo si
 Todo está en la [última versión](https://github.com/Mvrex/Reswitch/releases/latest). Hace falta
 tener ya un servidor grabando (más abajo) y su dirección con la clave.
 
-**Tele, Chromecast o móvil Android:** descarga `Reswitch.apk` e instálalo. La primera vez pide la
-dirección de tu servidor (en la tele, Ajustes → Servidor de grabaciones; en el móvil, Ajustes → Dirección del
-servidor, donde un interruptor lo apaga sin borrarla); en el móvil también puedes copiarla y
-compartirla con «Reswitch: servidor». Después la app avisa de las versiones nuevas y se actualiza sola,
+**Tele, Chromecast o móvil Android:** descarga `Reswitch.apk` e instálalo y entra con tu cuenta de
+Twitch: la dirección del servidor ya va dentro (se mete al publicar, desde el secreto `RESWITCH_SERVIDOR` del
+repositorio; ver `docs/HERRAMIENTAS.md`) y solo entran las cuentas admitidas en el servidor. Después la app avisa de las versiones nuevas y se actualiza sola,
 sin perder nada. Si tienes la app de antes, AudioVOD (hasta la 0.2.3), es otra app: desinstálala y
 pon el servidor en Reswitch ([`docs/MUDANZA.md`](docs/MUDANZA.md)).
 
@@ -40,7 +39,7 @@ pon el servidor en Reswitch ([`docs/MUDANZA.md`](docs/MUDANZA.md)).
 
 1. En la página `chrome://extensions` que se abre, activa «Modo de desarrollador».
 2. Pulsa «Cargar descomprimida» y pega la ruta, que ya está copiada.
-3. Pulsa el icono de Reswitch en la barra de Chrome: te da la bienvenida y te lleva a poner tu servidor.
+3. Pulsa el icono de Reswitch en la barra de Chrome: te da la bienvenida y entras con tu cuenta de Twitch.
 
 Después se pone al día sola: el instalador deja una tarea de Windows que cada hora baja la versión
 nueva a la misma carpeta, y la extensión la usa. Si alguna vez no llega, vuelve a abrir
@@ -96,7 +95,8 @@ En Windows, con `instalar-extension.cmd` (arriba). A mano, en cualquier sistema:
 
 1. Abre `chrome://extensions` y activa **Modo de desarrollador** (arriba a la derecha).
 2. Pulsa **Cargar descomprimida** y elige la carpeta `extension`.
-3. Pulsa el icono de Reswitch, «Poner mi servidor», pega la dirección del servidor y pulsa **Conectar**.
+3. Abre twitch.tv con tu cuenta, pulsa el icono de Reswitch y **Entrar con Twitch**. La dirección del servidor
+   ya va dentro de la extensión publicada.
 
 A partir de ahí no hay que hacer nada. Los VOD con grabación llevan el icono de Reswitch en su
 miniatura, y al abrir uno suena tu grabación. El botón de Reswitch del reproductor, junto al
@@ -111,13 +111,14 @@ controlando con los botones de Twitch. Donde no haya grabación suena el audio n
 | Opción | Para qué |
 |---|---|
 | `canales` | Lista de canales a vigilar. Puedes poner varios. |
-| `dias_retencion` | Días que se conservan las grabaciones (30). Ponlo a 0 para no borrar nunca. |
+| `grabaciones_maximas` | Cuántas grabaciones se guardan, entre todos los canales (180): al llegar una más, se borra la más antigua. 0 = no borrar nunca. |
+| `disco_maximo_pct` | Si el disco llega a este porcentaje (90) antes, se borran también las más antiguas hasta bajar de ahí. |
 | `oauth_token` | Opcional. Tu sesión de Twitch, para grabar sin cortes por anuncios si estás suscrito al canal o tienes Turbo. |
 
 Tras cambiar algo: `sudo systemctl restart audio-vod`.
 
 **Espacio:** un directo de 8 horas ocupa unos 600–800 MB. El disco gratuito de Oracle (unos 47 GB)
-da para aproximadamente 60 directos de ese tamaño; ajusta `dias_retencion` según lo que emita el canal.
+da para aproximadamente 60 directos de ese tamaño; ajusta `grabaciones_maximas` a tu disco.
 
 ## Límites que conviene conocer
 

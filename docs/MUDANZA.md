@@ -22,10 +22,7 @@ extensión de Chrome no cambia.
    `Reswitch.apk` y ábrelo. Si Android pide permiso para instalar apps desde el navegador, dáselo. Si avisa de que es de
    un desarrollador que no conoce, instálala igualmente: es la tuya. (La app de antes avisará de una versión nueva: no
    hace falta usar ese aviso.)
-2. **Pon el servidor.** Copia la dirección, y en Reswitch, Ajustes → Servidor y aparatos → Dirección del servidor →
-   pégala. También vale compartirla con «Reswitch: servidor». (Desde la parte 2c la dirección irá dentro de la app y
-   este paso desaparece; hasta poner allí la puerta, la app nueva no acepta el servidor de verdad.)
-3. **Entra en Twitch** desde la app, como en Xtra.
-4. **Desinstala la de antes.** Mantén pulsado el icono de AudioVOD → Desinstalar.
+2. **Entra en Twitch** desde la app, como en Xtra. La dirección del servidor ya va dentro: no hay que ponerla.
+3. **Desinstala la de antes.** Mantén pulsado el icono de AudioVOD → Desinstalar.
 
 Hecho: a partir de aquí Reswitch avisa de las versiones nuevas y se actualiza sola, como antes.

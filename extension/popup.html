@@ -119,12 +119,12 @@
   <section id="vistaConectar" hidden>
     <div class="barra">
       <button class="volver" id="volver" type="button" aria-label="Volver"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <span class="nombre">Tu servidor</span>
+      <span class="nombre">Servidor de pruebas</span>
     </div>
     <form class="formulario" id="formulario">
-      <label class="t2" for="servidor">Dirección del servidor</label>
-      <input type="text" id="servidor" placeholder="https://tu-servidor.org" spellcheck="false" autocomplete="off">
-      <span class="t2" id="prueba" role="status">La que te dio el instalador. Se guarda solo en este Chrome.</span>
+      <label class="t2" for="servidor">Otra dirección del servidor</label>
+      <input type="text" id="servidor" placeholder="Vacía: la de Reswitch" spellcheck="false" autocomplete="off">
+      <span class="t2" id="prueba" role="status"></span>
       <div class="acciones"><button class="lleno" type="submit" id="conectar">Entrar con Twitch</button></div>
     </form>
   </section>
@@ -137,7 +137,7 @@
 
     <div class="sec">Servidor</div>
     <div class="grupo">
-      <div class="fila"><span class="punto" id="punto"></span><span class="txt"><span class="t1" id="servidorTitulo"></span><span class="t2" id="servidorInfo"></span></span><button class="texto-boton" id="cambiar" type="button">Cambiar</button></div>
+      <div class="fila"><span class="punto" id="punto"></span><span class="txt"><span class="t1" id="servidorTitulo"></span><span class="t2" id="servidorInfo"></span></span></div>
       <div class="fila"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="txt"><span class="t1">Entraste con Twitch</span><span class="t2" id="cuenta"></span></span></div>
     </div>
 
@@ -160,6 +160,7 @@
   </section>
 
   <script src="servidor.js"></script>
+  <script src="direccion.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,7 +1,8 @@
 {
   "canales": ["nombre_del_canal"],
   "carpeta": "/var/lib/audio-vod/datos",
-  "dias_retencion": 30,
+  "grabaciones_maximas": 180,
+  "disco_maximo_pct": 90,
   "segundos_por_trozo": 30,
   "segundos_entre_comprobaciones": 45,
   "streamlink": "/opt/audio-vod/venv/bin/streamlink",

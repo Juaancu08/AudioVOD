@@ -18,9 +18,10 @@ function servidorJs() {
   return ctx.ReswitchServidor;
 }
 
-// Chrome de mentira con el servidor de mentira detrás. `cuenta`: la sesión de Twitch de la cookie (null, sin sesión).
-function montar({ direccion = 'https://mi-servidor.org/clave-vieja', cuenta = 'ses-yo', login = 'yo', guardado = {} } = {}) {
-  const almacen = { servidor: direccion, ...guardado };
+// Chrome de mentira con el servidor de mentira detrás. `direccion`: la que trae la extensión (direccion.js, la pone
+// publicar.yml); `cuenta`: la sesión de Twitch de la cookie (null, sin sesión).
+function montar({ direccion = 'https://mi-servidor.org', cuenta = 'ses-yo', login = 'yo', guardado = {} } = {}) {
+  const almacen = { ...guardado };
   const cookies = { 'auth-token': cuenta, login };
   const pedidos = [];
   const servidor = {
@@ -93,6 +94,7 @@ function montar({ direccion = 'https://mi-servidor.org/clave-vieja', cuenta = 's
   ctx.self = ctx;
   ctx.importScripts = (...archivos) => {
     for (const a of archivos) vm.runInContext(fs.readFileSync(path.join(DIR, a), 'utf8'), ctx, { filename: a });
+    if (archivos.includes('direccion.js')) ctx.RESWITCH_DIRECCION = direccion;   // en git va vacía
   };
   vm.runInContext(fs.readFileSync(path.join(DIR, 'fondo.js'), 'utf8'), ctx, { filename: 'fondo.js' });
 
@@ -241,6 +243,15 @@ test('la dirección se lee como origen: con o sin clave, con o sin barra final',
   assert.equal(S.origen(''), '');
 });
 
+test('la dirección de dentro, salvo la del modo de pruebas (como la app)', () => {
+  const S = servidorJs();
+  assert.equal(S.direccionEnUso('', 'https://dentro.org'), 'https://dentro.org');
+  assert.equal(S.direccionEnUso(undefined, 'https://dentro.org/'), 'https://dentro.org');
+  assert.equal(S.direccionEnUso('http://localhost:8787', 'https://dentro.org'), 'http://localhost:8787');
+  assert.equal(S.direccionEnUso('basura', 'https://dentro.org'), 'https://dentro.org');
+  assert.equal(S.direccionEnUso('', ''), '');
+});
+
 test('el estado del servidor se cuenta como en la propuesta de Design', () => {
   const S = servidorJs();
   const ahora = 1_000_000;
@@ -275,7 +286,7 @@ test('si se queda sin acceso con un permiso viejo, lo olvida y no repite la entr
 test('al cambiar de servidor no se usa ni el permiso ni el aparato del anterior', async () => {
   const m = montar();
   await m.mandar({ tipo: 'pedir', ruta: 'indice.json' });
-  m.almacen.servidor = 'https://otro-servidor.org';
+  m.almacen.servidorAMano = 'https://otro-servidor.org';
   await m.mandar({ tipo: 'pedir', ruta: 'indice.json' });
   const ultima = m.pedidos.filter(p => p.url.endsWith('/entrar')).pop();
   assert.equal(ultima.url, 'https://otro-servidor.org/entrar');
@@ -321,20 +332,35 @@ test('tras «demasiados intentos» ni la ventana ni un cambio de cookie insisten
 test('probar una dirección que no responde no pierde el permiso ni el aparato del servidor bueno', async () => {
   const m = montar();
   await m.mandar({ tipo: 'pedir', ruta: 'indice.json' });
-  m.almacen.servidor = 'https://mala.invalid';
+  m.almacen.servidorAMano = 'https://mala.invalid';
   m.servidor.caido = 502;
   await m.mandar({ tipo: 'entrar' }, VENTANA);
-  m.almacen.servidor = 'https://mi-servidor.org';
+  delete m.almacen.servidorAMano;   // de vuelta a la de dentro
   m.servidor.caido = 0;
   const r = await m.mandar({ tipo: 'pedir', ruta: 'indice.json' });
   assert.equal(r.ok, true);
   assert.equal(m.servidor.entradas, 2, 'ninguna entrada más en el bueno');
 });
 
-test('al dar Chrome el permiso para la dirección pendiente, se guarda y entra', async () => {
+test('la dirección que trae la extensión: sin escribir nada, entra en ella', async () => {
+  const m = montar();
+  const r = await m.mandar({ tipo: 'entrar' }, VENTANA);
+  assert.equal(r.estado, 'dentro');
+  assert.equal(m.pedidos[0].url, 'https://mi-servidor.org/entrar');
+});
+
+test('la dirección vieja que guardaba cada Chrome (con la clave) se olvida al instalarse la versión nueva', async () => {
+  const m = montar({ guardado: { servidor: 'https://viejo.duckdns.org/clave' } });
+  await Promise.all(m.escuchas.instalada.map(f => f()));
+  assert.equal(m.almacen.servidor, undefined);
+  assert.ok(m.pedidos.every(p => p.url.startsWith('https://mi-servidor.org/')), 'nada a la dirección vieja');
+  assert.equal(m.almacen.acceso.estado, 'dentro');
+});
+
+test('modo de pruebas: al dar Chrome el permiso para la dirección pendiente, se guarda y entra', async () => {
   const m = montar({ direccion: '', guardado: { servidorPendiente: 'https://mi-servidor.org' } });
   const r = await m.mandar({ tipo: 'entrar' }, VENTANA);
   assert.equal(r.estado, 'dentro');
-  assert.equal(m.almacen.servidor, 'https://mi-servidor.org');
+  assert.equal(m.almacen.servidorAMano, 'https://mi-servidor.org');
   assert.equal(m.almacen.servidorPendiente, undefined);
 });

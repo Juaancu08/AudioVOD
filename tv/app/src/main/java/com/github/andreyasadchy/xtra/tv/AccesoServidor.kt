@@ -33,6 +33,12 @@ object AccesoServidor {
         ""
     }
 
+    /**
+     * La dirección del servidor que se usa: la que trae la app al compilarse ([dentro], del secreto de GitHub) salvo que
+     * se haya puesto otra a mano con el enlace escondido de pruebas ([aMano], `GuardarServidorActivity`). Solo el origen.
+     */
+    fun direccionEnUso(aMano: String?, dentro: String): String = origen(aMano.orEmpty()).ifEmpty { origen(dentro) }
+
     /** Donde están las grabaciones (`/audio/…`, solo con permiso); vacía si no hay dirección. */
     fun baseAudio(direccion: String): String = origen(direccion).let { if (it.isEmpty()) "" else "$it/audio" }
 
@@ -91,7 +97,7 @@ object AccesoServidor {
     fun trasFallo(ultimo: Estado): Estado = if (ultimo == Estado.DENTRO) Estado.ERROR else ultimo
 
     /** Lo que se dice sin dirección y con el servidor apagado (tele y móvil). */
-    const val SIN_CONFIGURAR = "Sin configurar: los vídeos suenan con el audio de Twitch."
+    const val SIN_CONFIGURAR = "Esta copia de Reswitch no trae la dirección del servidor: los vídeos suenan con el audio de Twitch."
     val APAGADO = Resumen(false, "Apagado", "«Audio de mi servidor» está apagado: suena el audio de Twitch.", "Apagado · suena el audio de Twitch")
 
     // ---------- Los aparatos ----------

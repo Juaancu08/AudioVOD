@@ -47,16 +47,19 @@ usuario y de su hermano.
   4. En la tele, solo el estado del servidor en sus Ajustes; la lista, en el móvil.
 - **La dirección del servidor, dentro de la app y la extensión (2026-12-08).** No se escribe en ningún aparato: se mete
   al compilar desde un secreto de GitHub (nunca en git), con un modo escondido para cambiarla a mano. Queda escondida,
-  no cifrada; la seguridad es la cuenta de Twitch. Palabras del usuario: «vale, lo hacemos así». Sustituye a «La
-  dirección del servidor no va en el APK» (abajo) cuando se haga, en la parte 2. Va el dominio propio de Cloudflare
-  (abajo).
+  no cifrada; la seguridad es la cuenta de Twitch. Palabras del usuario: «vale, lo hacemos así». Sustituye a la regla
+  de antes («la dirección no va en el APK: cada aparato la pide una vez»). Va el dominio propio de Cloudflare (abajo).
+  Hecho en la parte 2c-1: secreto `RESWITCH_SERVIDOR`; el modo escondido es un enlace por adb en la app y Alt+S en la
+  ventana de la extensión.
 - **Un dominio propio para el servidor (2026-12-08).** El usuario compró un dominio con el nombre de Reswitch en
   Cloudflare, con su cuenta (el nombre, solo en `privado/PRIVADO.md`: el dominio del servidor no va en git). El
   servidor usa solo ese dominio y DuckDNS se quita del todo (su actualización, su parte en Caddy y su token; la cuenta
   la borra el usuario) en el mismo paso en que se pone en el servidor lo nuevo de la app (2b y 2c), sin esperar a que
   los aparatos se actualicen: hasta que cada uno lo haga, suena el audio de Twitch. Ese paso hace las dos cosas a la
   vez, con vuelta atrás. Palabras del usuario: «pero quiero quitar el dominio del dns en cuanto hagamos la
-  actualización». La
+  actualización». Cuándo exactamente (2026-12-09, el ayudante, en 2c-1): en cuanto se publica la
+  versión que trae la dirección dentro (`--quitar-lo-viejo`); hasta entonces convive con lo nuevo, para que los aparatos
+  de hoy no se queden sin audio entre poner 2c-1 en el servidor y publicar. La
   app y la extensión traen la dirección dentro y entran con Twitch; no hay pantalla para escribirla, salvo el modo
   escondido de pruebas. El servidor actualiza él mismo su registro si cambia la IP, con un token de Cloudflare
   limitado a esa zona y a editar DNS que pone el usuario. Palabras del usuario: «[el dominio] ya está» y «no, que solo
@@ -146,17 +149,17 @@ usuario y de su hermano.
   después, conectar esos ajustes al reproductor de la tele.
 - **Sincronía por la marca de tiempo interna del audio**, no a ojo: las tramas del directo y del VOD son las mismas, y
   solo hay que guardar el ancla. El ajuste fino de la extensión queda para casos raros.
-- **El servidor, en Google Cloud** (una máquina pequeña con Ubuntu), con un nombre de DuckDNS, HTTPS con Caddy y la clave
-  en la dirección. El montaje en Oracle que explica el `LEEME.md` no se llegó a usar.
-- **Solo se graba el audio** (70–100 MB por hora) y lo viejo se borra solo (`dias_retencion`, 30 en la configuración
-  de ejemplo).
+- **El servidor, en Google Cloud** (una máquina pequeña con Ubuntu), con el dominio propio (arriba), HTTPS con Caddy y
+  la entrada con la cuenta de Twitch (la clave en la dirección y DuckDNS se quitan al publicar la versión de 2c). El
+  montaje en Oracle que explica el `LEEME.md` no se llegó a usar.
+- **Solo se graba el audio** (70–100 MB por hora) y lo viejo se borra solo: se guardan las 180 grabaciones más
+  recientes (arriba).
 - **La app, sobre Xtra** (AGPL-3.0), metida como subárbol de git. En la tele, interfaz propia («A · Cartelera»: Inicio,
   Siguiendo, Explorar, Buscar y Ajustes); en el móvil, la de Xtra con el audio del servidor. **Nunca se sube nada a
   Xtra.**
 - **Un solo repositorio público** (2026-12-06; desde el 2026-12-08, `github.com/Mvrex/Reswitch`), para que la app,
   la interfaz de móvil y la extensión se actualicen solas desde las releases de GitHub. El antiguo `AudioVOD-tv` se borró. Los commits van con
   el correo anónimo de GitHub. La historia se rehízo limpia ese día, sin datos privados.
-- **La dirección del servidor no va en el APK:** cada aparato la pide una vez y la guarda.
 - **Hasta la 0.2.3, la firma de la app fue la de pruebas de Xtra** (`debug-keystore.jks`, pública), la misma que tenían
   los aparatos, para poder instalar encima. Desde la 0.3.0, la propia de Reswitch (la mudanza, más abajo).
 - **La extensión no va a la Chrome Web Store:** se instala en modo desarrollador con `instalar-extension.cmd`, que baja la

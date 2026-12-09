@@ -4,7 +4,7 @@
 #   sudo bash instalar.sh CANAL DOMINIO [OTRO_DOMINIO…]
 #   sudo bash instalar.sh mistreamer midominio.org
 #
-# Se puede volver a ejecutar sin miedo: conserva la clave, la configuración, los dominios y las grabaciones, y se niega
+# Se puede volver a ejecutar sin miedo: conserva la configuración, los dominios y las grabaciones, y se niega
 # si hay un directo grabándose. Para poner al día un grabador ya instalado, mejor actualizar.sh (guarda el anterior).
 set -euo pipefail
 
@@ -23,7 +23,7 @@ negarse_si_hay_directo
 echo "==> Instalando paquetes"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq python3-venv caddy openssl >/dev/null
+apt-get install -y -qq python3-venv caddy curl >/dev/null
 
 echo "==> Preparando carpetas y usuario"
 id audio-vod &>/dev/null || useradd --system --home-dir "$APP" --shell /usr/sbin/nologin audio-vod
@@ -42,7 +42,8 @@ if [[ ! -f "$ETC/config.json" ]]; then
 {
   "canales": ["$CANAL"],
   "carpeta": "$DATOS",
-  "dias_retencion": 30,
+  "grabaciones_maximas": 180,
+  "disco_maximo_pct": 90,
   "segundos_por_trozo": 30,
   "segundos_entre_comprobaciones": 45,
   "streamlink": "$APP/venv/bin/streamlink",
@@ -55,8 +56,6 @@ else
   echo "    (ya había configuración en $ETC/config.json; no se toca)"
 fi
 
-[[ -f "$ETC/clave" ]] || { openssl rand -hex 16 > "$ETC/clave"; chmod 600 "$ETC/clave"; }
-CLAVE="$(cat "$ETC/clave")"
 for D in "$@"; do anadir_dominio "$D"; done
 
 echo "==> Configurando el servicio del grabador y sus temporizadores"
@@ -82,12 +81,14 @@ if [[ -f "$CADDYFILE" ]] && ! grep -q "audio-vod" "$CADDYFILE"; then
   cp "$CADDYFILE" "$CADDYFILE.de-antes.$(date +%s)"
 fi
 poner_caddy
+comprobar_puesta || echo "    (algo no responde como debe: revisa lo de arriba)" >&2
 
 cat <<EOF
 
 Listo. El grabador ya vigila el canal "$CANAL".
 
-  Dirección para la extensión:   https://$(dominios | head -1)/$CLAVE
+  Dirección del servidor:        https://$(dominios | head -1)  (la app y la extensión la llevan dentro al
+                                 compilarse: secreto SERVIDOR de GitHub; se entra con la cuenta de Twitch)
 
   Ver qué hace el grabador:      sudo journalctl -u audio-vod -f
   Admitir tu cuenta de Twitch:   sudo bash $APP/actualizar.sh --cuenta NÚMERO NOMBRE

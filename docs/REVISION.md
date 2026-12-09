@@ -24,6 +24,7 @@ grabador, ni en la extensión. La sincronía, que es el corazón del proyecto, s
 **R2 · Nada vigila que la dirección del servidor no se cuele en git.** El repositorio es público y el check solo mira
 que `privado/` y `local.properties` no estén dentro.
 *Arreglo:* que el check busque la dirección real, leída de `privado/PRIVADO.md`, en lo que va a git (Pruebas, 5).
+*Hecho (2c-1):* el check busca el dominio de `privado/servidor.txt`, la IP y el dominio viejo de `privado/PRIVADO.md`.
 
 **R3 · Archivos grandes.** `Pantallas.kt` (906 líneas), `grabador.py` (826), `PantallaReproductor.kt` (782) y
 `content.js` (624). Cuesta leerlos enteros antes de tocarlos.
@@ -65,11 +66,15 @@ bits). Lo que falta es avisar cuando algo va mal. Las mejoras, de más a menos �
   *Hecho (2026-12-08):* `Vigilante.poner()`, cada minuto.
 - **S8 · `audiovod://servidor` cambia el servidor sin preguntar** (`GuardarServidorActivity.kt:24-29`, manifiesto
   `:75-91`): cualquier web o app puede hacerlo. Arreglo: preguntar y usar `cambiarServidor()`.
+  *Hecho (2b-2b y 2c-1):* pregunta antes, y desde 2c-1 es solo el modo escondido de pruebas: sin BROWSABLE, una web ya
+  no puede abrirlo (otra app instalada sí, y entonces pregunta).
 - **S9 · La clave pasa por la página de Twitch** (`content.js`): se ve en las herramientas de Chrome. Arreglo: pedirlo
   desde la parte interna de la extensión y quitar el `*` de CORS.
   *En parte (2026-12-08):* la ruta nueva `/audio/` del servidor va sin CORS abierto y con el permiso de cada aparato
   (la puerta); la extensión lo pide todo desde `fondo.js` (2b-2a): la página no ve dirección, permiso ni peticiones.
-  Falta quitar la ruta vieja con la clave (2c).
+  *Preparado (2c-1):* la ruta vieja con la clave convive mientras exista `/etc/audio-vod/clave`; la quita
+  `actualizar.sh --quitar-lo-viejo` (con DuckDNS) al publicar la versión que trae la dirección dentro, y comprueba que
+  da 404.
 - **S10 · Detalles**: forzar a disco antes de renombrar (`:366-370`), no pisar un `info.json` roto (`:450-462`), caché
   larga de los `.aac`, compresión y cabeceras de seguridad en Caddy, la clave de Twitch fuera de la línea de órdenes.
   *Hecho (2026-12-08):* todo lo de la lista; la sesión de Twitch va en un archivo temporal de solo el grabador.

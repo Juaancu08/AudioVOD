@@ -5,8 +5,8 @@
 // la cuenta de Twitch de este Chrome no tiene acceso, lo dice. Lo de cada VOD está en el botón de Reswitch del
 // reproductor (reproductor.js). Todo lo del servidor lo pide la parte interna (fondo.js).
 //
-// La pantalla para escribir la dirección («Tu servidor» y el botón «Cambiar») está hasta la parte 2c, en que la
-// dirección vendrá dentro de la extensión.
+// La dirección del servidor va dentro de la extensión (direccion.js). Cambiarla es el modo escondido de pruebas: Alt+S
+// abre la pantalla para escribir otra (o, vacía, volver a la de Reswitch); se guarda solo en este Chrome.
 
 const S = ReswitchServidor;
 const $ = id => document.getElementById(id);
@@ -20,11 +20,11 @@ function ver(vista) {
 const mandar = msj => new Promise(res => chrome.runtime.sendMessage(msj, r => { void chrome.runtime.lastError; res(r || null); }));
 const pedir = ruta => mandar({ tipo: 'pedir', ruta });
 
-// Chrome solo deja hablar con el servidor si se le da permiso para esa dirección, y solo al pulsar un botón: por eso
-// se pide aquí, antes de nada más (hasta 2c, en que la dirección vendrá en el manifiesto). La dirección se apunta antes
-// como pendiente: si la ventana se cierra al preguntar Chrome, fondo.js la guarda y entra al darse el permiso.
-function pedirPermisoDeChrome(base) {
-  chrome.storage.local.set({ servidorPendiente: base });
+// Chrome solo deja hablar con el servidor si tiene permiso para esa dirección. La de dentro ya lo trae en el manifiesto
+// (Chrome lo da sin preguntar); una de pruebas lo pide aquí, y solo se puede al pulsar un botón. La dirección de
+// pruebas se apunta antes como pendiente: si la ventana se cierra al preguntar Chrome, fondo.js la guarda y entra.
+function pedirPermisoDeChrome(base, pendiente) {
+  if (pendiente) chrome.storage.local.set({ servidorPendiente: base });
   return chrome.permissions.request({ origins: [base + '/*'] }).catch(() => false);
 }
 
@@ -60,11 +60,11 @@ function bienvenidaAviso(texto, mal) {
   }
 }
 
-// «Entrar con Twitch» y «Volver a probar»: sin dirección, primero se pone (hasta 2c).
+// «Entrar con Twitch» y «Volver a probar».
 function alEntrar() {
   const base = S.origen(servidor);
-  if (!base) { desde = 'vistaBienvenida'; return abrirConectar(); }
-  pedirPermisoDeChrome(base).then(async dado => {
+  if (!base) return bienvenidaAviso(S.textoAcceso({ estado: 'sin_servidor' }) + '.', true);
+  pedirPermisoDeChrome(base, false).then(async dado => {
     if (!dado) return bienvenidaAviso('Sin ese permiso, Chrome no deja a Reswitch hablar con tu servidor.', true);
     bienvenidaAviso('Entrando…');
     pintarAcceso(await mandar({ tipo: 'entrar' }));
@@ -74,7 +74,7 @@ function alEntrar() {
 // ------------------------------------------------------------ servidor
 
 function aviso(texto, mal) {
-  $('prueba').textContent = texto || 'La que te dio el instalador. Se guarda solo en este Chrome.';
+  $('prueba').textContent = texto || 'Solo para pruebas, y solo en este Chrome. Vacía, vuelve a la de Reswitch.';
   $('prueba').className = 't2' + (mal ? ' mal' : '');
   $('servidor').classList.toggle('mal', !!mal);
 }
@@ -144,14 +144,20 @@ async function refrescar(acceso) {
   pintarGrabaciones(lista);
 }
 
-// Poner o cambiar la dirección (hasta 2c): se guarda al dar Chrome el permiso y se entra con Twitch. Si no responde, la
-// fila del servidor lo dice y «Cambiar» sigue a mano; lo del servidor anterior (permiso y aparato) no se pierde.
-function conectar(ev) {
+// El modo escondido de pruebas: otra dirección se guarda al dar Chrome el permiso y se entra con Twitch; vacía, se
+// vuelve a la de dentro. Lo de cada servidor (permiso y aparato) no se pierde al cambiar.
+async function conectar(ev) {
   ev.preventDefault();
   const texto = $('servidor').value.trim();
+  if (!texto) {
+    await chrome.storage.local.remove('servidorAMano');
+    servidor = S.direccionEnUso('', RESWITCH_DIRECCION);
+    aviso('Entrando…');
+    return pintarAcceso(await mandar({ tipo: 'entrar' }));
+  }
   const base = S.origen(/^https?:\/\//i.test(texto) ? texto : 'https://' + texto);
-  if (!texto || !base) return aviso('Pega la dirección que te dio el instalador.', true);
-  pedirPermisoDeChrome(base).then(async dado => {
+  if (!base) return aviso('Eso no parece una dirección.', true);
+  pedirPermisoDeChrome(base, true).then(async dado => {
     if (!dado) return aviso('Sin ese permiso, Chrome no deja a Reswitch hablar con tu servidor.', true);
     aviso('Entrando…');
     $('conectar').disabled = true;
@@ -165,13 +171,19 @@ function conectar(ev) {
 $('formulario').addEventListener('submit', conectar);
 $('entrarTwitch').addEventListener('click', alEntrar);
 $('volverAProbar').addEventListener('click', alEntrar);
-$('cambiar').addEventListener('click', () => { desde = 'vistaNormal'; abrirConectar(); });
+// Alt+S: el modo escondido de pruebas, desde cualquier vista
+document.addEventListener('keydown', e => {
+  if (!e.altKey || e.key.toLowerCase() !== 's' || !$('vistaConectar').hidden) return;
+  e.preventDefault();
+  desde = ['vistaBienvenida', 'vistaSinAcceso', 'vistaNormal'].find(v => !$(v).hidden) || 'vistaBienvenida';
+  abrirConectar();
+});
 $('volver').addEventListener('click', () => ver(desde));
 $('irBienvenida').addEventListener('click', () => ver('vistaBienvenida'));
 
 function abrirConectar() {
   aviso('');
-  $('servidor').value = servidor;
+  chrome.storage.local.get({ servidorAMano: '' }, g => { $('servidor').value = S.origen(g.servidorAMano); });
   ver('vistaConectar');
   $('servidor').focus();
   $('servidor').select();
@@ -244,8 +256,8 @@ async function buscarVersion() {
 
 // ------------------------------------------------------------ arranque
 
-chrome.storage.local.get({ servidor: '', acceso: null }, g => {
-  servidor = g.servidor;
+chrome.storage.local.get({ servidorAMano: '', acceso: null }, g => {
+  servidor = S.direccionEnUso(g.servidorAMano, RESWITCH_DIRECCION);
   pintarAcceso(g.acceso);
   buscarVersion();
 });

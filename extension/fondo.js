@@ -6,15 +6,17 @@
 //
 // Guarda en chrome.storage.local: `acceso` ({estado, cuenta, detalle}, lo que enseñan la ventana y el panel; sin
 // secretos) y `puertas` ({<origen>: {permiso, id, huella, fallo, limite}}: lo de cada servidor, para esta parte; así
-// probar otra dirección no pierde lo del servidor bueno). `servidorPendiente`: la dirección para la que la ventana pide
-// permiso a Chrome (la ventana se puede cerrar al preguntar; al darlo, se sigue aquí). Estados de `acceso`: dentro,
-// sin_servidor, sin_permiso (falta el permiso de Chrome para esa dirección), sin_sesion, sin_acceso y error.
+// probar otra dirección no pierde lo del servidor bueno). La dirección va dentro de la extensión (direccion.js);
+// `servidorAMano` es la del modo escondido de pruebas, y `servidorPendiente`, la dirección para la que la ventana pide
+// permiso a Chrome en ese modo (la ventana se puede cerrar al preguntar; al darlo, se sigue aquí). Estados de
+// `acceso`: dentro, sin_servidor, sin_permiso (falta el permiso de Chrome para esa dirección), sin_sesion, sin_acceso
+// y error.
 //
 // La versión nueva la deja en la carpeta la tarea de Windows del instalador (actualizar.ps1) y Chrome la usa al
 // reiniciarse. No se recarga sola: chrome.runtime.reload() deja bloqueada una extensión descomprimida (comprobado el
 // 2026-12-08 en Chrome for Testing, también sin cambiar nada) y las pestañas de Twitch abiertas, a medias.
 'use strict';
-importScripts('servidor.js');
+importScripts('servidor.js', 'direccion.js');
 
 const S = ReswitchServidor;
 const TWITCH = 'https://www.twitch.tv';
@@ -54,10 +56,10 @@ async function conPermisoDeChrome(base) {
   }
 }
 
-// La dirección guardada (como origen) y lo de la puerta de ese servidor.
+// La dirección que se usa (como origen) y lo de la puerta de ese servidor.
 async function estadoGuardado() {
-  const { servidor, puertas } = await leer({ servidor: '', puertas: {} });
-  const base = S.origen(servidor);
+  const { servidorAMano, puertas } = await leer({ servidorAMano: '', puertas: {} });
+  const base = S.direccionEnUso(servidorAMano, RESWITCH_DIRECCION);
   return { base, puerta: (base && puertas[base]) || {} };
 }
 
@@ -173,13 +175,13 @@ async function pedir(ruta, bytes) {
   return { ok: false, acceso: acceso && acceso.estado, error: S.textoAcceso(acceso) || 'no se pudo entrar en el servidor' };
 }
 
-// La ventana pidió permiso a Chrome para una dirección nueva: con él, se guarda y se entra (aunque la ventana se haya
-// cerrado al preguntar).
+// La ventana pidió permiso a Chrome para una dirección de pruebas: con él, se guarda y se entra (aunque la ventana se
+// haya cerrado al preguntar). Sin dirección pendiente, entra en la que se use.
 async function alDarPermiso() {
   const { servidorPendiente } = await leer({ servidorPendiente: '' });
   const base = S.origen(servidorPendiente);
   if (base && (await conPermisoDeChrome(base))) {
-    await guardar({ servidor: base });
+    await guardar({ servidorAMano: base });
     await new Promise(r => chrome.storage.local.remove('servidorPendiente', r));
   }
   const { base: actual } = await estadoGuardado();
@@ -213,8 +215,10 @@ async function pintarPunto() {
   chrome.action.setTitle({ title: dentro ? 'Reswitch' : 'Reswitch: ' + (S.textoAcceso(acceso) || 'falta entrar con Twitch') });
 }
 
-// Al instalarse o arrancar Chrome, si hay dirección pero aún no se ha entrado (al pasar de la clave a Twitch), entra.
+// Al instalarse o arrancar Chrome, si aún no se ha entrado, entra. La dirección que se guardaba hasta la 0.3.5 (con la
+// clave detrás) ya no se usa: va dentro de la extensión.
 async function alArrancar() {
+  await new Promise(r => chrome.storage.local.remove('servidor', r));
   const { base, puerta } = await estadoGuardado();
   if (base && !puerta.permiso) await entrar(undefined, true);
   pintarPunto();

@@ -9,6 +9,8 @@
 # La firma llega de los secretos RESWITCH_ALMACEN (el almacén en base64) y RESWITCH_CONTRASENA, que el usuario mete a
 # mano en la web del repositorio (tools/secretos-github.ps1). Si faltan, o el APK no sale con la firma registrada en
 # Google (tools/huella-firma.txt), no se publica nada. Para probar la firma sin publicar: probar-firma.yml.
+# La dirección del servidor va dentro de la app y de la extensión: llega del secreto RESWITCH_SERVIDOR
+# (tools/secreto-servidor.ps1) y nunca está en git. Sin él, tampoco se publica.
 
 name: Publicar versión
 
@@ -45,6 +47,18 @@ jobs:
           fi
           printf '\n**Cómo instalarla:** https://github.com/%s/blob/main/LEEME.md\n' "$GITHUB_REPOSITORY" >> notas.md
 
+      # La app la lee al compilar (tv/app/build.gradle.kts); la extensión, al empaquetarla (abajo)
+      - name: La dirección del servidor
+        env:
+          SERVIDOR: ${{ secrets.RESWITCH_SERVIDOR }}
+        run: |
+          S="$(printf '%s' "$SERVIDOR" | tr -d '[:space:]' | sed 's:/*$::')"
+          if ! printf '%s' "$S" | grep -Eq '^https://[A-Za-z0-9.-]+(:[0-9]+)?$'; then
+            echo "::error::Falta el secreto RESWITCH_SERVIDOR o no es https://dominio (docs/HERRAMIENTAS.md, «La dirección del servidor»)"
+            exit 1
+          fi
+          echo "RESWITCH_SERVIDOR=$S" >> "$GITHUB_ENV"
+
       - name: Compilar y firmar
         uses: ./.github/actions/compilar
         with:
@@ -56,8 +70,10 @@ jobs:
           VER="$(tr -d '[:space:]' < VERSION)"
           mkdir -p salida
           cp tv/app/build/outputs/apk/release/app-release.apk salida/Reswitch.apk
-          # La extensión lleva la misma versión que el archivo VERSION
-          jq --arg v "$VER" '.version = $v' extension/manifest.json > manifest.tmp && mv manifest.tmp extension/manifest.json
+          # La extensión lleva la misma versión que el archivo VERSION y la dirección del servidor, con su permiso en el
+          # manifiesto (así Chrome no pregunta)
+          jq --arg v "$VER" --arg s "$RESWITCH_SERVIDOR/*" '.version = $v | .host_permissions += [$s]' extension/manifest.json > manifest.tmp && mv manifest.tmp extension/manifest.json
+          printf "var RESWITCH_DIRECCION = '%s';\n" "$RESWITCH_SERVIDOR" > extension/direccion.js
           (cd extension && zip -r -X ../salida/AudioVOD-extension.zip . -x '*.DS_Store')
           cp instalar-extension.cmd salida/
           ls -la salida

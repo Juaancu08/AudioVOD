@@ -132,8 +132,7 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
         (`fondo.js`) entra con la cookie `auth-token` de Chrome, guarda su permiso y pide índice, estado, info y
         trozos por las páginas de Twitch, que ya no ven la dirección, el permiso ni las peticiones (S9). La ventana,
         como en `ExtVentana`: bienvenida con «Entrar con Twitch», el estado del servidor y la cuenta, y «Esta cuenta
-        no tiene acceso». Hasta 2c sigue la pantalla de escribir la dirección (desde la bienvenida si no hay ninguna
-        y con «Cambiar»), y Chrome pide permiso para esa dirección al pulsar el botón. Probada contra
+        no tiene acceso». Entonces aún se escribía la dirección (se quitó en 2c-1: va dentro de la extensión). Probada contra
         `tools/puerta_local.py`; con el servidor de verdad no funciona hasta poner allí la puerta (2c). **No se
         publica ninguna versión hasta poner la puerta en el servidor** (al final de 2c): la extensión publicada se
         bajaría sola y dejaría de sonar en vuestro Chrome. Falta ver, en un Chrome con ventana, la pregunta del permiso
@@ -152,8 +151,8 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
            403, «Tu cuenta no tiene acceso». Mientras la dirección no vaya dentro (2c), se usa la de Ajustes sin la
            clave. Tras no poder entrar, no reintentar en cada trozo (el límite de la puerta es por IP: la de casa).
         2. Móvil: la pantalla «Servidor y aparatos» de Design (estado de `/audio/estado.json`, la cuenta y
-           `GET`/`DELETE /aparatos`), en lugar de la fila «Dirección del servidor», que hasta 2c pasa a ser la última
-           fila de esa pantalla; con su vibración y atrás predictivo.
+           `GET`/`DELETE /aparatos`), en lugar de la fila «Dirección del servidor» (que se quitó en 2c-1: la dirección va
+           dentro de la app); con su vibración y atrás predictivo.
         3. Tele: solo el estado del servidor en sus Ajustes (decisión 4).
         4. S8: el enlace que guarda el servidor (`GuardarServidorActivity`) pregunta antes de cambiar nada y usa
            `cambiarServidor()`.
@@ -165,8 +164,26 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
     `docs/PLAN.md`): deja de borrar por días (`dias_retencion` se quita, con su migración en `config.json`) y guarda las
     180 grabaciones más recientes entre todos los canales, con un seguro: si el disco llega al 90 % antes, se borran las
     más antiguas hasta bajar de ahí. Nunca una en curso; el número y el porcentaje, en `config.json`; con su prueba. Hoy
-    hay 11 grabaciones (6,7 GB, unos 600 MB cada una) y el disco tiene 145 GB útiles (150 GB). Cierra con la pregunta de la versión y, aparte,
-    «¿Lo pongo en el servidor?», que pone lo de 2b y 2c y quita DuckDNS a la vez.
+    hay 11 grabaciones (6,7 GB, unos 600 MB cada una) y el disco tiene 145 GB útiles (150 GB). Va en dos chats
+    (no cabía en uno), cada uno cerrado con check, revisión y commit:
+    - **2c-1 · El servidor y la dirección dentro** (2026-12-09). Las 180 grabaciones y el 90 % (grabador 2.1.0, con
+      `--migrar-config` para el `config.json` de antes). La dirección dentro de la app y la extensión desde el secreto
+      `RESWITCH_SERVIDOR` (lo creas tú con `tools/secreto-servidor.ps1`), sin pantalla para escribirla; el modo
+      escondido de pruebas es un enlace por adb en la app y Alt+S en la ventana de la extensión. Y el paso «poner en
+      el servidor» de una vez, con su vuelta atrás: `actualizar.sh --poner --cuenta … --cuenta …` pone el grabador, la
+      puerta, Caddy con `/audio/` con permiso y las dos cuentas, y comprueba Caddy 2.5 o más (el servidor tiene la
+      2.6.2), que `/audio/` y `/aparatos` sin permiso den 401 sin caché y que lo viejo siga sirviendo; si algo falla,
+      vuelve solo a lo de antes. **Lo viejo convive** (decidido por el ayudante el 2026-12-09): DuckDNS y la ruta con
+      la clave siguen hasta publicar, para que los aparatos de hoy no se queden sin audio. **Quitar lo viejo es otro
+      paso, justo al publicar la versión (final de 2c-2):** `actualizar.sh --quitar-lo-viejo <DuckDNS>`, sin tocar el
+      grabador, con comprobación (la ruta vieja da 404) y vuelta atrás (`--volver-lo-viejo`). En el servidor DuckDNS
+      solo está en Caddy: no hay ninguna actualización ni token suyo (mirado el 2026-12-09). Cierra con «¿Lo pongo en
+      el servidor?».
+    - **2c-2 · El salto con las flechas** (punto 4), en un chat nuevo y con la puerta ya puesta: medir contra el
+      servidor de verdad en la tele, el móvil y la extensión, arreglar con su prueba y decir con números si la
+      distancia a us-east1 tiene la culpa (para decidir en enero, Servidor 5). Cierra con «¿Publico la versión X.Y.Z?»,
+      con todo el lote, y al publicarla, `--quitar-lo-viejo`. **No se publica hasta poner 2c-1 en el servidor y crear
+      el secreto.**
 
 **Espera por ti.**
 
@@ -600,8 +617,9 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [ ] Interno · Pruebas de comparar versiones, en la app (`Actualizador.esMasNueva`) y en la extensión (`masNueva`)
 - [ ] Interno · Pruebas del audio en el móvil: la caché del índice (`AvodMovil.grabaciones`) y `sinServidor`
 - [x] Interno · Pruebas de la extensión: colocar el audio en su segundo del VOD y respetar los huecos
-- [ ] Interno · El check vigila que la dirección del servidor no entra en git
-  > Leyéndola de `privado/PRIVADO.md` (si está) y buscándola en lo que va a git, sin enseñarla.
+- [x] Interno · El check vigila que la dirección del servidor no entra en git
+  > Leyéndola de `privado/servidor.txt` y `privado/PRIVADO.md` (si están) y buscándola en lo que va a git, sin
+  > enseñarla. Hecho en 2c-1: también la IP y el dominio viejo, y que `extension/direccion.js` vaya vacía.
 
 ## Revisión
 

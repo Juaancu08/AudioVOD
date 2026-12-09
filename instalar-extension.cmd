@@ -60,7 +60,7 @@ echo   3. En la ventana que se abre, pega la ruta (ya esta copiada: Ctrl+V) en l
 echo      pulsa Intro y despues "Seleccionar carpeta".
 echo   4. Aparece la tarjeta de Reswitch. Pulsa el icono de la pieza de puzle de la barra de Chrome
 echo      y fija Reswitch con la chincheta.
-echo   5. Pulsa el icono de Reswitch: te da la bienvenida y te lleva a poner tu servidor.
+echo   5. Pulsa el icono de Reswitch: te da la bienvenida: entra con tu cuenta de Twitch.
 echo.
 echo  La ruta es: %DESTINO%
 echo.

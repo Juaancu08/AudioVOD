@@ -35,6 +35,17 @@ class AccesoServidorTest {
         assertEquals("", AccesoServidor.origen("ftp://ejemplo.org"))
     }
 
+    @Test
+    fun laDireccionDeDentroSalvoLaDePruebas() {
+        // La de dentro (secreto de GitHub al compilar) manda; la puesta a mano con el enlace escondido, si la hay, la cambia
+        assertEquals("https://dentro.org", AccesoServidor.direccionEnUso(null, "https://dentro.org"))
+        assertEquals("https://dentro.org", AccesoServidor.direccionEnUso("", "https://dentro.org/"))
+        assertEquals("http://10.0.2.2:8787", AccesoServidor.direccionEnUso("http://10.0.2.2:8787/x", "https://dentro.org"))
+        // Una puesta a mano que no es una dirección no cuenta; sin ninguna, no hay servidor
+        assertEquals("https://dentro.org", AccesoServidor.direccionEnUso("basura", "https://dentro.org"))
+        assertEquals("", AccesoServidor.direccionEnUso(null, ""))
+    }
+
     // ---------- Lo que dice la puerta ----------
 
     @Test

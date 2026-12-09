@@ -59,14 +59,12 @@ suspend fun comprobarServidor(context: Context, repo: Repositorio): EstadoDelSer
 /**
  * «Servidor y aparatos» (Ajustes del móvil), como la propuesta aprobada en Design (lámina `Aparatos`): el estado del
  * servidor, la cuenta con la que se entró y los aparatos con acceso de las dos cuentas, cada uno con su papelera (menos
- * este). Hasta la parte 2c, la dirección del servidor va como última fila. [estado]: null mientras se comprueba.
+ * este). La dirección no se enseña ni se cambia aquí: va dentro de la app. [estado]: null mientras se comprueba.
  */
 @Composable
 fun ServidorYAparatos(
     repo: Repositorio,
     estado: EstadoDelServidor?,
-    direccion: String,
-    abrirDireccion: () -> Unit,
 ) {
     val tacto = LocalHapticFeedback.current
     val alcance = rememberCoroutineScope()
@@ -146,19 +144,6 @@ fun ServidorYAparatos(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp),
             )
         }
-
-        // ----- La dirección, hasta la parte 2c (irá dentro de la app) -----
-        Bloque(
-            "Dirección",
-            listOf { forma ->
-                Fila(
-                    Ico.Enlace, "Dirección del servidor",
-                    direccion.ifBlank { "Sin poner · toca para escribirla" },
-                    forma,
-                    pulsar = Pulsar.Tocar(abrirDireccion),
-                ) { Flecha() }
-            },
-        )
     }
 
     val elegido = aparatos?.firstOrNull { it.id == pregunta }

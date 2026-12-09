@@ -81,12 +81,11 @@ anadir_dominio() {
 
 # El Caddyfile del grabador, a la salida estándar
 caddyfile() {
-  local lista clave carpeta
+  local lista carpeta clave=""
   lista="$(dominios | paste -sd, - | sed 's/,/, /g')"
-  clave="$(cat "$ETC/clave")"
   carpeta="$(datos)"
+  [[ -s "$ETC/clave" ]] && clave="$(tr -d '[:space:]' < "$ETC/clave")"
   [[ -n "$lista" ]] || { echo "No hay ningún dominio en $ETC/dominios" >&2; return 1; }
-  [[ -n "$clave" ]] || { echo "La clave de $ETC/clave está vacía" >&2; return 1; }
   cat <<EOF
 # audio-vod: lo escriben instalar.sh y actualizar.sh a partir de $ETC/dominios. No se edita a mano.
 {
@@ -119,6 +118,7 @@ $lista {
 				uri /permiso
 			}
 			root * $carpeta
+			# Un trozo de audio no cambia nunca (su nombre es su marca de tiempo); las listas, sí
 			@trozos path *.aac
 			@listas not path *.aac
 			header @trozos Cache-Control "private, max-age=31536000, immutable"
@@ -126,17 +126,24 @@ $lista {
 			file_server
 		}
 	}
-	# Las grabaciones con la clave, para los aparatos de antes de entrar con Twitch (se quita en la parte 2c)
+EOF
+  # La dirección vieja con la clave, para los aparatos de antes de entrar con Twitch: mientras exista $ETC/clave. Se
+  # quita con «actualizar.sh --quitar-lo-viejo», al publicar la versión que trae la dirección dentro.
+  if [[ -n "$clave" ]]; then
+    cat <<EOF
+	# Lo viejo: las grabaciones con la clave (se quita con actualizar.sh --quitar-lo-viejo)
 	handle_path /$clave/* {
 		root * $carpeta
 		header Access-Control-Allow-Origin "*"
-		# Un trozo de audio no cambia nunca (su nombre es su marca de tiempo); las listas, sí
 		@trozos path *.aac
 		@listas not path *.aac
 		header @trozos Cache-Control "public, max-age=31536000, immutable"
 		header @listas Cache-Control "no-cache"
 		file_server
 	}
+EOF
+  fi
+  cat <<EOF
 	handle {
 		respond 404
 	}
@@ -148,8 +155,8 @@ EOF
 poner_caddy() {
   local nuevo
   nuevo="$(mktemp)"
-  # Si no sale entero (sin dominios, sin clave), no se pone nada: un Caddyfile vacío dejaría el audio sin servir
-  if ! caddyfile > "$nuevo" || ! grep -qF "handle_path /$(cat "$ETC/clave")/" "$nuevo"; then
+  # Si no sale entero (sin dominios), no se pone nada: un Caddyfile vacío dejaría el audio sin servir
+  if ! caddyfile > "$nuevo" || ! grep -qF "handle_path /audio/" "$nuevo"; then
     echo "No se pudo escribir el Caddyfile; se deja el que había." >&2
     rm -f "$nuevo"
     return 1
@@ -158,6 +165,10 @@ poner_caddy() {
     echo "    Caddy: sin cambios"
     rm -f "$nuevo"
     return 0
+  fi
+  if ! caddy_al_dia; then
+    rm -f "$nuevo"
+    return 1
   fi
   if ! caddy validate --adapter caddyfile --config "$nuevo" >/dev/null 2>&1; then
     echo "El Caddyfile nuevo no es válido; se deja el que había:" >&2
@@ -182,6 +193,68 @@ poner_caddy() {
   fi
   echo "    Caddy: recargado"
 }
+
+# La puerta necesita forward_auth, que llegó en Caddy 2.5
+caddy_al_dia() {
+  local v
+  v="$(caddy version 2>/dev/null | head -1)"
+  if python3 -c '
+import re, sys
+m = re.match(r"v?(\d+)\.(\d+)", sys.argv[1].strip())
+sys.exit(0 if m and (int(m.group(1)), int(m.group(2))) >= (2, 5) else 1)' "$v"; then
+    return 0
+  fi
+  echo "Caddy ${v:-(no se sabe qué versión)} es anterior a la 2.5 y no sabe preguntar a la puerta: se deja el Caddyfile que había." >&2
+  return 1
+}
+
+# Revisa las cabeceras de una respuesta (las de `pedir_aqui`, por la entrada) y dice si es el código $1 y no se
+# puede guardar en caché (nunca public, max-age ni immutable). Si no, dice por qué y sale con 1.
+cabeceras_bien() {
+  python3 -c '
+import sys
+lineas = [l.strip() for l in sys.stdin.read().replace("\r", "").split("\n") if l.strip()]
+codigo = lineas[0].split()[1] if lineas and len(lineas[0].split()) > 1 else "?"
+cache = ",".join(l.split(":", 1)[1].strip().lower() for l in lineas[1:] if l.lower().startswith("cache-control:"))
+mal = []
+if codigo != sys.argv[1]:
+    mal.append("da %s y no %s" % (codigo, sys.argv[1]))
+if any(p in cache for p in ("public", "max-age", "immutable")):
+    mal.append("se podría guardar en caché (Cache-Control: %s)" % cache)
+if mal:
+    print("; ".join(mal))
+    sys.exit(1)' "$1"
+}
+
+# Tras ponerlo: comprueba desde el propio servidor (sin salir a internet) que Caddy y la puerta responden como deben
+comprobar_puesta() {
+  local d r fallos=0
+  d="$(dominios | head -1)"
+  [[ -n "$d" ]] || { echo "    No hay dominios" >&2; return 1; }
+  caddy_al_dia || fallos=1
+  systemctl is-active --quiet audio-vod-puerta || { echo "    La puerta no está en marcha" >&2; fallos=1; }
+  # El audio sin permiso: 401 y sin caché (si saliera guardable, un proxy podría dárselo a otro)
+  if r="$(pedir_aqui "$d" /audio/indice.json | cabeceras_bien 401)"; then echo "    /audio/ sin permiso: 401, sin caché"
+  else echo "    /audio/ sin permiso: $r" >&2; fallos=1; fi
+  # La puerta, por Caddy: la lista de aparatos sin permiso también es 401
+  if r="$(pedir_aqui "$d" /aparatos | cabeceras_bien 401)"; then echo "    /aparatos sin permiso: 401"
+  else echo "    /aparatos sin permiso: $r" >&2; fallos=1; fi
+  # La dirección vieja con la clave: sigue sirviendo mientras exista $ETC/clave; quitada (su clave, en $CLAVE_QUITADA),
+  # da 404
+  if [[ -s "$ETC/clave" ]]; then
+    if r="$(pedir_aqui "$d" "/$(tr -d '[:space:]' < "$ETC/clave")/indice.json" | cabeceras_bien 200)"; then
+      echo "    la dirección vieja con la clave: sigue sirviendo"
+    else echo "    la dirección vieja con la clave: $r" >&2; fallos=1; fi
+  elif [[ -n "${CLAVE_QUITADA:-}" ]]; then
+    if r="$(pedir_aqui "$d" "/$CLAVE_QUITADA/indice.json" | cabeceras_bien 404)"; then
+      echo "    la dirección vieja con la clave: 404"
+    else echo "    la dirección vieja con la clave: $r" >&2; fallos=1; fi
+  fi
+  return "$fallos"
+}
+
+# Las cabeceras de https://$1$2, pidiéndolo a este mismo servidor. Con GET (la puerta no contesta a HEAD), sin el cuerpo.
+pedir_aqui() { curl -sS -o /dev/null -D - --max-time 15 --resolve "$1:443:127.0.0.1" "https://$1$2" 2>&1; }
 
 # El servicio del grabador y los temporizadores (streamlink al día y el registro de Cloudflare)
 poner_servicios() {

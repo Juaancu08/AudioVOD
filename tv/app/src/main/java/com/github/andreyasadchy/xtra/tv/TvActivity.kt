@@ -43,7 +43,6 @@ sealed interface Pantalla {
     data class PaginaJuego(val juego: Juego) : Pantalla
     data class Reproductor(val medio: Medio) : Pantalla
     data object Sesion : Pantalla
-    data object Servidor : Pantalla
 }
 
 class Modelo(app: Application) : AndroidViewModel(app) {
@@ -337,7 +336,6 @@ class TvActivity : AppCompatActivity(), AnfitrionChat {
                                 is Pantalla.PaginaJuego -> PantallaJuego(modelo, p.juego)
                                 is Pantalla.Reproductor -> PantallaReproductor(modelo, p)
                                 Pantalla.Sesion -> PantallaSesion(modelo)
-                                Pantalla.Servidor -> PantallaServidor(modelo)
                             }
                         }
                     }

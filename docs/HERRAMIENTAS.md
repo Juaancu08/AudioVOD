@@ -85,7 +85,8 @@ otro paquete, y Google no deja registrar el paquete sin ella.
 
 Solo con el sí del usuario: al publicarla, todos los aparatos la ven y se actualizan.
 
-1. Subir el número en `VERSION` y en `extension/manifest.json` (el check falla si no coinciden).
+1. Subir el número en `VERSION` y en `extension/manifest.json` (el check falla si no coinciden). El secreto
+   `RESWITCH_SERVIDOR` tiene que estar puesto («La dirección del servidor»).
 2. En `docs/HISTORIAL.md`, una sección `## X.Y.Z · fecha · título` con lo que cambia para quien la instala. **Es el
    texto de la release:** el flujo la copia tal cual y falla si no la encuentra.
 3. Commit y `git push`.
@@ -121,10 +122,8 @@ adb -s <aparato> install -r Reswitch.apk
 adb -s <aparato> shell cmd package compile -m speed -f com.mvrex.reswitch
 ```
 
-La segunda la deja compilada por adelantado para que vaya fluida (se pierde con cada instalación). La primera vez en
-cada aparato hay que poner la dirección del servidor: en Ajustes → Servidor de grabaciones (tele) o Ajustes → Dirección
-del servidor (móvil), o por adb sin enseñarla:
-`adb -s <aparato> shell am start -a android.intent.action.VIEW -d "audiovod://servidor?url=<dirección>"`.
+La segunda la deja compilada por adelantado para que vaya fluida (se pierde con cada instalación). La dirección del
+servidor ya va dentro de la app («La dirección del servidor»): basta con entrar en Twitch.
 La app de antes (AudioVOD, `com.audiovod.tv`, hasta la 0.2.3) es otra app para Android: se desinstala a mano
 (`docs/MUDANZA.md`). Antes de instalar Reswitch en un aparato nuevo, el paquete tiene que estar registrado en Google
 («La firma de Reswitch»).
@@ -222,14 +221,16 @@ pruebas, que hace en el PC lo mismo que el servidor (Caddy y `puerta.py`) y nunc
 python tools/puerta_local.py --carpeta <carpeta con indice.json> --puerto 8787
 ```
 
-La carpeta, la de `tools/grabacion_con_hueco.py` (sin `--servir`). En la extensión, la dirección
-`http://127.0.0.1:8787`. Twitch se finge: con la cookie `auth-token` de twitch.tv a `prueba-yo` entra una cuenta
+La carpeta, la de `tools/grabacion_con_hueco.py` (sin `--servir`). En la extensión, con el modo escondido (Alt+S en
+su ventana), la dirección `http://127.0.0.1:8787`. Twitch se finge: con la cookie `auth-token` de twitch.tv a `prueba-yo` entra una cuenta
 admitida, con `prueba-otro` una sin acceso, y cualquier otra es una sesión que Twitch no acepta. Con
 `--twitch-de-verdad --cuenta <número>` la sesión se comprueba con Twitch y solo entra esa cuenta: para probar con la
 del usuario, que la pone él (la sesión no se lee, no se copia y no se guarda). La puerta frena tras 10 entradas en 10
 minutos desde la misma IP, como la de verdad: si se repite mucho una prueba, se vuelve a arrancar.
 
-**La app (tele y móvil) contra la misma puerta:** dirección `http://10.0.2.2:8787`, con una copia que admita http a
+**La app (tele y móvil) contra la misma puerta:** con el modo escondido,
+`adb -s <aparato> shell am start -a android.intent.action.VIEW -d "audiovod://servidor?url=http://10.0.2.2:8787"` (y al
+acabar, sin `?url=…`, vuelve a la de dentro), con una copia que admita http a
 esa dirección (un `domain-config` con `cleartextTrafficPermitted` para `10.0.2.2` en `network_security_config.xml`,
 que no va a git: se deshace con `git checkout` en cuanto acaba la prueba, porque dejaría la versión final aceptando
 http). La sesión de Twitch solo se manda por https, salvo a `10.0.2.2`, `127.0.0.1` y `localhost`. Con Twitch fingido, la sesión se pone en la copia de depuración (`com.mvrex.reswitch.debug`), que deja
@@ -246,9 +247,12 @@ de verdad:** nada se cambia sin el sí del usuario y nunca durante un directo.
 |---|---|
 | Ver qué hace | `sudo journalctl -u audio-vod -f`; su estado, en `estado.json` (junto a `indice.json`) |
 | Cambiar canales u opciones | `sudo nano /etc/audio-vod/config.json`: el grabador lo relee solo en un minuto, sin cortar lo que graba |
-| Poner un grabador nuevo | Copiar `servidor/` entera (con `pruebas/`) y `sudo bash servidor/actualizar.sh`: se niega con un directo, pasa las pruebas, guarda el de ahora y, si el nuevo no arranca, vuelve solo |
+| Poner un grabador nuevo | Copiar `servidor/` entera (con `pruebas/`) y `sudo bash servidor/actualizar.sh`: se niega con un directo, pasa las pruebas, guarda lo de ahora (grabador, `config.json`, dominios y Caddyfile), pone el grabador, la puerta y Caddy, comprueba que responden y, si algo falla, vuelve solo a todo lo de antes |
+| Poner varias cosas en un solo paso | `sudo bash servidor/actualizar.sh --poner --cuenta <número> <nombre> --cuenta … --quitar-dominio <nombre>`: lo mismo, y en el mismo paso (con la misma vuelta atrás) admite las cuentas y quita los dominios |
+| Comprobar que responde | `sudo bash /opt/audio-vod/actualizar.sh --comprobar`: Caddy 2.5 o más, la puerta en marcha, `/audio/` y `/aparatos` sin permiso dan 401 sin caché, y la dirección vieja con la clave sirve mientras exista (y da 404 una vez quitada) |
+| Quitar lo viejo (al publicar la versión con la dirección dentro) | `sudo bash /opt/audio-vod/actualizar.sh --quitar-lo-viejo <dominio de DuckDNS>`: quita la dirección con la clave y ese dominio, sin tocar el grabador (vale con directo), comprueba y, si falla, vuelve solo. Para deshacerlo: `--volver-lo-viejo` |
 | Ponerlo aunque haya un directo | `sudo bash servidor/actualizar.sh --aunque-haya-directo`, solo con el sí del usuario: el reinicio deja un hueco de unos 15 s que el grabador nuevo rellena con el VOD en curso a los pocos minutos |
-| Volver al grabador anterior | `sudo bash /opt/audio-vod/actualizar.sh --volver` (con un directo, solo añadiendo `--aunque-haya-directo`). Si el grabador nuevo no arranca, `actualizar.sh` vuelve solo. El Caddyfile de antes queda en `/etc/caddy/Caddyfile.anterior` |
+| Volver a lo de antes | `sudo bash /opt/audio-vod/actualizar.sh --volver` (con un directo, solo añadiendo `--aunque-haya-directo`): grabador, servicios, `config.json`, cuentas, dominios y Caddyfile de antes de la última actualización |
 | Añadir o quitar un dominio | `sudo bash /opt/audio-vod/actualizar.sh --dominio <nombre>` o `--quitar-dominio <nombre>`: reescribe Caddy y lo recarga sin cortar |
 | Instalar en una máquina nueva | `sudo bash servidor/instalar.sh <canal> <dominio> [otro dominio]` |
 
@@ -274,9 +278,22 @@ El registro va siempre en «solo DNS» (nube gris), nunca con el proxy de Cloudf
 las IP de ese proxy durante el fútbol, y así el dominio apunta directo al servidor y no le afecta. Si alguien lo pasa a
 naranja, `cloudflare_dns.py` lo vuelve a poner en gris a los 5 minutos (con su prueba).
 
-Opciones de `config.json`: `canales`, `carpeta`, `dias_retencion` (30; 0 = no borrar), `segundos_por_trozo`,
+Opciones de `config.json`: `canales`, `carpeta`, `grabaciones_maximas` (180, entre todos los canales; 0 = no borrar),
+`disco_maximo_pct` (90: si el disco llega ahí, se borran las más antiguas hasta bajar), `segundos_por_trozo`,
 `segundos_entre_comprobaciones`, `streamlink` y `oauth_token` (opcional: la sesión de Twitch, para grabar sin cortes por
 anuncios con una cuenta suscrita o con Turbo; la pone el usuario, nunca Claude).
+
+## La dirección del servidor
+
+Va dentro de la app y de la extensión (`docs/PLAN.md`), nunca en git:
+
+- **Al publicar:** del secreto `RESWITCH_SERVIDOR` de GitHub (`https://dominio`, sin nada detrás). Lo crea el usuario
+  en su ventana con `powershell -ExecutionPolicy Bypass -File tools\secreto-servidor.ps1`, que la lee de
+  `privado/servidor.txt` y la deja en el portapapeles. Sin él, `publicar.yml` para sin publicar. Si cambia el dominio,
+  se cambia en los dos sitios y se publica una versión.
+- **En este PC:** `privado/servidor.txt`, una línea. Sin él, la app se compila sin servidor (suena Twitch).
+- **Modo escondido de pruebas:** en la app, `audiovod://servidor?url=<dirección>` por adb (pregunta antes; sin `url`,
+  vuelve a la de dentro); en la extensión, Alt+S en su ventana (vacía, vuelve a la de dentro). Cada aparato, el suyo.
 
 ## Traer novedades de Xtra
 
@@ -308,4 +325,5 @@ Clonar `https://github.com/Mvrex/Reswitch` y copiar o rehacer lo que no está en
 | Memoria de Claude | `%USERPROFILE%\.claude\projects\…AudioVOD\memory` y `%USERPROFILE%\.claude\CLAUDE.md`. |
 | Generados | `tv/app/build`, `tv/build`, `tv/.gradle`: se rehacen compilando. |
 
-En cada aparato y en la extensión, la dirección del servidor ya está guardada: no depende del PC.
+La dirección del servidor va dentro de la app y la extensión publicadas: no depende del PC. Para compilar aquí con
+ella, `privado/servidor.txt` (se copia con `privado/`).

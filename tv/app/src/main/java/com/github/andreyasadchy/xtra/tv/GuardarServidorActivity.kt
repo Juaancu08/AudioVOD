@@ -12,14 +12,15 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Guarda la dirección del servidor de grabaciones desde fuera de la app (hasta la parte 2c, en que irá dentro):
+ * El modo escondido de pruebas: cambiar a mano la dirección del servidor, que la app ya trae dentro (`Repositorio
+ * .direccionServidor`). Solo con un enlace, que no sale en ninguna pantalla; por ejemplo, desde el PC:
  *
- * - En el móvil: copiar la dirección y usar «Compartir» → «Reswitch: servidor».
- * - Desde un ordenador: `adb shell am start -a android.intent.action.VIEW -d "audiovod://servidor?url=<dirección>"`.
+ * - Otra dirección: `adb shell am start -a android.intent.action.VIEW -d "audiovod://servidor?url=<dirección>"`.
+ * - Volver a la de la app: `adb shell am start -a android.intent.action.VIEW -d "audiovod://servidor"`.
  *
- * Cualquier web o app puede abrir este enlace (S8): por eso pregunta antes de cambiar nada, diciendo que se entrará con
- * la cuenta de Twitch, y lo guarda solo si es un servidor de Reswitch que responde, con `Repositorio.cambiarServidor`
- * (lo mismo que los Ajustes). La sesión de Twitch solo viaja por https (`AccesoServidor.puedeMandarSesion`).
+ * Una web no puede abrir el enlace (no es BROWSABLE), pero otra app instalada sí (S8): por eso pregunta antes de cambiar
+ * nada, diciendo que se entrará con la cuenta de Twitch, y guarda la dirección solo si es un servidor de Reswitch que responde (`Repositorio
+ * .cambiarServidor`). La sesión de Twitch solo viaja por https (`AccesoServidor.puedeMandarSesion`).
  */
 class GuardarServidorActivity : Activity() {
 
@@ -27,24 +28,46 @@ class GuardarServidorActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val texto = when (intent?.action) {
-            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
-            Intent.ACTION_VIEW -> intent.data?.getQueryParameter("url")
-            else -> null
-        }
-        val origen = texto?.let { Repositorio.normalizarServidor(it) }?.let { AccesoServidor.origen(it) }.orEmpty()
-        if (origen.isEmpty()) {
-            Toast.makeText(this, "Eso no parece la dirección del servidor de Reswitch", Toast.LENGTH_LONG).show()
+        val datos = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data
+        if (datos == null) {
             finish()
             return
         }
+        val texto = datos.getQueryParameter("url").orEmpty()
+        if (texto.isBlank()) return preguntarVolver()
+        val origen = Repositorio.normalizarServidor(texto)?.let { AccesoServidor.origen(it) }.orEmpty()
+        if (origen.isEmpty()) {
+            Toast.makeText(this, "Eso no parece la dirección de un servidor de Reswitch", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        preguntar(
+            "¿Usar otro servidor de grabaciones?",
+            "Reswitch entrará en $origen con tu cuenta de Twitch para recuperar el audio, en lugar de en el suyo. " +
+                "Acéptalo solo si es tu servidor de pruebas: si no esperabas este cambio, pulsa Cancelar.",
+            "Cambiar",
+        ) { guardar(origen) }
+    }
+
+    private fun preguntarVolver() {
+        val repo = Repositorio(applicationContext)
+        if (!repo.servidorAMano) {
+            Toast.makeText(this, "Ya se usa el servidor de Reswitch", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        preguntar("¿Volver al servidor de Reswitch?", "Deja de usar ${repo.direccionServidor}.", "Volver") {
+            repo.volverAlServidorDeDentro()
+            Toast.makeText(applicationContext, "De vuelta en el servidor de Reswitch", Toast.LENGTH_LONG).show()
+            finish()
+        }
+    }
+
+    private fun preguntar(titulo: String, texto: String, si: String, alAceptar: () -> Unit) {
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("¿Cambiar tu servidor de grabaciones?")
-            .setMessage(
-                "Reswitch entrará en $origen con tu cuenta de Twitch para recuperar el audio. Acéptalo solo si es tu " +
-                    "servidor: si no esperabas este cambio, pulsa Cancelar.",
-            )
-            .setPositiveButton("Cambiar") { _, _ -> guardar(origen) }
+            .setTitle(titulo)
+            .setMessage(texto)
+            .setPositiveButton(si) { _, _ -> alAceptar() }
             .setNegativeButton("Cancelar") { _, _ -> finish() }
             .setOnCancelListener { finish() }
             .show()
@@ -55,7 +78,7 @@ class GuardarServidorActivity : Activity() {
         alcance.launch {
             val fallo = repo.cambiarServidor(origen)
             android.util.Log.i("AudioVOD", "servidor desde un enlace: ${fallo ?: "guardado"}")
-            Toast.makeText(applicationContext, fallo ?: "Servidor de grabaciones guardado", Toast.LENGTH_LONG).show()
+            Toast.makeText(applicationContext, fallo ?: "Servidor de grabaciones cambiado", Toast.LENGTH_LONG).show()
             finish()
         }
     }

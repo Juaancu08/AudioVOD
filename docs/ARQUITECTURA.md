@@ -7,13 +7,14 @@ aquí porque el repositorio es público: están en `privado/PRIVADO.md`.
 ## La idea
 
 Twitch silencia en los VOD los tramos con música con derechos. Un servidor propio graba **solo el audio** de cada
-directo mientras se emite y lo sirve por HTTPS con una clave. Al ver el VOD, la extensión de Chrome o la app de Android
+directo mientras se emite y lo sirve por HTTPS a los aparatos que entran con la cuenta de Twitch de uno de los dos
+hermanos. Al ver el VOD, la extensión de Chrome o la app de Android
 lo vuelven a poner en su segundo exacto. Solo se recupera lo que se grabó: el grabador tiene que estar encendido durante
 el directo.
 
 ```
  Twitch (directo) ──► servidor: grabador.py ──► trozos .aac + info.json + indice.json
-                       (Google Cloud, Caddy)          │  https://<dominio>/<clave>/…
+                       (Google Cloud, Caddy, puerta)  │  https://<dominio>/audio/… (con permiso)
                                                       ▼
  Twitch (VOD) ──────────────────────────────► Chrome: extensión      (pone su <audio> y silencia el vídeo)
                                             └► tele y móvil: app     (añade la grabación como pista de audio)
@@ -24,15 +25,15 @@ el directo.
 
 | Parte | Carpeta | Qué hace |
 |---|---|---|
-| Grabador | `servidor/grabador.py`, `servidor/formatos.py` | Vigila los canales de `config.json` (lo relee cada minuto), pide el directo con `streamlink` y guarda el audio en trozos de unos 30 s, con su marca de tiempo original (`formatos.py` lee las listas HLS y los trozos TS y fMP4). Busca el VOD y guarda el ancla, rellena los huecos con el audio del VOD en curso (S11: Twitch no lo silencia hasta que acaba el directo; nunca usa lo `-muted`) y repasa cada 12 min las grabaciones de 72 h sin VOD, sin ancla o con huecos. Mantiene `indice.json` y `estado.json`, borra lo más viejo (`dias_retencion`) y deja de guardar si el disco se llena. Lleva su `VERSION`. Sirve los archivos él mismo solo en pruebas (`--servir`). Pruebas en `servidor/pruebas`. |
-| Instalador y actualizador del servidor | `servidor/instalar.sh`, `servidor/actualizar.sh`, `servidor/comun.sh` | `instalar.sh` monta el grabador en un Ubuntu: entorno de Python con `streamlink`, servicio `audio-vod`, temporizadores, clave de acceso y Caddy con HTTPS. `actualizar.sh` pone uno nuevo sin cortar un directo y con vuelta atrás, cambia los dominios y guarda el token de Cloudflare. Lo que comparten (el Caddyfile, los servicios, «¿hay un directo?»), en `comun.sh`. Los dos se niegan con un directo grabándose. |
+| Grabador | `servidor/grabador.py`, `servidor/formatos.py` | Vigila los canales de `config.json` (lo relee cada minuto), pide el directo con `streamlink` y guarda el audio en trozos de unos 30 s, con su marca de tiempo original (`formatos.py` lee las listas HLS y los trozos TS y fMP4). Busca el VOD y guarda el ancla, rellena los huecos con el audio del VOD en curso (S11: Twitch no lo silencia hasta que acaba el directo; nunca usa lo `-muted`) y repasa cada 12 min las grabaciones de 72 h sin VOD, sin ancla o con huecos. Mantiene `indice.json` y `estado.json`; guarda las 180 grabaciones más recientes entre todos los canales (`grabaciones_maximas`) y, si el disco llega al 90 % (`disco_maximo_pct`), borra las más antiguas hasta bajar de ahí; nunca una en curso. Deja de guardar si el disco se llena. `--migrar-config` pone al día un `config.json` de antes. Lleva su `VERSION`. Sirve los archivos él mismo solo en pruebas (`--servir`). Pruebas en `servidor/pruebas`. |
+| Instalador y actualizador del servidor | `servidor/instalar.sh`, `servidor/actualizar.sh`, `servidor/comun.sh` | `instalar.sh` monta el grabador en un Ubuntu: entorno de Python con `streamlink`, servicios `audio-vod` y `audio-vod-puerta`, temporizadores y Caddy con HTTPS. `actualizar.sh` pone uno nuevo sin cortar un directo, en un solo paso con su vuelta atrás: grabador, `config.json`, puerta, Caddy y, si se piden, cuentas admitidas y dominios quitados; después comprueba que responde (`comprobar_puesta`: Caddy 2.5 o más, la puerta en marcha, `/audio/` y `/aparatos` sin permiso dan 401 sin caché, y la dirección vieja con la clave sirve mientras exista y da 404 una vez quitada) y, si algo falla, vuelve solo a todo lo de antes (también la puerta y las cuentas). Lo viejo (la ruta con la clave y DuckDNS) lo quita aparte `--quitar-lo-viejo`, al publicar, con `--volver-lo-viejo`. También cambia los dominios y guarda el token de Cloudflare. Lo común, en `comun.sh`. Los dos se niegan con un directo grabándose. |
 | La puerta | `servidor/puerta.py` | Cada aparato entra con la sesión de Twitch que ya tiene (`POST /entrar`): se comprueba con Twitch (validate), solo entran las cuentas de `cuentas.json` (por su número), con sesiones de la web o de la app de tele de Twitch, y se descarta sin guardarla; el aparato recibe un permiso propio (se guarda su huella). Caddy le pregunta (`/permiso`) antes de servir cada archivo de `/audio/…`. También la lista de aparatos y quitar uno (`/aparatos`). Servicio `audio-vod-puerta`, solo en 127.0.0.1:8090. |
 | Registro del dominio | `servidor/cloudflare_dns.py` | Cada 5 min (temporizador `audio-vod-dns`), deja el registro del dominio propio en Cloudflare con la IP del servidor. Sin token, no hace nada. |
-| Extensión de Chrome | `extension/` | En las páginas de twitch.tv: `content.js` es el motor del sonido (si el VOD tiene grabación, reproduce un `<audio>` propio igualado al vídeo y silencia el del vídeo con Web Audio) y el aviso que sale unos segundos sobre el vídeo; `reproductor.js`, el botón de Reswitch en los controles con su panel (qué suena, interruptor, ajuste fino, avisos) y los tramos silenciados en la barra; `listas.js`, la marca en las miniaturas con grabación; `logica.js`, lo que tiene lógica de esas dos; sus estilos, en `reswitch.css`. La ventana (`popup.html`, `popup.js`) es solo para configurar: bienvenida con «Entrar con Twitch», el estado del servidor y la cuenta, «Esta cuenta no tiene acceso», últimas grabaciones, versión nueva y diagnóstico. `fondo.js`, la parte interna, entra en el servidor con la cookie de Twitch de Chrome y es la única que habla con él: los scripts de la extensión en Twitch le piden índice, estado, info y trozos por mensajes, sin manejar la dirección ni el permiso, y la página de Twitch no ve nada de eso ni las peticiones (S9); también pone el punto del icono mientras no se ha entrado. Lo que tiene lógica de eso, en `servidor.js` (con su prueba). Manifest V3. |
+| Extensión de Chrome | `extension/` | La dirección del servidor, en `direccion.js` (vacía en git; la pone `publicar.yml` desde el secreto `RESWITCH_SERVIDOR`, con su permiso en el manifiesto). En las páginas de twitch.tv: `content.js` es el motor del sonido (si el VOD tiene grabación, reproduce un `<audio>` propio igualado al vídeo y silencia el del vídeo con Web Audio) y el aviso que sale unos segundos sobre el vídeo; `reproductor.js`, el botón de Reswitch en los controles con su panel (qué suena, interruptor, ajuste fino, avisos) y los tramos silenciados en la barra; `listas.js`, la marca en las miniaturas con grabación; `logica.js`, lo que tiene lógica de esas dos; sus estilos, en `reswitch.css`. La ventana (`popup.html`, `popup.js`) es solo para configurar: bienvenida con «Entrar con Twitch», el estado del servidor y la cuenta, «Esta cuenta no tiene acceso», últimas grabaciones, versión nueva y diagnóstico; Alt+S abre el modo escondido de pruebas (otra dirección, solo en ese Chrome). `fondo.js`, la parte interna, entra en el servidor con la cookie de Twitch de Chrome y es la única que habla con él: los scripts de la extensión en Twitch le piden índice, estado, info y trozos por mensajes, sin manejar la dirección ni el permiso, y la página de Twitch no ve nada de eso ni las peticiones (S9); también pone el punto del icono mientras no se ha entrado. Lo que tiene lógica de eso, en `servidor.js` (con su prueba). Manifest V3. |
 | App de tele y móvil | `tv/` | Xtra (subárbol de git) con lo propio en `tv/app/src/main/java/com/github/andreyasadchy/xtra/tv/`. En la tele abre una interfaz propia para el mando (`TvActivity`); en el móvil, la de Xtra con el audio del servidor enganchado. Detalle archivo por archivo en `tv/AUDIOVOD.md`. |
 | Herramientas | `herramientas/` | `vod_1440.py` (+ `descargar_1440.cmd`): descarga un VOD en 1440p con el audio completo; `servir_video.js`: sirve ese vídeo por la red de casa para VLC o Kodi. |
-| Publicación | `.github/workflows/publicar.yml`, `.github/workflows/probar-firma.yml`, `.github/actions/compilar`, `instalar-extension.cmd`, `VERSION` | Al subir una etiqueta, GitHub compila, firma con la firma de Reswitch (sus secretos), comprueba la huella (`tools/huella-firma.txt`) y crea la release. «Probar firma», lanzado a mano, hace lo mismo sin publicar. `instalar-extension.cmd` baja la extensión de la última release a `%LOCALAPPDATA%\AudioVOD\extension`, guía la primera carga en Chrome y crea la tarea de Windows «Reswitch\Actualizar la extension», que cada hora lanza `extension/actualizar.ps1`: deja la versión nueva en la misma carpeta, con el manifiesto el último, y Chrome la usa al reiniciarse (la ventana lo avisa). No se recarga sola: `chrome.runtime.reload()` deja bloqueada una extensión descomprimida (comprobado en Chrome for Testing). |
-| Firma | `tools/crear-firma.ps1`, `tools/secretos-github.ps1` | Crean la firma de Reswitch (solo en `privado/firma/`) y la preparan para los secretos de GitHub. Los lanza el usuario. |
+| Publicación | `.github/workflows/publicar.yml`, `.github/workflows/probar-firma.yml`, `.github/actions/compilar`, `instalar-extension.cmd`, `VERSION` | Al subir una etiqueta, GitHub mete la dirección del servidor (secreto `RESWITCH_SERVIDOR`) en la app y la extensión, compila, firma con la firma de Reswitch (sus secretos), comprueba la huella (`tools/huella-firma.txt`) y crea la release. «Probar firma», lanzado a mano, hace lo mismo sin publicar. `instalar-extension.cmd` baja la extensión de la última release a `%LOCALAPPDATA%\AudioVOD\extension`, guía la primera carga en Chrome y crea la tarea de Windows «Reswitch\Actualizar la extension», que cada hora lanza `extension/actualizar.ps1`: deja la versión nueva en la misma carpeta, con el manifiesto el último, y Chrome la usa al reiniciarse (la ventana lo avisa). No se recarga sola: `chrome.runtime.reload()` deja bloqueada una extensión descomprimida (comprobado en Chrome for Testing). |
+| Firma y dirección | `tools/crear-firma.ps1`, `tools/secretos-github.ps1`, `tools/secreto-servidor.ps1` | Crean la firma de Reswitch (solo en `privado/firma/`) y preparan los secretos de GitHub: la firma y la dirección del servidor (de `privado/servidor.txt`). Los lanza el usuario. |
 | Comprobación | `tools/check.ps1` | Ver `docs/HERRAMIENTAS.md`. |
 
 ## Cómo cuadra el audio (lo esencial)
@@ -61,9 +62,9 @@ el directo.
 | Qué | Dónde |
 |---|---|
 | Código y entorno | `/opt/audio-vod/` (`grabador.py`, `formatos.py`, `cloudflare_dns.py`, `puerta.py`, `comun.sh`, `actualizar.sh`), `/opt/audio-vod/venv`; el grabador anterior, en `/opt/audio-vod/anterior` |
-| Configuración y clave de acceso | `/etc/audio-vod/config.json`, `/etc/audio-vod/clave`, `/etc/audio-vod/dominios` (uno por línea), `/etc/audio-vod/cloudflare.json` (solo root), `/etc/audio-vod/cuentas.json` (las cuentas de Twitch admitidas, por su número; `actualizar.sh --cuenta`); los aparatos con permiso, en `/var/lib/audio-vod/puerta/aparatos.json` (solo la huella de cada permiso; la puerta solo puede escribir en esa carpeta) |
+| Configuración | `/etc/audio-vod/config.json`, `/etc/audio-vod/dominios` (uno por línea), `/etc/audio-vod/cloudflare.json` (solo root), `/etc/audio-vod/cuentas.json` (las cuentas de Twitch admitidas, por su número; `actualizar.sh --cuenta`); los aparatos con permiso, en `/var/lib/audio-vod/puerta/aparatos.json` (solo la huella de cada permiso; la puerta solo puede escribir en esa carpeta) |
 | Grabaciones | `/var/lib/audio-vod/datos`: `indice.json`, `estado.json` y `<canal>/<fecha>/info.json` con sus trozos `.aac` |
-| Servicio y registro | systemd `audio-vod` (`journalctl -u audio-vod`), temporizadores `audio-vod-streamlink` y `audio-vod-dns`, y la puerta `audio-vod-puerta`; Caddy sirve `https://<dominio>/audio/…` con permiso y, hasta la parte 2c, `https://<dominio>/<clave>/…` para los aparatos de antes, en todos los dominios |
+| Servicio y registro | systemd `audio-vod` (`journalctl -u audio-vod`), temporizadores `audio-vod-streamlink` y `audio-vod-dns`, y la puerta `audio-vod-puerta`; Caddy sirve `https://<dominio>/audio/…` solo con permiso, en todos los dominios, y, mientras exista `/etc/audio-vod/clave`, la ruta vieja `https://<dominio>/<clave>/…` para los aparatos de antes. Lo de antes de la última actualización, para `--volver`, en `/opt/audio-vod/anterior` (grabador, servicios, `config.json`, cuentas, dominios y Caddyfile); lo de antes de quitar lo viejo, en `/opt/audio-vod/lo-viejo` |
 
 Formato de `estado.json` (cada 30 s): `{v, version, latido, arranque, gb_libres, sin_espacio, canales: {<canal>:
 {en_directo, grabando, ultimo_audio, cortes, sin_grabar_desde, ultimo_error: {t, texto}}}}`.
@@ -72,15 +73,15 @@ Formato de `info.json`: `{v, canal, inicio, vod_id, ancla, ancla_exacta, dt, tro
 n_tramas]], en_directo, actualizado, rellenos}`; `rellenos` son los nombres de los trozos puestos desde el VOD en curso
 (y `indice.json` lleva entonces `rellenado_s`, los segundos rellenados).
 
-**En cada aparato Android:** preferencias `audiovod_tv`: `servidor` (hasta 2c, la dirección; se usa su origen),
+**En cada aparato Android:** preferencias `audiovod_tv`: `servidor_a_mano` (solo en el modo escondido de pruebas: otra dirección; la que se usa sin ella va dentro de la app, `BuildConfig.RESWITCH_SERVIDOR`; la `servidor` de antes se borra al abrir),
 `puerta_*` (el permiso del aparato para ese servidor, su `id`, la huella de la sesión con la que entró y cómo fue la
 última entrada, para Ajustes; ver `Puerta.kt`), `recientes` (seguir viendo) y `tramos_<vod>` (tramos silenciados en
 caché). La sesión de Twitch es la de Xtra (`GQL_TOKEN2`) y no se copia a ningún otro sitio.
 
-**En Chrome:** `chrome.storage.local` de la extensión: `servidor` (hasta 2c, la dirección; se usa su origen), `acceso`
+**En Chrome:** `chrome.storage.local` de la extensión: `servidorAMano` (solo en el modo escondido de pruebas; la `servidor` de antes se borra al instalarse), `acceso`
 (`{estado, cuenta, detalle}`: dentro, sin_servidor, sin_permiso, sin_sesion, sin_acceso o error; sin secretos),
 `puertas` (`{<origen>: {permiso, id, huella de la sesión, fallo, limite}}`, solo para `fondo.js`; cada servidor el suyo),
-`servidorPendiente` (la dirección para la que se pidió permiso a Chrome), `activo`, `ajusteMs`, `indicador`, `ultimaVersion`.
+`servidorPendiente` (la dirección de pruebas para la que se pidió permiso a Chrome), `activo`, `ajusteMs`, `indicador`, `ultimaVersion`.
 La sesión de Twitch no se guarda: se lee de la cookie al entrar.
 
 **En tu cuenta de Twitch:** el punto donde te quedaste en cada VOD (el mismo que guarda la web). La app lo lee al abrir un
@@ -127,13 +128,15 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 
 ## Ya existe (no repetirlo)
 
-- **Dirección del servidor:** la guardada es `Repositorio.direccionServidor` (hasta 2c) y la que se usa,
+- **Dirección del servidor:** va dentro de la app y de la extensión, metida al publicar desde el secreto
+  `RESWITCH_SERVIDOR` (en este PC, de `privado/servidor.txt`; en la app, `BuildConfig.RESWITCH_SERVIDOR`; en la
+  extensión, `direccion.js`). Cuál se usa lo decide `AccesoServidor.direccionEnUso` (app) y
+  `ReswitchServidor.direccionEnUso` (extensión): la de dentro, salvo la del modo escondido de pruebas. Ese modo, en la
+  app, es el enlace `audiovod://servidor?url=<dirección>` (sin `url`, vuelve a la de dentro), solo por adb, que
+  pregunta antes (`GuardarServidorActivity`, S8; `cambiarServidor()` la guarda solo si es un servidor con puerta); en
+  la extensión, Alt+S en su ventana. La que se usa es `Repositorio.direccionServidor`, y para pedir,
   `Repositorio.servidor` (`<origen>/audio`): vacía si el interruptor «Audio de mi servidor» (`servidorActivo`, solo en
-  los Ajustes del móvil) está apagado; así todo suena con Twitch sin perder la dirección. Poner una dirección enciende
-  el interruptor. `normalizarServidor()` la acepta con o sin `https://`; `cambiarServidor()` la guarda solo si es un
-  servidor con puerta (tele y móvil) y entra. Se pone en `PantallaServidor.kt` (Ajustes de la tele), en la última fila
-  de «Servidor y aparatos» (móvil) o con `GuardarServidorActivity` (compartir texto o `audiovod://servidor?url=`), que
-  pregunta antes (S8).
+  los Ajustes del móvil) está apagado. No hay pantalla para escribirla.
 - **Entrar en el servidor (app):** `Puerta` entra con la sesión de Twitch de Xtra (`POST /entrar`), guarda el permiso y
   lo pone en todo lo que pide (`Puerta.pedir`, y en el reproductor con `FuenteAvod.Llave`, también en el modo
   combinado de la tele); con 401 entra otra vez una sola (si el permiso es de hace menos de un minuto, no: cuenta
@@ -198,7 +201,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   `tools/iconos/GenerarIconos.java`; el check avisa si alguno no coincide con lo que genera.
 - **Pruebas automáticas:** `tools/pruebas` (la extensión, en un navegador simulado, `navegador-simulado.js`) y `tv/app/src/test` (la app, en el
   PC); las lanza el check. **Grabación de prueba con un hueco:** `tools/grabacion_con_hueco.py`.
-- **Grabador:** escritura atómica `escribir_atomico()`, índice `Indice` (con limpieza por días y por espacio, y
+- **Grabador:** escritura atómica `escribir_atomico()`, índice `Indice` (con `limpiar`, las N más recientes, y `liberar`, por el porcentaje de disco, y
   `por_repasar()` para el repaso), lectura de tramas TS y fMP4 (`formatos.py`), `resolver_vod()` para el ancla, los
   canales en marcha en `Vigilante` y el estado en `estado()`. Trozos de muestra para las pruebas:
   `servidor/pruebas/muestras.py`.
@@ -207,8 +210,10 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 
 ## Reglas que conviene no romper
 
-- **La dirección del servidor no va en el APK ni en la extensión publicada:** la pone cada aparato. El repositorio es
-  público.
+- **La dirección del servidor va en el APK y en la extensión publicada, nunca en git** (decidido por el usuario,
+  `docs/PLAN.md`): llega del secreto `RESWITCH_SERVIDOR` al publicar, y en git `extension/direccion.js` va vacía. Queda
+  escondida, no cifrada: la seguridad es la cuenta de Twitch. El check vigila que no entre en git la dirección, la IP
+  ni el dominio viejo (los lee de `privado/`).
 - **Firma de la app:** la de Reswitch, desde la 0.3.0 (paquete `com.mvrex.reswitch`). Vive solo en `privado/firma/` y en
   los secretos de GitHub, con copia de seguridad del usuario; nunca en git (lo vigila el check). Con otra, Android no
   deja instalar encima y los aparatos no se actualizan; perderla obliga a reinstalar en todos. Registrada con su huella

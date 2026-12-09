@@ -25,15 +25,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.rememberSearchBarState
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.edit
@@ -159,7 +155,7 @@ private fun PantallaAjustes(
     val alcance = rememberCoroutineScope()
 
     // ----- Servidor -----
-    var direccion by remember { mutableStateOf(repo.direccionServidor) }
+    val direccion = repo.direccionServidor
     var activo by remember { mutableStateOf(repo.servidorActivo) }
     var comprobado by remember { mutableStateOf<EstadoDelServidor?>(null) }
     val enAparatos = pila.lastOrNull() == PANTALLA_APARATOS
@@ -220,9 +216,7 @@ private fun PantallaAjustes(
             principal = true,
             punto = if (encendido && comprobado?.resumen?.bien == true) LocalPaleta.current.conectado else MaterialTheme.colorScheme.outline,
             pulsar = Pulsar.Alternar(encendido) { quiere ->
-                if (quiere && !hayDireccion) {
-                    dialogo = Dialogo.Direccion
-                } else {
+                if (hayDireccion) {
                     repo.servidorActivo = quiere
                     activo = quiere
                     alCambiar()
@@ -387,7 +381,7 @@ private fun PantallaAjustes(
                     !activo -> EstadoDelServidor(sin, AccesoServidor.APAGADO, null, "")
                     else -> comprobado
                 }
-                ServidorYAparatos(repo, enPantalla, direccion) { dialogo = Dialogo.Direccion }
+                ServidorYAparatos(repo, enPantalla)
             } else Column(Modifier.padding(horizontal = 16.dp)) {
                 pantalla.bloques.forEach { bloque ->
                     Bloque(
@@ -417,16 +411,6 @@ private fun PantallaAjustes(
     }
 
     when (dialogo) {
-        Dialogo.Direccion -> DialogoDireccion(
-            repo,
-            alCerrar = { dialogo = null },
-            alGuardar = { nueva ->
-                activo = repo.servidorActivo
-                direccion = nueva
-                dialogo = null
-                alCambiar()
-            },
-        )
         Dialogo.CerrarSesion -> DialogoAjustes(
             onDismissRequest = { dialogo = null },
             title = { Text("Cerrar sesión") },
@@ -506,7 +490,7 @@ private fun PantallaAjustes(
     }
 }
 
-private enum class Dialogo { Direccion, CerrarSesion, OlvidarPosiciones, BorrarBusquedas, RecuperarCopia, Idiomas, AcercaDe }
+private enum class Dialogo { CerrarSesion, OlvidarPosiciones, BorrarBusquedas, RecuperarCopia, Idiomas, AcercaDe }
 
 /**
  * Lo que hacía Xtra al cambiar el ancho del chat: además del tanto por ciento, guarda los píxeles que ocupa con el móvil
@@ -562,67 +546,3 @@ private fun pedirPermisoDeInstalar(context: Context) {
     }
 }
 
-/**
- * Escribir, cambiar o quitar la dirección. Se guarda solo si el servidor responde (`Repositorio.cambiarServidor`, lo
- * mismo que en la tele); mientras lo comprueba, el diálogo se queda abierto.
- */
-@Composable
-private fun DialogoDireccion(repo: Repositorio, alCerrar: () -> Unit, alGuardar: (String) -> Unit) {
-    var texto by rememberSaveable { mutableStateOf(repo.direccionServidor) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var comprobando by remember { mutableStateOf(false) }
-    val alcance = rememberCoroutineScope()
-    val tacto = LocalHapticFeedback.current
-    DialogoAjustes(
-        onDismissRequest = { if (!comprobando) alCerrar() },
-        title = { Text("Servidor de grabaciones") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Escribe la dirección de tu servidor. Se entra con tu cuenta de Twitch; se guarda solo en este dispositivo.")
-                OutlinedTextField(
-                    value = texto,
-                    onValueChange = { texto = it; error = null },
-                    singleLine = true,
-                    enabled = !comprobando,
-                    placeholder = { Text("https://tudominio.com") },
-                    isError = error != null,
-                    supportingText = error?.let { { Text(it) } },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = {
-            if (comprobando) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 8.dp)) {
-                    CircularWavyProgressIndicator(Modifier.size(32.dp))
-                    Text("Comprobando…", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
-                }
-            } else {
-                TextButton(shapes = formasBoton(), onClick = {
-                    comprobando = true
-                    alcance.launch {
-                        val fallo = repo.cambiarServidor(texto)
-                        comprobando = false
-                        vibrarGuardar(tacto, fallo == null)
-                        if (fallo == null) alGuardar(repo.direccionServidor) else error = fallo
-                    }
-                }) { Text("Guardar") }
-            }
-        },
-        dismissButton = {
-            if (!comprobando) {
-                Row {
-                    if (repo.direccionServidor.isNotBlank()) {
-                        TextButton(shapes = formasBoton(), onClick = {
-                            repo.direccionServidor = ""
-                            alGuardar("")
-                        }) { Text("Quitar") }
-                    }
-                    TextButton(shapes = formasBoton(), onClick = alCerrar) { Text("Cancelar") }
-                }
-            }
-        },
-    )
-}

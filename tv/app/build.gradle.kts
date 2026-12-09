@@ -28,6 +28,15 @@ val firmaReswitch: Map<String, String>? = System.getenv("RESWITCH_ALMACEN_ARCHIV
     )
 }
 
+// AudioVOD: la dirección del servidor va dentro de la app (docs/PLAN.md). En GitHub, del secreto RESWITCH_SERVIDOR
+// (publicar.yml); en este PC, de privado/servidor.txt. Sin ella, la app no tiene servidor (salvo el enlace escondido de
+// pruebas, GuardarServidorActivity). Nunca en git: el repositorio es público.
+val servidorReswitch: String = (System.getenv("RESWITCH_SERVIDOR")?.takeIf { it.isNotBlank() }
+    ?: rootProject.file("../privado/servidor.txt").takeIf { it.exists() }?.readText())?.trim()?.trimEnd('/').orEmpty()
+require(servidorReswitch.isEmpty() || Regex("^https://[A-Za-z0-9.-]+(:[0-9]+)?$").matches(servidorReswitch)) {
+    "La dirección del servidor (RESWITCH_SERVIDOR o privado/servidor.txt) tiene que ser https://dominio, sin nada detrás"
+}
+
 android {
     signingConfigs {
         getByName("debug") {
@@ -59,7 +68,7 @@ android {
         versionCode = 200000 + partes.getOrElse(0) { 0 } * 10000 + partes.getOrElse(1) { 0 } * 100 + partes.getOrElse(2) { 0 }
         versionName = audiovodVersion
         buildConfigField("String", "AUDIOVOD_VERSION", "\"$audiovodVersion\"")
-        // La dirección del servidor ya no va dentro del APK: la app la pide y la guarda en el dispositivo.
+        buildConfigField("String", "RESWITCH_SERVIDOR", "\"$servidorReswitch\"")
     }
 
     buildTypes {

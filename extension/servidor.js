@@ -13,6 +13,12 @@ var ReswitchServidor = (() => {
     }
   }
 
+  // La dirección que se usa: la que trae la extensión (`dentro`, direccion.js) salvo la puesta a mano en el modo
+  // escondido de pruebas (`aMano`, chrome.storage.local `servidorAMano`). Solo el origen.
+  function direccionEnUso(aMano, dentro) {
+    return origen(aMano) || origen(dentro);
+  }
+
   // Solo rutas de grabaciones (indice.json, estado.json, <canal>/<carpeta>/info.json y sus trozos): nada de subir de
   // carpeta, otra dirección ni parámetros.
   function rutaValida(ruta) {
@@ -64,12 +70,12 @@ var ReswitchServidor = (() => {
     switch (acceso && acceso.estado) {
       case 'sin_acceso': return 'Esta cuenta de Twitch no tiene acceso a tu servidor';
       case 'sin_sesion': return 'No hay ninguna cuenta de Twitch abierta en este Chrome';
-      case 'sin_servidor': return 'Falta poner la dirección del servidor';
+      case 'sin_servidor': return 'Esta copia de Reswitch no trae la dirección del servidor';
       case 'sin_permiso': return 'Falta dar permiso a Chrome para hablar con tu servidor: pulsa «Entrar con Twitch» en la ventana de Reswitch';
       case 'error': return (acceso.detalle || 'No se pudo entrar en el servidor');
       default: return '';
     }
   }
 
-  return { origen, rutaValida, aBase64, deBase64, nombreAparato, estadoServidor, textoAcceso };
+  return { origen, direccionEnUso, rutaValida, aBase64, deBase64, nombreAparato, estadoServidor, textoAcceso };
 })();

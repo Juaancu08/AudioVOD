@@ -3,6 +3,7 @@ package com.github.andreyasadchy.xtra.tv
 import android.content.Context
 import android.util.Base64
 import androidx.core.content.edit
+import com.github.andreyasadchy.xtra.BuildConfig
 import com.github.andreyasadchy.xtra.XtraApp
 import com.github.andreyasadchy.xtra.graphql.type.BroadcastType
 import com.github.andreyasadchy.xtra.graphql.type.ClipsPeriod
@@ -142,23 +143,25 @@ class Repositorio(private val context: Context) {
 
     private val http get() = HTTP
 
+    init {
+        // La dirección que guardaba cada aparato hasta la 0.3.5 (con la clave detrás): ya no se usa, va dentro de la app
+        if (propias.contains("servidor")) propias.edit { remove("servidor") }
+    }
+
     /**
-     * Dirección del servidor, guardada aunque el servidor esté apagado. Se guarda solo en el dispositivo; el APK no la
-     * lleva (hasta la parte 2c). Se usa su origen (`AccesoServidor.origen`): la clave vieja que llevaba detrás ya no
-     * hace falta, se entra con Twitch (`Puerta`). Para usar el servidor, [servidor]. Poner una dirección enciende el
-     * servidor (es querer usarla), en todas partes por igual: los Ajustes del móvil, los de la tele y
-     * `GuardarServidorActivity`.
+     * Dirección del servidor (su origen): la que trae la app, metida al compilar desde el secreto `RESWITCH_SERVIDOR` de
+     * GitHub (en este PC, de `privado/servidor.txt`), salvo que se haya puesto otra a mano con el enlace escondido de
+     * pruebas (`GuardarServidorActivity`, guardada en `servidor_a_mano`). Se entra con Twitch (`Puerta`). Para usar el
+     * servidor, [servidor].
      */
-    var direccionServidor: String
-        // Solo el origen: la clave que llevaba detrás la dirección de antes ya no se usa ni se enseña.
-        get() = propias.getString("servidor", null)?.let { AccesoServidor.origen(it) }.orEmpty()
-        set(v) {
-            val url = normalizarServidor(v) ?: ""
-            propias.edit {
-                putString("servidor", url)
-                if (url.isNotEmpty()) putBoolean("servidor_activo", true)
-            }
-        }
+    val direccionServidor: String
+        get() = AccesoServidor.direccionEnUso(propias.getString("servidor_a_mano", null), BuildConfig.RESWITCH_SERVIDOR)
+
+    /** Si se usa una dirección puesta a mano (pruebas) en vez de la que trae la app. */
+    val servidorAMano: Boolean get() = AccesoServidor.origen(propias.getString("servidor_a_mano", null).orEmpty()).isNotEmpty()
+
+    /** Vuelve a la dirección que trae la app (deja de usar la puesta a mano). */
+    fun volverAlServidorDeDentro() = propias.edit { remove("servidor_a_mano") }
 
     /** El interruptor «Audio de mi servidor» (Ajustes del móvil). Apagado, todo suena con Twitch. */
     var servidorActivo: Boolean
@@ -172,9 +175,9 @@ class Repositorio(private val context: Context) {
     private val origen: String get() = servidorEnUso(direccionServidor, servidorActivo)
 
     /**
-     * Pone [texto] como dirección del servidor solo si es un servidor de Reswitch que deja entrar con Twitch (sin
-     * permiso, sus grabaciones responden 401); si no, deja la que había. Después entra con la sesión de Twitch. Devuelve
-     * null si se ha guardado, o el motivo para enseñárselo al usuario. Es lo mismo en la tele y en el móvil.
+     * Pone [texto] como dirección del servidor a mano (el enlace escondido de pruebas) solo si es un servidor de
+     * Reswitch que deja entrar con Twitch (sin permiso, sus grabaciones responden 401); si no, deja la que había.
+     * Enciende el servidor y entra con la sesión de Twitch. Devuelve null si se ha guardado, o el motivo.
      */
     suspend fun cambiarServidor(texto: String): String? {
         val origen = normalizarServidor(texto)?.let { AccesoServidor.origen(it) }.orEmpty()
@@ -190,7 +193,10 @@ class Repositorio(private val context: Context) {
             return "No responde: revisa la dirección. No se ha guardado."
         }
         if (codigo != 401) return "Ese servidor aún no deja entrar con Twitch. No se ha guardado."
-        direccionServidor = origen
+        propias.edit {
+            putString("servidor_a_mano", origen)
+            putBoolean("servidor_activo", true)
+        }
         withContext(Dispatchers.IO) { Puerta.entrar(context, origen, viejo = null, forzar = true) }
         return null
     }

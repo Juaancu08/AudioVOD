@@ -178,17 +178,28 @@ class Indice(ConCarpeta):
         self.assertFalse(self.leer(grab.clave + "/info.json")["en_directo"])
         self.assertFalse(self.leer("indice.json")["grabaciones"][0]["en_directo"])
 
-    def test_limpiar_borra_lo_viejo_y_respeta_el_directo(self):
-        indice, vieja = self.grabacion(inicio=time.time() - 40 * 86400)
-        vieja.terminar()
-        en_curso = g.Grabacion(self.raiz, "canal", time.time() - 41 * 86400, 1.0, indice)
-        nueva = g.Grabacion(self.raiz, "canal", time.time() - 3600, 1.0, indice)
-        nueva.terminar()
-        indice.limpiar(30)
-        self.assertFalse(vieja.carpeta.exists())
-        self.assertTrue(en_curso.carpeta.exists())
-        self.assertTrue(nueva.carpeta.exists())
+    def test_limpiar_guarda_las_mas_recientes_entre_todos_los_canales(self):
+        indice, a = self.grabacion(inicio=1_700_000_000.0)
+        a.terminar()
+        b = g.Grabacion(self.raiz, "otro", 1_700_100_000.0, 1.0, indice)
+        b.terminar()
+        c = g.Grabacion(self.raiz, "canal", 1_700_200_000.0, 1.0, indice)
+        c.terminar()
+        indice.limpiar(2)
+        self.assertFalse(a.carpeta.exists())
+        self.assertTrue(b.carpeta.exists() and c.carpeta.exists())
         self.assertEqual(len(self.leer("indice.json")["grabaciones"]), 2)
+
+    def test_limpiar_nunca_borra_una_en_curso(self):
+        indice, en_curso = self.grabacion(inicio=1_700_000_000.0)   # la más antigua, pero sigue grabando
+        b = g.Grabacion(self.raiz, "canal", 1_700_100_000.0, 1.0, indice)
+        b.terminar()
+        c = g.Grabacion(self.raiz, "canal", 1_700_200_000.0, 1.0, indice)
+        c.terminar()
+        indice.limpiar(2)
+        self.assertTrue(en_curso.carpeta.exists())
+        self.assertTrue(c.carpeta.exists())
+        self.assertFalse(b.carpeta.exists())   # la en curso cuenta: se va la terminada más antigua
 
     def test_limpiar_con_cero_no_borra(self):
         indice, vieja = self.grabacion(inicio=time.time() - 400 * 86400)
@@ -196,17 +207,45 @@ class Indice(ConCarpeta):
         indice.limpiar(0)
         self.assertTrue(vieja.carpeta.exists())
 
-    def test_liberar_borra_la_mas_antigua_hasta_tener_sitio(self):
+    def test_liberar_borra_las_mas_antiguas_hasta_bajar_del_porcentaje(self):
         indice, a = self.grabacion(inicio=1_700_000_000.0)
         a.terminar()
         b = g.Grabacion(self.raiz, "canal", 1_700_100_000.0, 1.0, indice)
         b.terminar()
-        libres = iter([1 * 2**30, 5 * 2**30])
-        uso = lambda _: mock.Mock(free=next(libres))  # noqa: E731
-        with mock.patch.object(g.shutil, "disk_usage", side_effect=uso):
-            self.assertEqual(indice.liberar(3), 5)
-        self.assertFalse(a.carpeta.exists())
-        self.assertTrue(b.carpeta.exists())
+        c = g.Grabacion(self.raiz, "canal", 1_700_200_000.0, 1.0, indice)
+        c.terminar()
+        libres = iter([5, 8, 12])   # GB libres de 100: 95 % usado, luego 92 % y 88 %
+        uso = lambda _: mock.Mock(total=100 * 2**30, free=next(libres) * 2**30)  # noqa: E731
+        with mock.patch.object(g.shutil, "disk_usage", side_effect=uso), \
+                mock.patch.object(g, "tamano", return_value=4 * 2**30):
+            self.assertEqual(indice.liberar(90), 12)
+        self.assertFalse(a.carpeta.exists() or b.carpeta.exists())
+        self.assertTrue(c.carpeta.exists())
+
+    def test_liberar_no_borra_nada_si_las_grabaciones_no_bastan(self):
+        # Si el disco lo llena otra cosa (registros, el sistema), borrar todas las grabaciones no bajaría del 90 %:
+        # no se borra ninguna (se avisa)
+        indice, a = self.grabacion(inicio=1_700_000_000.0)
+        a.terminar()
+        b = g.Grabacion(self.raiz, "canal", 1_700_100_000.0, 1.0, indice)
+        b.terminar()
+        with mock.patch.object(g.shutil, "disk_usage", return_value=mock.Mock(total=100 * 2**30, free=2 * 2**30)), \
+                mock.patch.object(g, "tamano", return_value=1 * 2**30):
+            self.assertEqual(indice.liberar(90), 2)
+        self.assertTrue(a.carpeta.exists() and b.carpeta.exists())
+
+    def test_liberar_por_debajo_del_porcentaje_no_borra(self):
+        indice, a = self.grabacion(inicio=1_700_000_000.0)
+        a.terminar()
+        with mock.patch.object(g.shutil, "disk_usage", return_value=mock.Mock(total=100 * 2**30, free=11 * 2**30)):
+            self.assertEqual(indice.liberar(90), 11)
+        self.assertTrue(a.carpeta.exists())
+
+    def test_liberar_nunca_borra_una_en_curso(self):
+        indice, en_curso = self.grabacion(inicio=1_700_000_000.0)
+        with mock.patch.object(g.shutil, "disk_usage", return_value=mock.Mock(total=100 * 2**30, free=1 * 2**30)):
+            self.assertEqual(indice.liberar(90), 1)
+        self.assertTrue(en_curso.carpeta.exists())
 
 
 class Mejoras(ConCarpeta):
@@ -314,11 +353,30 @@ class Mejoras(ConCarpeta):
 
     def test_leer_config_completa_y_normaliza(self):
         ruta = self.raiz / "config.json"
-        ruta.write_text(json.dumps({"canales": ["MiCanal ", "micanal", ""], "dias_retencion": 10}))
+        ruta.write_text(json.dumps({"canales": ["MiCanal ", "micanal", ""], "grabaciones_maximas": 50}))
         cfg = g.leer_config(ruta)
         self.assertEqual(cfg["canales"], ["micanal"])
-        self.assertEqual(cfg["dias_retencion"], 10)
+        self.assertEqual(cfg["grabaciones_maximas"], 50)
+        self.assertEqual(cfg["disco_maximo_pct"], 90)
         self.assertEqual(cfg["segundos_por_trozo"], 30)
+
+    def test_leer_config_sin_las_opciones_viejas(self):
+        """Una configuración de antes de 2c (borrar por días) sigue valiendo y ya no borra por días."""
+        ruta = self.raiz / "config.json"
+        ruta.write_text(json.dumps({"canales": ["c"], "dias_retencion": 10, "gb_libres_minimos": 3}))
+        cfg = g.leer_config(ruta)
+        self.assertNotIn("dias_retencion", cfg)
+        self.assertNotIn("gb_libres_minimos", cfg)
+        self.assertEqual(cfg["grabaciones_maximas"], 180)
+
+    def test_migrar_config_quita_lo_viejo_y_pone_lo_nuevo(self):
+        ruta = self.raiz / "config.json"
+        ruta.write_text(json.dumps({"canales": ["c"], "dias_retencion": 10, "oauth_token": "x"}))
+        self.assertTrue(g.migrar_config(ruta))
+        datos = json.loads(ruta.read_text("utf-8"))
+        self.assertEqual(datos, {"canales": ["c"], "oauth_token": "x", "grabaciones_maximas": 180,
+                                 "disco_maximo_pct": 90})
+        self.assertFalse(g.migrar_config(ruta))   # la segunda vez no cambia nada
 
     def test_estado_para_la_app(self):
         v = g.Vigilante(dict(g.DEFECTO), self.raiz, g.Indice(self.raiz), arrancar=False)

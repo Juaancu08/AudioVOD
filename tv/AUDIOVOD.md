@@ -39,7 +39,7 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `Depuracion.kt` | Medición de sincronía en la tele y el móvil (sonido y fotogramas), desactivada salvo que se pida por adb |
 | `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub (solo `Reswitch.apk`, `ARCHIVO_APK`) y las instala |
 | `VersionNueva.kt` | Buscar e instalar a mano una versión nueva con su estado (en la tele y en Ajustes del móvil), dentro del ViewModel de cada uno |
-| `PantallaServidor.kt`, `GuardarServidorActivity.kt` | Poner la dirección del servidor en el dispositivo (hasta la parte 2c); el enlace pregunta antes de cambiarla |
+| `GuardarServidorActivity.kt` | El modo escondido de pruebas: otra dirección del servidor con el enlace `audiovod://servidor?url=…` (por adb), que pregunta antes; sin `url`, vuelve a la que trae la app |
 | `Puerta.kt` | Entrar en el servidor con la sesión de Twitch de la app y guardar el permiso del aparato; pedir con él (y volver a entrar una vez con 401) |
 | `AccesoServidor.kt` | Sin Android, probado en el PC: el origen de la dirección, qué hacer con cada respuesta de la puerta, cuándo reintentar, la lista de aparatos y lo que se dice del servidor |
 | `PantallaAparatos.kt` | Interfaz de móvil: «Servidor y aparatos» en Ajustes (estado del servidor, tu cuenta, los aparatos con su papelera y la dirección) |
@@ -102,7 +102,8 @@ $env:JAVA_HOME = "<carpeta de Java 21>"; .\gradlew.bat :app:assembleRelease
 
 El APK queda en `app/build/outputs/apk/release/app-release.apk`, firmado con la firma de Reswitch: sin
 `../privado/firma/` no se compila la versión final (`../docs/HERRAMIENTAS.md`, «La firma de Reswitch»). No lleva
-ningún dato privado: la dirección del servidor la pide la app y la guarda en cada dispositivo (hasta la parte 2c).
+la dirección del servidor de `../privado/servidor.txt` (en GitHub, del secreto `RESWITCH_SERVIDOR`); sin ella, la app
+sale sin servidor. Nada privado va a git.
 
 ## Traer novedades de Xtra
 

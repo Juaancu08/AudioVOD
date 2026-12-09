@@ -89,12 +89,28 @@ class Comun(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         c = r.stdout
         self.assertIn("viejo.duckdns.org, nuevo.org {", c)
+        # Mientras haya clave, la dirección vieja sigue sirviendo (los aparatos de antes), después de /audio/
         self.assertIn("handle_path /0123abcd/* {", c)
+        self.assertLess(c.index("handle_path /audio/*"), c.index("handle_path /0123abcd/*"))
+        self.assertLess(c.index("handle_path /0123abcd/*"), c.index("respond 404"))
         self.assertIn("root * %s" % (self.dir / "datos").as_posix(), c)
-        self.assertIn('header @trozos Cache-Control "public, max-age=31536000, immutable"', c)
+        self.assertIn('header @trozos Cache-Control "private, max-age=31536000, immutable"', c)
         self.assertIn('header @listas Cache-Control "no-cache"', c)
         self.assertIn("respond 404", c)
         self.assertNotIn("browse", c)
+
+    def test_sin_clave_no_queda_nada_viejo(self):
+        # Tras --quitar-lo-viejo: ni la dirección con la clave, ni CORS abierto, ni caché pública (S9)
+        (self.dir / "etc" / "dominios").write_text("nuevo.org\n")
+        (self.dir / "etc" / "clave").unlink()
+        r = self.bash("caddyfile")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        c = r.stdout
+        self.assertNotIn("0123abcd", c)
+        self.assertNotIn("Access-Control-Allow-Origin", c)
+        self.assertNotIn("public", c)
+        self.assertIn("handle_path /audio/* {", c)
+        self.assertIn("respond 404", c)
 
     def test_caddyfile_con_la_puerta(self):
         (self.dir / "etc" / "dominios").write_text("nuevo.org\n")
@@ -112,6 +128,47 @@ class Comun(unittest.TestCase):
         self.assertIn("root * %s" % (self.dir / "datos").as_posix(), audio)
         self.assertIn('Cache-Control "private, max-age=31536000, immutable"', audio)
         self.assertNotIn("Access-Control-Allow-Origin", audio)   # S9: sin CORS abierto a cualquier web
+
+    def falso_caddy(self, version):
+        caddy = self.dir / "bin" / "caddy"
+        caddy.write_text('#!/bin/sh\necho "%s"\n' % version, newline="\n")
+        caddy.chmod(0o755)
+
+    def test_caddy_2_5_o_mas(self):
+        for version, bien in (("v2.6.2 h1:abc=", True), ("v2.5.0", True), ("v2.10.1 h1:x", True),
+                              ("v2.4.6 h1:abc=", False), ("", False)):
+            self.falso_caddy(version)
+            self.assertEqual(self.bash("caddy_al_dia").returncode == 0, bien, version)
+
+    def test_poner_caddy_con_caddy_viejo_no_toca_nada(self):
+        (self.dir / "etc" / "dominios").write_text("nuevo.org\n")
+        (self.dir / "Caddyfile").write_text(CADDY_VIEJO, newline="\n")
+        self.falso_caddy("v2.4.6 h1:abc=")
+        r = self.bash("poner_caddy")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("2.5", r.stderr)
+        self.assertEqual((self.dir / "Caddyfile").read_text(), CADDY_VIEJO)
+
+    def cabeceras(self, codigo, texto):
+        return subprocess.run([BASH, "-c", 'B="%s/bin"; command -v cygpath >/dev/null && B="$(cygpath -u "$B")"; '
+                               'export PATH="$B:$PATH"; source "%s/comun.sh"; cabeceras_bien %s'
+                               % (self.dir.as_posix(), SERVIDOR.as_posix(), codigo)],
+                              input=texto, capture_output=True, text=True, encoding="utf-8",
+                              env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+
+    def test_cabeceras_del_audio_sin_permiso(self):
+        # Lo que da la puerta por Caddy: 401 con no-store
+        r = self.cabeceras(401, "HTTP/2 401 \r\ncache-control: no-store\r\ncontent-length: 0\r\n\r\n")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.cabeceras(404, "HTTP/2 404 \r\nserver: x\r\n").returncode, 0)
+        # Si dejara pasar o saliera guardable, falla y dice por qué
+        r = self.cabeceras(401, "HTTP/2 200 \r\ncache-control: no-cache\r\n")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("da 200 y no 401", r.stdout)
+        r = self.cabeceras(401, "HTTP/2 401 \r\nCache-Control: private, max-age=31536000, immutable\r\n")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("caché", r.stdout)
+        self.assertNotEqual(self.cabeceras(401, "curl: (7) Failed to connect").returncode, 0)
 
     def test_cuentas_admitidas(self):
         r = self.bash("poner_cuenta 111 yo; poner_cuenta 222 hermano; poner_cuenta 111 yo2; quitar_cuenta 222")
