@@ -193,6 +193,10 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
       `RESWITCH_SERVIDOR`, creado por ti, funcionó) y quitado lo viejo del servidor el mismo día: falta que borres tu
       cuenta de DuckDNS.
 
+**Lote «Propuestas de la tele» (2026-12-09, Móvil nuevo):** las pantallas de la tele que faltaban, aprobadas en
+Design con cuatro cambios (`docs/PLAN.md`). Lo siguiente: el lote A de la tele (Móvil nuevo, «La tele con los mismos
+colores y formas»: qué láminas van en A y en B, en su nota).
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -241,6 +245,16 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > aparatos. Hecho cuando, si la consulta de GitHub falla (403, 429 o sin respuesta), `Actualizador.kt` y la extensión
   > miran la versión por un camino sin cupo (`github.com/Mvrex/Reswitch/releases/latest`, que lleva a `/tag/vX.Y.Z`), y
   > si aun así falla el aviso dice por qué («GitHub no deja mirar ahora, prueba en un rato»); con su prueba.
+- [ ] Tele · El Chromecast no se actualiza solo
+  > Visto el 2026-12-09: seguía en la 0.3.2 aunque se publicaron la 0.3.3, la 0.3.4, la 0.3.5 y la 0.4.0; el ayudante le
+  > instaló la 0.4.0 a mano (`adb install -r`). Antes de arreglar, averiguar con datos por qué: si solo mira al abrir
+  > Ajustes, si la app no llega a abrirse, si es el cupo de GitHub (tarea anterior) o el permiso de instalar. Hecho
+  > cuando una versión nueva llega sola al Chromecast.
+- [ ] Chrome · El instalador de la extensión da por hecho que está en Chrome si existe su carpeta
+  > Visto el 2026-12-09: dijo «Ya la tenías en Chrome» porque existía `%LOCALAPPDATA%\AudioVOD\extension`, pero en tu
+  > Chrome no estaba cargada (no salía en `chrome://extensions`) y tuviste que hacer «Cargar descomprimida» a mano.
+  > Hecho cuando el instalador no lo da por hecho por la carpeta: enseña siempre los pasos de «Cargar descomprimida» y
+  > cómo comprobar en `chrome://extensions` que sale Reswitch.
 
 ## Conectar fácil
 
@@ -401,6 +415,14 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Con el icono redondo de Reswitch en las tarjetas (`docs/DISENO.md`), hecho con el dibujo real del icono de la app.
   > Con el anillo de foco de Material en las filas de Ajustes cuando se abren en la tele (hoy solo un velo muy suave;
   > punto 10 de la lista de la skill, decidido por ti el 2026-12-08 para este lote).
+  > Qué se programa de Design (página «Tele» del lienzo de aspecto, propuestas aprobadas por ti el 2026-12-09):
+  > **lote A**, `TeleCabecera` (las cinco pestañas, que se abren al pasar el foco), `TeleInicio` (y `TeleInicioBajar`),
+  > `TeleAjustes`, `TeleAjustesRepro` y `TeleFoco` (con el anillo en las filas), y del reproductor solo el foco al
+  > abrir: en Pausa, claro, con anillo y su nombre encima (`TeleReproductor`); **lote B**, `TeleSiguiendo`,
+  > `TeleExplorar`, `TeleCategoria`, `TeleBuscar` (caja redonda), `TeleCanal` y el resto de `TeleReproductor` (con
+  > `TeleReproDirecto` y `TeleReproOpciones`): tramos en dos colores con la leyenda en la línea del tiempo, el aviso
+  > «Sigues donde lo dejaste» de 4 s, avisos, panel de opciones y saltos. Títulos de pantalla a 40 en los dos lotes.
+  > Cómo moverse por todo: `TelePrototipo`.
 - [-] Móvil · El interruptor de audio (servidor o Twitch) en el menú del reproductor del móvil
   > Dentro del reproductor único (la última tarea de este objetivo).
 - [-] Móvil · Los tramos silenciados marcados en la barra del reproductor
@@ -545,10 +567,13 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [ ] Interno · Pruebas de accesibilidad automáticas en el check (tamaño de toque, contraste, etiquetas)
   > Punto 14. Hecho cuando el check falla si una fila o botón de Ajustes es menor de 48, un texto no llega al contraste
   > o un botón de icono no tiene descripción.
-- [ ] Tele · Las propuestas en Design de las pantallas de la tele que faltan
+- [x] Tele · Las propuestas en Design de las pantallas de la tele que faltan
   > Siguiendo, Explorar, Buscar, la página del canal y el reproductor de la tele, cada una como lámina única enganchada
   > a `TelePrototipo.dc.html`, con la estética del móvil adaptada al mando. Va antes de programar la tele (Móvil nuevo
-  > 4, decidido por ti el 2026-12-08). Hecho cuando apruebas cada propuesta en Design.
+  > 4, decidido por ti el 2026-12-08). Hecho cuando apruebas cada propuesta en Design. Propuesta en el lienzo de
+  > aspecto, página «Tele», filas «Las pantallas de la tele que faltaban» y «El reproductor de la tele», con su nota
+  > de qué tocar; todas enganchadas a `TelePrototipo`. Aprobadas por ti el 2026-12-09, con los cuatro cambios
+  > (`docs/PLAN.md`); qué se programa en cada lote, en la tarea «La tele con los mismos colores y formas».
 - [~] Chrome · La extensión, rediseñada entera
   > Idea tuya (2026-12-08): «la extensión la tenemos olvidada, no se puede modernizar al nuevo estilo?»; y, al ver la
   > primera propuesta (solo el aspecto), «quiero un rediseño completo de la extensión» (`docs/PLAN.md`). Un botón de

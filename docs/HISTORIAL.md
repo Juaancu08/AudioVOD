@@ -7,6 +7,12 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-09 · Propuestas de la tele
+
+- Propuestas en Design de Siguiendo, Explorar (con la página de una categoría), Buscar, la página de un canal y el
+  reproductor de la tele, enganchadas a `TelePrototipo`; el foco ya puesto al abrir el reproductor y el anillo de foco
+  en las filas de Ajustes. Aprobadas con cuatro cambios (`docs/PLAN.md`).
+
 ## 0.4.0 · 2026-12-09 · Entrar con Twitch, seguir por donde ibas y saltos al momento
 
 - **Se entra con tu cuenta de Twitch:** la tele, el móvil y la extensión ya no necesitan ninguna dirección ni clave.

@@ -20,6 +20,13 @@ usuario y de su hermano.
 
 ## Decisiones tomadas
 
+- **Las pantallas de la tele que faltaban, aprobadas en Design (2026-12-09).** Siguiendo, Explorar (con la página de
+  una categoría), Buscar, la página de un canal y el reproductor de la tele, en la página «Tele» del lienzo de aspecto y
+  en `TelePrototipo`, con cuatro cambios: los tramos de la barra en dos colores como en la extensión (morado,
+  recuperado; rojo, sin grabación) con la leyenda en la línea del tiempo; un aviso de 4 s «Sigues donde lo dejaste» al
+  abrir un vídeo por donde ibas; las pestañas que se abren al pasar el foco; y los títulos de pantalla a 40 con la caja
+  de buscar redonda. Al abrir el reproductor, el foco ya está en Pausa, con anillo; las filas de Ajustes llevan anillo
+  de foco. Palabras del usuario: «me parece bien».
 - **Grabaciones: las 180 más recientes (2026-12-09).** El grabador deja de borrar por días y guarda las 180
   grabaciones más recientes en total, entre todos los canales: al llegar a la 181 se borra la más antigua, sea del
   canal que sea. Seguro de espacio: si el disco llega al 90 % antes, también se borran las más antiguas hasta bajar de
