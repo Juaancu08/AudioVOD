@@ -8,6 +8,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -309,6 +311,12 @@ class TvActivity : AppCompatActivity(), AnfitrionChat {
     override fun onCreate(savedInstanceState: Bundle?) {
         // No se restaura el estado: el chat incrustado es un fragmento de Xtra que se vuelve a crear al entrar.
         super.onCreate(null)
+        // Nuestras pantallas son en español; lo que pone Xtra (los avisos del chat, como «Conectado a …») también, salvo
+        // que en el aparato se haya elegido otro idioma para la app. Va tras `super.onCreate`: antes, AppCompat aún no
+        // sabe de la actividad y no lo guarda. Android lo guarda y vuelve a crear la actividad ya en español.
+        if (AppCompatDelegate.getApplicationLocales().isEmpty) {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("es"))
+        }
         ActualizacionSola.arrancar(this)
         ActualizacionSola.teleViendo = { modelo.pila.lastOrNull() is Pantalla.Reproductor }
         setContent {

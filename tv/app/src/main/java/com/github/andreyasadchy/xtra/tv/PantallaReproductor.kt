@@ -38,6 +38,9 @@ import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -86,6 +89,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -352,7 +356,8 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
             ) {
                 Row(
                     Modifier.fillMaxWidth().height(170.dp)
-                        .background(Brush.verticalGradient(listOf(Color(0xD9000000), Color(0x66000000), Color.Transparent)))
+                        // El degradado de la lámina: negro al 85 %, al 40 % a tres quintos y transparente abajo.
+                        .background(Brush.verticalGradient(0f to Color(0xD9000000), 0.6f to Color(0x66000000), 1f to Color.Transparent))
                         .padding(start = 56.dp, end = 56.dp, top = 30.dp),
                     verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
@@ -379,7 +384,8 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
             ) {
                 Column(
                     Modifier.fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000), Color(0xE6000000))))
+                        // El de la lámina: transparente arriba, negro al 60 % a dos quintos y al 90 % abajo.
+                        .background(Brush.verticalGradient(0f to Color.Transparent, 0.4f to Color(0x99000000), 1f to Color(0xE6000000)))
                         .padding(start = 56.dp, end = 56.dp, top = 70.dp, bottom = 26.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -395,12 +401,12 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             if (e.tramos.isNotEmpty()) BotonCristal(Ico.TramoAnterior, "Tramo silenciado anterior", { e.tramoAnterior() })
-                            if (!e.enVivo) BotonCristal(Ico.Atrasar, "Atrás ${e.ajustes.retrocederMs / 1000} s", { e.saltar(-e.ajustes.retrocederMs) })
+                            if (!e.enVivo) BotonCristal(Ico.Atrasar, "Atrás ${e.ajustes.retrocederMs / 1000} s", { e.saltar(-e.ajustes.retrocederMs) }, numero = (e.ajustes.retrocederMs / 1000).toInt())
                             BotonCristal(
                                 if (e.reproduciendo) Ico.Pausa else Ico.Play, if (e.reproduciendo) "Pausa" else "Reproducir",
                                 { e.alternar() }, foco = focoPausa, tam = 64,
                             )
-                            if (!e.enVivo) BotonCristal(Ico.Adelantar, "Adelante ${e.ajustes.avanzarMs / 1000} s", { e.saltar(e.ajustes.avanzarMs) })
+                            if (!e.enVivo) BotonCristal(Ico.Adelantar, "Adelante ${e.ajustes.avanzarMs / 1000} s", { e.saltar(e.ajustes.avanzarMs) }, numero = (e.ajustes.avanzarMs / 1000).toInt())
                             if (e.tramos.isNotEmpty()) BotonCristal(Ico.TramoSiguiente, "Tramo silenciado siguiente", { e.tramoSiguiente() })
                         }
                         Row(
@@ -470,18 +476,21 @@ private class Salto(val id: Int, val adelante: Boolean, val segundos: Int)
 /** Círculo con el icono del salto que aparece un instante en el lado hacia el que se salta. */
 @Composable
 private fun Destello(d: Salto, modifier: Modifier) {
+    // Como en `TeleReproductor`: aparece en 120 ms, se queda y se va a los 650, sin moverse.
     val avance = remember { Animatable(0f) }
     LaunchedEffect(d.id) {
         avance.snapTo(0f)
-        avance.animateTo(1f, tween(620))
+        avance.animateTo(1f, tween(650, easing = LinearEasing))
     }
     val v = avance.value
     Column(
         modifier.graphicsLayer {
-            alpha = if (v < 0.6f) 1f else (1f - v) / 0.4f
-            val escala = 0.85f + 0.2f * v
-            scaleX = escala; scaleY = escala
-            translationX = (if (d.adelante) 1 else -1) * 14.dp.toPx() * v
+            val t = v * 650f
+            alpha = when {
+                t < 120f -> t / 120f
+                t > 560f -> (650f - t) / 90f
+                else -> 1f
+            }
         },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -583,6 +592,7 @@ private fun BotonCristal(
     tam: Int = 52,
     texto: String? = null,
     activo: Boolean = false,
+    numero: Int? = null,
 ) {
     val fuente = remember { MutableInteractionSource() }
     var enfocado by remember { mutableStateOf(false) }
@@ -604,7 +614,10 @@ private fun BotonCristal(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
         ) {
-            Crossfade(icono, animationSpec = tween(150), label = "icono") { Icono(it, tinta, if (tam > 56) 26 else 22) }
+            // Como en la lámina: Pausa y Reproducir a 28, las flechas con su número a 24 y lo demás a 22.
+            Crossfade(icono, animationSpec = tween(150), label = "icono") {
+                Icono(it, tinta, if (tam > 56) 28 else if (numero != null) 24 else 22, numero = numero)
+            }
             if (texto != null) Texto(texto, tam = 16, peso = 600, color = tinta, lineas = 1, tabular = true)
         }
         if (f > 0.01f) {
@@ -726,6 +739,7 @@ private fun Miniaturita(v: VistaPrevia, hojas: Map<Int, ImageBitmap>, posMs: Lon
 }
 
 /** Calidad, audio y velocidad en un panel flotante sobre la tuerca (`TeleReproOpciones`). */
+@kotlin.OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun TarjetaOpciones(e: EstadoReproductor, foco: FocusRequester, cerrar: () -> Unit) {
     Column(
@@ -744,7 +758,7 @@ private fun TarjetaOpciones(e: EstadoReproductor, foco: FocusRequester, cerrar: 
         // Una opción por resolución: la de más calidad de cada una.
         for (c in e.calidades.distinctBy { it.nombre }.take(7)) {
             val fija = e.calidadFija
-            Opcion(c.nombre, c.formato, fija != null && fija.nombre == c.nombre, null) {
+            Opcion(c.nombre, "", fija != null && fija.nombre == c.nombre, null) {
                 e.elegirCalidad(c)
                 cerrar()
             }
@@ -772,28 +786,42 @@ private fun TarjetaOpciones(e: EstadoReproductor, foco: FocusRequester, cerrar: 
         }
         if (!e.enVivo) {
             TituloOpciones("Velocidad")
-            // Las que se ofrecen en Ajustes, de cuatro en cuatro. Al bajar a ellas, el foco cae en la elegida
-            // (`TeleReproOpciones`), no en la que pille debajo.
+            // Las que se ofrecen en Ajustes, en una sola fila como en la lámina (`TeleReproOpciones`): se ven cuatro, del
+            // mismo ancho que allí, y la fila se desplaza con el foco. Al bajar a ellas, el foco cae en la elegida, no en
+            // la que pille debajo, y la fila empieza enseñándola.
             val velocidades = e.ajustes.velocidades
             val focos = remember { velocidades.map { FocusRequester() } }
             val elegida = velocidades.indexOf(e.velocidad).takeIf { it >= 0 } ?: velocidades.indexOf(1f).coerceAtLeast(0)
-            Column(Modifier.focusRestorer(focos[elegida]).focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (fila in velocidades.withIndex().chunked(4)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for ((i, v) in fila) {
-                            Velocidad(AjustesReproductor.nombreVelocidad(v), e.velocidad == v, Modifier.weight(1f).focusRequester(focos[i])) {
-                                e.elegirVelocidad(v)
-                                cerrar()
-                            }
-                        }
-                        // La última fila, con huecos: cada velocidad, del mismo ancho que las de arriba.
-                        repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
+            val desplazamiento = rememberScrollState()
+            val ancho = with(LocalDensity.current) { (ANCHO_VELOCIDAD + ENTRE_VELOCIDADES).dp.roundToPx() }
+            LaunchedEffect(Unit) { desplazamiento.scrollTo((elegida - 1).coerceAtLeast(0) * ancho) }
+            // Al moverse, cada velocidad queda entera sin desplazar la fila si ya se ve (`MargenFila`).
+            val respiro = with(LocalDensity.current) { RESPIRO_VELOCIDADES.dp.toPx() }
+            CompositionLocalProvider(LocalBringIntoViewSpec provides remember(respiro) { MargenFila(respiro) }) {
+            Row(
+                Modifier.fillMaxWidth().focusRestorer(focos[elegida]).focusGroup().horizontalScroll(desplazamiento)
+                    .padding(horizontal = RESPIRO_VELOCIDADES.dp),
+                horizontalArrangement = Arrangement.spacedBy(ENTRE_VELOCIDADES.dp),
+            ) {
+                for ((i, v) in velocidades.withIndex()) {
+                    Velocidad(AjustesReproductor.nombreVelocidad(v), e.velocidad == v, Modifier.width(ANCHO_VELOCIDAD.dp).focusRequester(focos[i])) {
+                        e.elegirVelocidad(v)
+                        cerrar()
                     }
                 }
+            }
             }
         }
     }
 }
+
+/**
+ * El ancho de cada velocidad: el de las cuatro de la lámina en el panel de 360 (328 por dentro, con 6 entre ellas),
+ * menos el respiro de 2 a cada lado para que la que tiene el foco no se recorte al crecer.
+ */
+private const val ANCHO_VELOCIDAD = 76
+private const val RESPIRO_VELOCIDADES = 2
+private const val ENTRE_VELOCIDADES = 6
 
 @Composable
 private fun TituloOpciones(texto: String, arriba: Int = 10) {

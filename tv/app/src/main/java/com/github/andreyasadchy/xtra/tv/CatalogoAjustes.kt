@@ -559,7 +559,7 @@ object CatalogoAjustes {
                     Interruptor(C.PLAYER_BACKGROUND_AUDIO, "Seguir sonando al salir de la app", true, null, Ico.Auriculares, Requisito.MOVIL),
                     Interruptor(C.PLAYER_BACKGROUND_AUDIO_LOCKED, "Seguir sonando con la pantalla apagada", true, null, Ico.Candado, Requisito.MOVIL),
                     Interruptor(C.PLAYER_PICTURE_IN_PICTURE, "Ventana flotante al salir de la app", true, null, Ico.Flotante, Requisito.VENTANA_FLOTANTE),
-                    Abrir(REPRODUCTOR, null, "Reproductor", "Segundo plano, pausas, saltos y directos", Ico.Engranaje, enLaTele = "Pausas, saltos, directos y carga del vídeo"),
+                    Abrir(REPRODUCTOR, null, "Reproductor", "Segundo plano, pausas, saltos y directos", Ico.Tuerca, enLaTele = "Pausas, saltos, directos y carga del vídeo"),
                     Abrir(BOTONES, "player_button_settings", "Botones del reproductor", "Qué botones y qué menú se ven", Ico.Botones, Requisito.MOVIL),
                 ),
             ),
@@ -571,7 +571,7 @@ object CatalogoAjustes {
                 "Más",
                 listOf(
                     Abrir(CHAT, "chat_settings", "Chat", "Tamaño, emotes, puntos y traducir", Ico.Bocadillo),
-                    Abrir(LISTAS, "ui_settings", "Listas y pantallas", "Pestañas, columnas y lo que se ve", Ico.Lista),
+                    Abrir(LISTAS, "ui_settings", "Listas y pantallas", "Pestañas, columnas y lo que se ve", Ico.Lista, enLaTele = "Pestañas y lo que se ve en las listas"),
                     Abrir(DESCARGAS, "download_settings", "Descargas", "A la vez, solo con wifi y grabar directos", Ico.Descarga),
                 ),
             ),

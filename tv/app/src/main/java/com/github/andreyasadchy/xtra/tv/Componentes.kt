@@ -385,6 +385,9 @@ fun TarjetaVideo(
     }
 }
 
+/** El ancho de la carátula de una categoría (`TeleExplorar`). */
+const val ANCHO_CATEGORIA = 150
+
 /** Categoría (juego) con su carátula vertical. */
 @Composable
 fun TarjetaJuego(j: Juego, onClick: () -> Unit, modifier: Modifier = Modifier, foco: FocusRequester? = null) {
@@ -394,7 +397,7 @@ fun TarjetaJuego(j: Juego, onClick: () -> Unit, modifier: Modifier = Modifier, f
     val escala = escalaInteractiva(enfocado, fuente, 1.06f)
     val (fr, marcar) = focoDeRetorno("juego:" + j.id, foco) { enfocado }
     Column(
-        modifier.focusRequester(fr).width(150.dp)
+        modifier.focusRequester(fr).width(ANCHO_CATEGORIA.dp)
             .onFocusChanged { enfocado = it.isFocused }
             .clickable(interactionSource = fuente, indication = null, onClick = { marcar(); onClick() }),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -424,7 +427,8 @@ fun TarjetaCanal(
     val fuente = remember { MutableInteractionSource() }
     var enfocado by remember { mutableStateOf(false) }
     val f = animFoco(enfocado)
-    val escala = escalaInteractiva(enfocado, fuente, 1.07f)
+    // Con el foco, el avatar crece un 6 %, como las tarjetas (`TeleFoco`).
+    val escala = escalaInteractiva(enfocado, fuente, 1.06f)
     val (fr, marcar) = focoDeRetorno("canal:" + c.login, foco) { enfocado }
     Column(
         modifier.focusRequester(fr).width(150.dp)

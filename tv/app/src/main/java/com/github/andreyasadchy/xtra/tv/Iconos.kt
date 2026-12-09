@@ -13,18 +13,20 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-/** Iconos de la interfaz, dibujados a mano sobre una rejilla de 24×24. */
+/** Iconos de la interfaz, sobre una rejilla de 24×24: los de las láminas de Design, de trazo fino de 2. */
 enum class Ico {
     Play, Pausa, Atrasar, Adelantar, TramoAnterior, TramoSiguiente, Tuerca, Chat,
-    Lupa, Casa, Corazon, Explorar, Grabaciones, Atras, Directo, Reintentar,
-    // De línea, para las filas de Ajustes del móvil (`AjustesActivity`).
-    Servidor, Enlace, Persona, Video, Auriculares, Actualizar, Info, Siguiente, Tic, Engranaje,
-    // Las de las demás filas de Ajustes, escritas como trazos de SVG (`TRAZOS`).
+    Casa, Corazon, Explorar, Atras, Reintentar,
+    Servidor, Enlace, Persona, Video, Auriculares, Actualizar, Info, Siguiente, Tic,
     OjoTachado, Flotante, Candado, Altavoz, SinAuriculares, Sol, Retroceder, Avanzar, Velocidad, Calidad, VideoTachado,
     Campana, Marcador, Papelera, Movil, Mover, Barras, Senal, Botones, Descarga,
     Bocadillo, Lista, Copia, Recuperar, Buscar, Borrar,
@@ -36,17 +38,44 @@ enum class Ico {
     Tema,
 }
 
+/** La flecha circular de atrás y de adelante del reproductor (`TeleReproductor`); el número va dentro. */
+private const val FLECHA_ATRAS = "M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"
+private const val FLECHA_ADELANTE = "M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4"
+
 /**
- * Iconos de línea escritos como el trazo `d` de un SVG de 24×24 (los mismos de la propuesta en Design): se dibujan con el
- * mismo trazo que los demás iconos de línea.
+ * Iconos de línea escritos como el trazo `d` de un SVG de 24×24, copiados de las láminas de Design: se dibujan todos con
+ * el mismo trazo de 2, con las puntas y las esquinas redondas.
  */
 private val TRAZOS = mapOf(
+    // La cabecera de la tele (`TeleCabecera`).
+    Ico.Casa to "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
+    Ico.Corazon to "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",
+    Ico.Explorar to "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M15.5 8.5l-2 5-5 2 2-5z",
+    Ico.Buscar to "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M20 20l-4.9-4.9",
+    // Ajustes en la cabecera, la fila «Reproductor» y la tuerca del reproductor: el mismo «sol» con rayos.
+    Ico.Tuerca to "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M5.5 12a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1",
+    // El reproductor (`TeleReproductor`).
+    Ico.Chat to "M4 5h16v11H9l-5 4z",
+    Ico.Atrasar to FLECHA_ATRAS,
+    Ico.Adelantar to FLECHA_ADELANTE,
+    Ico.Reintentar to FLECHA_ATRAS,
+    // Flechas de las filas y de «‹ Ajustes».
+    Ico.Atras to "M15 6l-6 6 6 6",
+    Ico.Siguiente to "M9 6l6 6-6 6",
+    // Ajustes (`TeleAjustes`, `TeleAjustesRepro` y los del móvil).
+    Ico.Persona to "M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6",
+    Ico.Info to "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 11v5M12 8h.01",
+    Ico.Servidor to "M4 5a8 3 0 1 0 16 0a8 3 0 1 0-16 0M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
+    Ico.Enlace to "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+    Ico.Actualizar to "M12 4v12M7 11l5 5 5-5M5 20h14",
+    Ico.Video to "M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM10 9.5v5l4-2.5z",
+    Ico.Auriculares to "M3 14v-2a9 9 0 0 1 18 0v2M4.5 14h1A1.5 1.5 0 0 1 7 15.5v3A1.5 1.5 0 0 1 5.5 20h-1A1.5 1.5 0 0 1 3 18.5v-3A1.5 1.5 0 0 1 4.5 14zM18.5 14h1a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-1A1.5 1.5 0 0 1 17 18.5v-3a1.5 1.5 0 0 1 1.5-1.5z",
     Ico.Entrar to "M10 17l5-5-5-5M15 12H3M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5",
     Ico.OjoTachado to "M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.6 6.6C4.4 8 2.8 10.1 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.5 4.8-1.3",
     Ico.Flotante to "M5 4h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM13 12h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z",
     Ico.Candado to "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4",
     Ico.Altavoz to "M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14",
-    Ico.SinAuriculares to "M3 14v-2a9 9 0 0 1 18 0v2M4.5 14h1A1.5 1.5 0 0 1 7 15.5v3A1.5 1.5 0 0 1 5.5 20h-1A1.5 1.5 0 0 1 3 18.5v-3A1.5 1.5 0 0 1 4.5 14zM16 15l4 4M20 15l-4 4",
+    Ico.SinAuriculares to "M3 14v-2a9 9 0 0 1 18 0v2M4.5 14h1A1.5 1.5 0 0 1 7 15.5v3A1.5 1.5 0 0 1 5.5 20h-1A1.5 1.5 0 0 1 3 18.5v-3A1.5 1.5 0 0 1 4.5 14zM17 15l4 4M21 15l-4 4",
     Ico.Sol to "M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
     Ico.Retroceder to "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
     Ico.Avanzar to "M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5",
@@ -66,7 +95,6 @@ private val TRAZOS = mapOf(
     Ico.Lista to "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
     Ico.Copia to "M12 15V3M7 8l5-5 5 5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3",
     Ico.Recuperar to "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
-    Ico.Buscar to "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M20 20l-4.9-4.9",
     Ico.Borrar to "M6 6l12 12M18 6L6 18",
     Ico.Tele to "M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 21h8M12 17v4",
     Ico.Ordenador to "M6 4h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM2 19h20",
@@ -75,186 +103,67 @@ private val TRAZOS = mapOf(
 )
 
 /** Cada trazo, leído una sola vez. */
-private val caminos = HashMap<Ico, Path>()
+private val caminos = HashMap<String, Path>()
 
+private fun camino(d: String) = caminos.getOrPut(d) { PathParser().parsePathString(d).toPath() }
+
+/**
+ * Dibuja un icono de `tam` de lado. `numero`, en la flecha de atrás y de adelante del reproductor: los segundos del salto
+ * (los de Ajustes), dentro de la flecha, como en `TeleReproductor`.
+ */
 @Composable
-fun Icono(ico: Ico, color: Color, tam: Int = 22, modifier: Modifier = Modifier) {
+fun Icono(ico: Ico, color: Color, tam: Int = 22, modifier: Modifier = Modifier, numero: Int? = null) {
+    val medidor = if (numero != null) rememberTextMeasurer() else null
     Canvas(modifier.size(tam.dp)) {
         val u = size.width / 24f
         when (ico) {
-            Ico.Play -> relleno(color, u, 7f, 4f, 7f, 20f, 20f, 12f)
+            Ico.Play -> relleno(color, u, "M7 4.5v15l12-7.5z")
             Ico.Pausa -> {
-                val r = CornerRadius(1.5f * u)
-                drawRoundRect(color, Offset(5 * u, 4 * u), Size(5 * u, 16 * u), r)
-                drawRoundRect(color, Offset(14 * u, 4 * u), Size(5 * u, 16 * u), r)
+                val r = CornerRadius(1.2f * u)
+                drawRoundRect(color, Offset(6 * u, 5 * u), Size(4 * u, 14 * u), r)
+                drawRoundRect(color, Offset(14 * u, 5 * u), Size(4 * u, 14 * u), r)
             }
-            Ico.Adelantar -> {
-                relleno(color, u, 3f, 5.5f, 3f, 18.5f, 12f, 12f)
-                relleno(color, u, 12.5f, 5.5f, 12.5f, 18.5f, 21.5f, 12f)
-            }
-            Ico.Atrasar -> {
-                relleno(color, u, 21f, 5.5f, 21f, 18.5f, 12f, 12f)
-                relleno(color, u, 11.5f, 5.5f, 11.5f, 18.5f, 2.5f, 12f)
-            }
+            // La raya y el triángulo relleno, con el trazo algo más grueso (2,2) de la lámina.
             Ico.TramoSiguiente -> {
-                relleno(color, u, 5f, 5f, 5f, 19f, 15.5f, 12f)
-                drawRoundRect(color, Offset(16.5f * u, 5 * u), Size(3 * u, 14 * u), CornerRadius(u))
+                trazo(color, u, "M18 5v14", 2.2f)
+                relleno(color, u, "M6 6l9 6-9 6z", 2.2f)
             }
             Ico.TramoAnterior -> {
-                relleno(color, u, 19f, 5f, 19f, 19f, 8.5f, 12f)
-                drawRoundRect(color, Offset(4.5f * u, 5 * u), Size(3 * u, 14 * u), CornerRadius(u))
+                trazo(color, u, "M6 5v14", 2.2f)
+                relleno(color, u, "M18 6l-9 6 9 6z", 2.2f)
             }
-            Ico.Tuerca -> {
-                val centro = Offset(12 * u, 12 * u)
-                for (i in 0 until 8) {
-                    rotate(45f * i, centro) {
-                        drawRoundRect(color, Offset(10.4f * u, 1.6f * u), Size(3.2f * u, 5 * u), CornerRadius(0.9f * u))
-                    }
-                }
-                drawCircle(color, 6.6f * u, centro, style = Stroke(3.4f * u))
-            }
-            Ico.Chat -> {
-                drawRoundRect(color, Offset(3 * u, 4 * u), Size(18 * u, 12.5f * u), CornerRadius(3 * u))
-                relleno(color, u, 7f, 15f, 7f, 21f, 13f, 15f)
-            }
-            Ico.Lupa -> {
-                drawCircle(color, 6.3f * u, Offset(10.5f * u, 10.5f * u), style = Stroke(2.4f * u))
-                drawLine(color, Offset(15.4f * u, 15.4f * u), Offset(20.5f * u, 20.5f * u), 2.8f * u, StrokeCap.Round)
-            }
-            Ico.Casa -> drawPath(
-                Path().apply {
-                    moveTo(2.5f * u, 11.5f * u); lineTo(12 * u, 3 * u); lineTo(21.5f * u, 11.5f * u)
-                    lineTo(19 * u, 11.5f * u); lineTo(19 * u, 20.5f * u); lineTo(14.2f * u, 20.5f * u)
-                    lineTo(14.2f * u, 14.2f * u); lineTo(9.8f * u, 14.2f * u); lineTo(9.8f * u, 20.5f * u)
-                    lineTo(5 * u, 20.5f * u); lineTo(5 * u, 11.5f * u); close()
-                },
-                color,
-            )
-            Ico.Corazon -> drawPath(
-                Path().apply {
-                    moveTo(12 * u, 20.5f * u)
-                    cubicTo(4.5f * u, 14.5f * u, 2.5f * u, 11 * u, 2.5f * u, 8 * u)
-                    cubicTo(2.5f * u, 5 * u, 4.8f * u, 3.2f * u, 7.2f * u, 3.2f * u)
-                    cubicTo(9.2f * u, 3.2f * u, 11 * u, 4.3f * u, 12 * u, 6 * u)
-                    cubicTo(13 * u, 4.3f * u, 14.8f * u, 3.2f * u, 16.8f * u, 3.2f * u)
-                    cubicTo(19.2f * u, 3.2f * u, 21.5f * u, 5 * u, 21.5f * u, 8 * u)
-                    cubicTo(21.5f * u, 11 * u, 19.5f * u, 14.5f * u, 12 * u, 20.5f * u)
-                    close()
-                },
-                color,
-            )
-            Ico.Explorar -> {
-                drawCircle(color, 8.8f * u, Offset(12 * u, 12 * u), style = Stroke(2.2f * u))
-                drawPath(
-                    Path().apply {
-                        moveTo(16 * u, 8 * u); lineTo(13.6f * u, 13.6f * u); lineTo(8 * u, 16 * u); lineTo(10.4f * u, 10.4f * u); close()
-                    },
-                    color,
-                )
-            }
-            Ico.Grabaciones -> {
-                val r = CornerRadius(2 * u)
-                drawRoundRect(color, Offset(3 * u, 9 * u), Size(4 * u, 10 * u), r)
-                drawRoundRect(color, Offset(10 * u, 4 * u), Size(4 * u, 15 * u), r)
-                drawRoundRect(color, Offset(17 * u, 11 * u), Size(4 * u, 8 * u), r)
-            }
-            Ico.Atras -> drawPath(
-                Path().apply { moveTo(15 * u, 5 * u); lineTo(8 * u, 12 * u); lineTo(15 * u, 19 * u) },
-                color, style = Stroke(2.4f * u, cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-            Ico.Directo -> {
-                drawCircle(color, 3.4f * u, Offset(12 * u, 12 * u))
-                drawCircle(color, 7.2f * u, Offset(12 * u, 12 * u), style = Stroke(1.8f * u))
-            }
-            Ico.Servidor -> {
-                val t = linea(u)
-                drawOval(color, Offset(4 * u, 2 * u), Size(16 * u, 6 * u), style = t)
-                drawPath(Path().apply {
-                    moveTo(4 * u, 5 * u); lineTo(4 * u, 19 * u)
-                    moveTo(20 * u, 5 * u); lineTo(20 * u, 19 * u)
-                }, color, style = t)
-                drawArc(color, 0f, 180f, false, Offset(4 * u, 8 * u), Size(16 * u, 6 * u), style = t)
-                drawArc(color, 0f, 180f, false, Offset(4 * u, 16 * u), Size(16 * u, 6 * u), style = t)
-            }
-            Ico.Enlace -> {
-                val t = linea(u)
-                rotate(-45f, Offset(12 * u, 12 * u)) {
-                    drawRoundRect(color, Offset(2.5f * u, 8.5f * u), Size(10 * u, 7 * u), CornerRadius(3.5f * u), style = t)
-                    drawRoundRect(color, Offset(11.5f * u, 8.5f * u), Size(10 * u, 7 * u), CornerRadius(3.5f * u), style = t)
-                }
-            }
-            Ico.Persona -> {
-                val t = linea(u)
-                drawCircle(color, 4 * u, Offset(12 * u, 8 * u), style = t)
-                drawPath(Path().apply {
-                    moveTo(4 * u, 21 * u); cubicTo(5.5f * u, 17 * u, 8.5f * u, 15 * u, 12 * u, 15 * u)
-                    cubicTo(15.5f * u, 15 * u, 18.5f * u, 17 * u, 20 * u, 21 * u)
-                }, color, style = t)
-            }
-            Ico.Video -> {
-                val t = linea(u)
-                drawRoundRect(color, Offset(3 * u, 5 * u), Size(18 * u, 14 * u), CornerRadius(3 * u), style = t)
-                drawPath(Path().apply { moveTo(10 * u, 9.5f * u); lineTo(10 * u, 14.5f * u); lineTo(14 * u, 12 * u); close() }, color, style = t)
-            }
-            Ico.Auriculares -> {
-                val t = linea(u)
-                drawArc(color, 180f, 180f, false, Offset(3 * u, 3 * u), Size(18 * u, 18 * u), style = t)
-                drawPath(Path().apply { moveTo(3 * u, 12 * u); lineTo(3 * u, 14 * u); moveTo(21 * u, 12 * u); lineTo(21 * u, 14 * u) }, color, style = t)
-                drawRoundRect(color, Offset(3 * u, 14 * u), Size(4 * u, 6 * u), CornerRadius(1.5f * u), style = t)
-                drawRoundRect(color, Offset(17 * u, 14 * u), Size(4 * u, 6 * u), CornerRadius(1.5f * u), style = t)
-            }
-            Ico.Actualizar -> drawPath(
-                Path().apply {
-                    moveTo(12 * u, 4 * u); lineTo(12 * u, 15 * u)
-                    moveTo(7 * u, 10 * u); lineTo(12 * u, 15 * u); lineTo(17 * u, 10 * u)
-                    moveTo(5 * u, 20 * u); lineTo(19 * u, 20 * u)
-                },
-                color, style = linea(u),
-            )
+            Ico.Tic -> trazo(color, u, "M5 12l5 5 9-10", 3f)
             Ico.Tema -> {
-                drawCircle(color, 9 * u, Offset(12 * u, 12 * u), style = linea(u))
+                trazo(color, u, "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0")
                 drawArc(color, 90f, 180f, true, Offset(3 * u, 3 * u), Size(18 * u, 18 * u))
             }
-            Ico.Info -> {
-                val t = linea(u)
-                drawCircle(color, 9 * u, Offset(12 * u, 12 * u), style = t)
-                drawLine(color, Offset(12 * u, 11 * u), Offset(12 * u, 16 * u), 2 * u, StrokeCap.Round)
-                drawCircle(color, 1.2f * u, Offset(12 * u, 8 * u))
-            }
-            Ico.Siguiente -> drawPath(
-                Path().apply { moveTo(9 * u, 6 * u); lineTo(15 * u, 12 * u); lineTo(9 * u, 18 * u) },
-                color, style = linea(u),
+            else -> TRAZOS[ico]?.let { trazo(color, u, it) }
+        }
+        if (numero != null && medidor != null) {
+            // El número, en negrita de 7,5 sobre la rejilla, centrado un poco hacia dentro de la flecha.
+            val texto = numero.toString()
+            val letra = (if (texto.length > 2) 6f else 7.5f) * u
+            val medida = medidor.measure(
+                texto,
+                TextStyle(color = color, fontSize = (letra / fontScale / density).sp, fontFamily = Inter, fontWeight = FontWeight.W700),
             )
-            Ico.Engranaje -> {
-                val t = linea(u)
-                val centro = Offset(12 * u, 12 * u)
-                drawCircle(color, 3 * u, centro, style = t)
-                drawCircle(color, 6.5f * u, centro, style = t)
-                for (i in 0 until 8) {
-                    rotate(45f * i, centro) { drawLine(color, Offset(12 * u, 5.5f * u), Offset(12 * u, 2.5f * u), 2 * u, StrokeCap.Round) }
-                }
-            }
-            Ico.Tic -> drawPath(
-                Path().apply { moveTo(5 * u, 12 * u); lineTo(10 * u, 17 * u); lineTo(19 * u, 7 * u) },
-                color, style = Stroke(3 * u, cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-            Ico.Reintentar -> {
-                drawArc(color, 40f, 290f, false, Offset(4.5f * u, 4.5f * u), Size(15 * u, 15 * u), style = Stroke(2.4f * u, cap = StrokeCap.Round))
-                relleno(color, u, 15.5f, 2.5f, 21.5f, 5.5f, 16.5f, 9.5f)
-            }
-            else -> TRAZOS[ico]?.let { d ->
-                val camino = caminos.getOrPut(ico) { PathParser().parsePathString(d).toPath() }
-                scale(u, u, pivot = Offset.Zero) {
-                    drawPath(camino, color, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                }
-            }
+            val x = (if (ico == Ico.Adelantar) 11.5f else 12.5f) * u - medida.size.width / 2f
+            val y = 15.2f * u - medida.firstBaseline
+            drawText(medida, topLeft = Offset(x, y))
         }
     }
 }
 
-/** El trazo de los iconos de línea: 2 de grueso, puntas y esquinas redondas. */
-private fun linea(u: Float) = Stroke(2 * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+private fun DrawScope.trazo(color: Color, u: Float, d: String, grosor: Float = 2f) {
+    scale(u, u, pivot = Offset.Zero) {
+        drawPath(camino(d), color, style = Stroke(grosor, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
 
-private fun DrawScope.relleno(color: Color, u: Float, x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) {
-    drawPath(Path().apply { moveTo(x1 * u, y1 * u); lineTo(x2 * u, y2 * u); lineTo(x3 * u, y3 * u); close() }, color)
+/** Una forma rellena; con `borde`, además su contorno redondeado de ese grueso, como el SVG con relleno y trazo. */
+private fun DrawScope.relleno(color: Color, u: Float, d: String, borde: Float = 0f) {
+    scale(u, u, pivot = Offset.Zero) {
+        drawPath(camino(d), color)
+        if (borde > 0f) drawPath(camino(d), color, style = Stroke(borde, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
 }

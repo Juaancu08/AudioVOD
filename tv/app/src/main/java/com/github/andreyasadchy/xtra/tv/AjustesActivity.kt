@@ -231,7 +231,12 @@ internal fun PantallaAjustes(
         Propia.SERVIDOR -> Fila(
             Ico.Servidor, "Audio de mi servidor", estado, forma,
             principal = true,
-            punto = if (encendido && comprobado?.resumen?.bien == true) LocalPaleta.current.conectado else MaterialTheme.colorScheme.outline,
+            // En la tele, el punto del mismo color que el estado de la cabecera: verde si va bien, rojo si no.
+            punto = when {
+                encendido && comprobado?.resumen?.bien == true -> LocalPaleta.current.conectado
+                tele != null && encendido && comprobado?.resumen?.bien == false -> MaterialTheme.colorScheme.error
+                else -> MaterialTheme.colorScheme.outline
+            },
             pulsar = Pulsar.Alternar(encendido) { quiere ->
                 if (hayDireccion) {
                     repo.servidorActivo = quiere
@@ -250,8 +255,10 @@ internal fun PantallaAjustes(
         Propia.CUENTA -> Fila(
             Ico.Persona, "Twitch",
             when {
-                sesion && usuario != null -> "Sesión iniciada como $usuario"
+                // En la tele, como en `TeleAjustes`, para qué sirve; y se entra con OK, no tocando.
+                sesion && usuario != null -> "Sesión iniciada como $usuario" + if (tele != null) " · para 1440p y tus canales" else ""
                 sesion -> "Sesión iniciada"
+                tele != null -> "Sin iniciar sesión · pulsa OK para entrar"
                 else -> "Sin iniciar sesión · toca para entrar"
             },
             forma,
@@ -290,7 +297,7 @@ internal fun PantallaAjustes(
             pulsar = Pulsar.Tocar { context.startActivity(Intent(context, MainActivity::class.java)) },
         ) { Flecha() } else Unit
         Propia.ACERCA_DE -> Fila(
-            Ico.Info, "Acerca de Reswitch", "Mvrex · basada en Xtra (AGPL-3.0)", forma,
+            Ico.Info, "Acerca de Reswitch", "Mvrex · basada en Xtra (AGPL-3.0)" + if (tele != null) " · código en GitHub" else "", forma,
             pulsar = Pulsar.Tocar { dialogo = Dialogo.AcercaDe },
         ) { Flecha() }
         Propia.TRADUCIR_A -> FilaTraducirA(forma)

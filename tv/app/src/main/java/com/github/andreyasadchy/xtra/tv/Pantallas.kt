@@ -15,6 +15,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -42,6 +43,8 @@ import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -96,7 +99,7 @@ private val pestanas = listOf(
     Pestana("Inicio", Ico.Casa),
     Pestana("Siguiendo", Ico.Corazon),
     Pestana("Explorar", Ico.Explorar),
-    Pestana("Buscar", Ico.Lupa),
+    Pestana("Buscar", Ico.Buscar),
     Pestana("Ajustes", Ico.Tuerca),
 )
 
@@ -244,21 +247,37 @@ private fun BotonPestana(p: Pestana, activa: Boolean, foco: FocusRequester, abaj
 // ---------- Piezas comunes de las pantallas ----------
 
 /**
- * Fila horizontal con título: lo que más se repite en la interfaz. El título en Space Grotesk 26 y las tarjetas
- * separadas 24 (`TeleInicio`); arriba y abajo queda sitio para el anillo de foco, que sale 8 por fuera.
+ * Fila horizontal con título: lo que más se repite en la interfaz. El título en Space Grotesk 26, 14 hasta las tarjetas
+ * y las tarjetas separadas 24 (`TeleInicio`). Como en la lámina, la primera tarjeta empieza a 64 del borde y solo se ven
+ * tarjetas enteras: la fila acaba tras la última que cabe entera y, al moverse el foco, avanza de una en una sin dejar
+ * ninguna cortada contra los bordes. Alrededor queda sitio para el anillo de foco y el crecimiento de la tarjeta.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Fila(titulo: String, modifier: Modifier = Modifier, separacion: Int = 24, contenido: LazyListScope.() -> Unit) {
+private fun Fila(
+    titulo: String, modifier: Modifier = Modifier, separacion: Int = 24, ancho: Int = ANCHO_TARJETA,
+    contenido: LazyListScope.() -> Unit,
+) {
     Entrada(modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column {
             TituloFila(titulo)
-            LazyRow(
-                Modifier.fillMaxWidth().focusRestorer(),
-                // Arriba, sitio para el anillo y el crecimiento de la tarjeta con el foco, que no pisan el título.
-                contentPadding = PaddingValues(start = 64.dp, end = 64.dp, top = 16.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(separacion.dp),
-                content = contenido,
-            )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // Cuántas tarjetas enteras caben desde el margen de 64 hasta el de 48 (el de la lámina).
+                val paso = ancho + separacion
+                val caben = ((maxWidth.value - MARGEN - (MARGEN - SITIO_FOCO) + separacion) / paso).toInt().coerceAtLeast(1)
+                val visible = (caben * paso - separacion + 2 * SITIO_FOCO).dp
+                val margen = with(LocalDensity.current) { SITIO_FOCO.dp.toPx() }
+                CompositionLocalProvider(LocalBringIntoViewSpec provides remember(margen) { MargenFila(margen) }) {
+                    LazyRow(
+                        Modifier.padding(start = (MARGEN - SITIO_FOCO).dp).width(visible).focusRestorer()
+                            // Arriba, el sitio del anillo; la fila sube para que de título a tarjetas queden 14.
+                            .subir(ARRIBA_FOCO - 14),
+                        contentPadding = PaddingValues(start = SITIO_FOCO.dp, end = SITIO_FOCO.dp, top = ARRIBA_FOCO.dp),
+                        horizontalArrangement = Arrangement.spacedBy(separacion.dp),
+                        content = contenido,
+                    )
+                }
+            }
         }
     }
 }
@@ -401,7 +420,8 @@ private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, foco
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
       CompositionLocalProvider(LocalBringIntoViewSpec provides deLado) {
-        Entrada(Modifier.onGloballyPositioned { arribaDe["portada"] = 0 }) {
+        // De la portada a lo de debajo, 20 (`TeleInicio`); entre filas, 28.
+        Entrada(Modifier.onGloballyPositioned { arribaDe["portada"] = 0 }.acortar(28 - 20)) {
             Portada(m, video, reciente?.posicion ?: 0L, esReciente = reciente != null, foco = foco) {
                 alcance.launch { desplaza.animateScrollTo(0) }
             }
@@ -415,15 +435,22 @@ private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, foco
                 Texto(AccesoServidor.SIN_CONFIGURAR, tam = 15, color = Col.Texto2)
             }
         } else if (m.servidorOk == false && m.elementos.isEmpty()) {
-            // Sin vídeo que enseñar, la portada ya lo cuenta con el mismo botón.
-            if (video != null) Column(Modifier.padding(horizontal = 64.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Texto(m.resumenServidor?.titulo ?: "Sin conexión con el servidor de grabaciones", tam = 20, peso = 600)
-                Texto(
+            // Sin vídeo que enseñar, la portada ya lo cuenta con el mismo botón. Con vídeo, una fila como las de Ajustes
+            // (`TeleAjustes`): el bloque gris con su icono, lo que pasa y, a la derecha, «Reintentar»; OK reintenta.
+            if (video != null) Box(Modifier.padding(horizontal = 64.dp)) {
+                FilaTele(
+                    Ico.Servidor,
+                    m.resumenServidor?.titulo ?: "Sin conexión con el servidor de grabaciones",
                     m.resumenServidor?.detalle
                         ?: "Puedes seguir viendo vídeos, pero sonarán con el audio de Twitch (con sus silencios) hasta que vuelva la conexión.",
-                    tam = 15, color = Col.Texto2,
-                )
-                Boton("Reintentar", { m.reintentar() }, icono = Ico.Reintentar)
+                    RoundedCornerShape(Reswitch.radioBloque), null, Pulsar.Tocar { m.reintentar() },
+                ) {
+                    val tinta = if (LocalFilaEnfocada.current) Col.Texto2Foco else Col.Texto2
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icono(Ico.Reintentar, tinta, 20)
+                        Texto("Reintentar", tam = 16, peso = 600, color = tinta, lineas = 1)
+                    }
+                }
             }
         } else if (m.elementos.isNotEmpty() || m.cargando) {
             Fila("audio", "Con audio completo") {
@@ -593,7 +620,7 @@ private fun Explorar(m: Modelo) {
             Texto("Cargando lo más visto de Twitch…", Modifier.padding(horizontal = 64.dp), tam = 17, color = Col.Texto2)
         }
         if (m.juegos.isNotEmpty()) {
-            Fila("Categorías", separacion = 16) {
+            Fila("Categorías", separacion = 16, ancho = ANCHO_CATEGORIA) {
                 items(m.juegos, key = { it.id }) { j -> TarjetaJuego(j, { m.abrir(Pantalla.PaginaJuego(j)) }) }
             }
         }
@@ -691,7 +718,7 @@ private fun Buscar(m: Modelo) {
                     .semantics { contentDescription = "Lo que buscas" },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icono(Ico.Lupa, Col.Texto2, 20)
+                Icono(Ico.Buscar, Col.Texto2, 20)
                 if (texto.isEmpty()) {
                     Texto("Escribe con el teclado de abajo", tam = 19, color = Col.Texto2, lineas = 1)
                 } else {

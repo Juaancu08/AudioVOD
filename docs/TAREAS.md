@@ -231,6 +231,10 @@ solas.
 del servicio de Xtra y la tele y el móvil deciden el audio del servidor en un solo sitio. Nada cambia a la vista; la
 sincronía y los saltos, medidos igual que en la 0.4.1. Sin publicar.
 
+**Lote «La tele igual que Design» (2026-12-09, Móvil nuevo 42):** la tele como sus láminas de Design: chat del
+reproductor, iconos finos, saltos con su número, panel de calidad, ritmo de las filas, Explorar sin carátulas cortadas
+y los retoques menores. Sin publicar. Qué mirar, en la nota de Móvil nuevo 42.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -789,6 +793,27 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > reconoce los anuncios de un directo, así que la fila está escondida allí. Hecho cuando la tele reconoce los
   > anuncios como el móvil (la lista del directo los marca), tapa la imagen mientras duran y la fila vuelve a salir.
   > Necesita un directo con anuncios para probarlo. Mejor dentro del reproductor único.
+- [~] Tele · La tele igual que Design: todas las diferencias entre la 0.4.1 y las láminas, arregladas
+  > Decidido por ti el 2026-12-09 («sí», a arreglar todas las diferencias): retoques de lo aprobado, sin lámina nueva.
+  > Hecho cuando, en la tele virtual, cada pantalla se ve como su lámina de la página «Tele» del lienzo de aspecto
+  > (captura junto a lámina): 1. el chat del reproductor en Inter 15, nombres en negrita, márgenes de 24/20 y nuestros
+  > avisos en español; 2. iconos de trazo fino de 2 (casa, corazón, Ajustes, bocadillo, tuerca y los demás); 3. atrás y
+  > adelante con la flecha circular y el número de Ajustes dentro, también en el destello; 4. «Calidad y opciones» sin
+  > el códec y no el doble de alto, con las once velocidades; 5. 14 entre el título de una fila y sus tarjetas, 20 tras
+  > la portada, sin la quinta tarjeta cortada si la lámina no la corta, y en Explorar el margen de 64 al mover el foco;
+  > 6. «Falta entrar con Twitch» con «Reintentar» como nuestras piezas, la fecha en el subtítulo del VOD, el chat sin
+  > franjas negras y con el degradado, el estado de Ajustes en un color, un texto para el mando en vez de «toca para
+  > entrar», los textos de Ajustes como la lámina (sin «Dirección del servidor»), Siguiendo y Ajustes a la altura de la
+  > lámina y el avatar con foco un 6 % más grande; 7. el panel del directo y el destello, comparados y arreglados igual.
+  > Hecho en la tele virtual (2026-12-09), comparado con el código de cada lámina. Además: la app en la tele va en
+  > español aunque el aparato no lo esté (los avisos del chat de Xtra), y el chat mide en la escala de la tele (antes
+  > salía un tercio más grande). Con el chat abierto, el vídeo sigue entero con franjas arriba y abajo y los degradados
+  > de la lámina encima: quitar las franjas cuesta recortar o tapar un cuarto de la imagen, y eso lo decides tú
+  > (pregunta del ayudante). Los iconos de Ajustes cambian también en el móvil. Para ti, con la versión nueva, en la
+  > tele: la cabecera y Ajustes con iconos de línea fina; en el Inicio, de título a tarjetas poco hueco y ninguna
+  > tarjeta cortada a la derecha; en Explorar, al mover el foco por Categorías, ninguna carátula cortada a la izquierda;
+  > en un VOD, atrás y adelante con su número dentro, la fecha bajo el título, el engranaje sin «H.264» y con las
+  > velocidades en una fila, y el chat con letra más pequeña y nombres en negrita.
 
 ## Servidor
 

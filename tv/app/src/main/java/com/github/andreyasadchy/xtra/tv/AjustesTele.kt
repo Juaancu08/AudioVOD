@@ -149,7 +149,7 @@ fun PantallaDeAjustesTele(
     }
     // El desplazamiento ocupa todo el ancho, para que no recorte el anillo de foco de las filas.
     Column(
-        Modifier.fillMaxSize().verticalScroll(desplazamiento).padding(top = 4.dp, bottom = 40.dp),
+        Modifier.fillMaxSize().verticalScroll(desplazamiento).padding(bottom = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.width(880.dp)) {

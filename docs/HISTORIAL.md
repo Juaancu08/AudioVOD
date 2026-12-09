@@ -7,6 +7,16 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-09 · La tele igual que Design
+
+- La tele, como sus láminas de Design: el chat del reproductor con la letra, la negrita y los márgenes de la lámina (y
+  en español), iconos de línea fina en toda la tele, atrás y adelante con los segundos dentro, el engranaje sin el
+  formato de cada calidad y con las velocidades en una fila, la fecha bajo el título del vídeo y los degradados y el
+  destello de la lámina.
+- Las filas de tarjetas, con el hueco de la lámina entre título y tarjetas y sin tarjetas cortadas en los bordes al
+  moverse; el aviso del servidor del Inicio, como una fila de Ajustes; los textos de Ajustes de la tele, pensados para
+  el mando.
+
 ## 2026-12-09 · Motor único (reproductor único, lote 1)
 
 - La tele reproduce con el reproductor del servicio de Xtra, el mismo que el móvil; al salir del vídeo se cierra sin

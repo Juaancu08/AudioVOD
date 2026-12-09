@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Inter normal y negrita para el chat de la tele (`ChatTele`): así los nombres van en Inter 700 de verdad. -->
+<font-family xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font app:font="@font/inter_400" app:fontStyle="normal" app:fontWeight="400" />
+    <font app:font="@font/inter_700" app:fontStyle="normal" app:fontWeight="700" />
+</font-family>

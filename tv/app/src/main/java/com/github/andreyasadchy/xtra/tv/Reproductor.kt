@@ -83,7 +83,12 @@ class EstadoReproductor(
         is Medio.Recorte -> medio.clip.titulo
     }
     val subtitulo: String = when (medio) {
-        is Medio.Vod -> listOfNotNull(medio.video.canalNombre.takeIf { it.isNotBlank() }, medio.video.juego).joinToString(" · ")
+        // Canal, juego y el día del directo, como en `TeleReproductor` («[canal] · [juego] · 22 nov»).
+        is Medio.Vod -> listOfNotNull(
+            medio.video.canalNombre.takeIf { it.isNotBlank() },
+            medio.video.juego?.takeIf { it.isNotBlank() },
+            diaCorto(iso = medio.video.creado).takeIf { it.isNotBlank() },
+        ).joinToString(" · ")
         is Medio.EnVivo -> listOfNotNull(medio.directo.canalNombre, medio.directo.juego).joinToString(" · ")
         is Medio.Recorte -> listOfNotNull(medio.clip.canalNombre, medio.clip.juego, "Clip").joinToString(" · ")
     }

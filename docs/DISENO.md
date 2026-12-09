@@ -28,7 +28,10 @@ la librería.
   pastel no se lee sobre blanco). Nada azul. El icono de la app conserva su morado `#A66BFF`, más intenso, para destacar entre los demás iconos.
 - **El morado, solo donde hace falta:** interruptores encendidos, botones, barras de progreso, insignias y algún texto
   destacado. **Los iconos van sin color**, en el gris claro del texto secundario y sin círculo detrás (como los iconos
-  de una lista en Material 3); los títulos de apartado, también en gris.
+  de una lista en Material 3); los títulos de apartado, también en gris. **De trazo fino de 2**, copiados de las
+  láminas de Design (`Iconos.kt`, el trazo `d` de cada SVG): uno por cosa (la rueda con rayos de la pestaña Ajustes
+  es también la tuerca del reproductor y la fila «Reproductor»). Atrás y adelante del reproductor llevan dentro el
+  número de segundos de Ajustes.
 - **Activar o desactivar, siempre con interruptor o tic**, nunca con texto («Activado», «Desactivado», «On», «Off»).
   Los ejemplos de la skill que cambian el texto de un botón al pulsarlo («Follow» / «Following») no se copian así: el estado
   lo dice el propio control.
@@ -179,6 +182,10 @@ las laminas sueltas y el prototipo interactuable».
    (claro u oscuro) y las llamadas que le pasa el prototipo. La versión en claro y los prototipos la usan con
    `dc-import`, sin copias, así que cambiar una lámina lo actualiza todo. Una propuesta nueva se hace como lámina única
    y se engancha al prototipo.
+   **Un solo prototipo por aparato** (queja del usuario, 2026-12-09: «las propuestas tienen muchos prototipos ahora, en
+   vez de meterlas en el mismo»): `Prototipo` (móvil), `TelePrototipo` (tele) y `ExtensionPrototipo` (extensión). Son
+   los únicos con `is_interactive` (el botón Play); las láminas sueltas no lo llevan nunca, también las nuevas. Una
+   pantalla nueva que se pueda tocar entra en el prototipo de su aparato, no en uno propio.
 2. **Cuando el usuario la valida**, se quitan del lienzo las láminas que quedan sustituidas, y los colores aprobados
    viven en una sola tabla (`Valores.dc.html`, página «Colores, letra e icono»), además de en «Los valores», arriba.
 3. **Después, ya programada**, se comprueba con capturas de la tele y el móvil virtuales (`CLAUDE.md`, «Cómo se hace un
