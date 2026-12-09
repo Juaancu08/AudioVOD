@@ -218,6 +218,11 @@ pausar solo, pantalla encendida, dónde te quedaste, carga del vídeo, directos 
 pueden conectar bien, escondidos (pregunta 9). La lectura de los ajustes vive en el motor, lista para el reproductor
 único. Sin publicar. Qué mirar, en la nota de Móvil nuevo 39.
 
+**Lote «Reproductor único, la propuesta» (2026-12-09, Móvil nuevo 38), solo Design:** la cara del móvil del
+reproductor único, en la página «Móvil · Reproductor» del lienzo de aspecto y en `Prototipo` (ahora abre vídeos), con
+el plan de cómo se programaría en 3 lotes (en la nota de la tarea). No se programa nada hasta tu visto bueno; lo
+decidido sin ti, pregunta 10.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -258,6 +263,19 @@ pueden conectar bien, escondidos (pregunta 9). La lectura de los ajustes vive en
    va 2 s por detrás (antes, lo que pedía Twitch). Mantener una flecha en la barra ya no baja a saltos de 10 s tras el
    primero de 30. El engranaje enseña todas las velocidades de Ajustes en filas de cuatro (antes, cuatro fijas) y los
    botones dicen los segundos elegidos: un retoque de lo aprobado en Design, sin lámina nueva.
+10. Decidido provisionalmente en la propuesta del reproductor del móvil (dormías; cámbialo si no te gusta). Puedes
+   contestar por letras:
+   a. Dos toques a un lado del vídeo saltan 10 s; con el móvil tumbado, el chat se abre con dos toques en el centro
+      (en Xtra, en cualquier sitio).
+   b. De pie, el título, el canal, la insignia y la leyenda de los tramos van debajo del vídeo (en Xtra, encima).
+   c. Calidad, audio y velocidad van en una hoja que sube desde abajo; tocar la insignia también la abre.
+   d. El audio se cambia con un interruptor, «Audio de tu servidor» (en la tele son dos opciones).
+   e. De pie y con los botones a la vista no sale el aviso del tramo (ya lo dicen la barra y la leyenda), pero sí
+      «Sigues donde lo dejaste».
+   f. El reproductor pequeño lleva una ✕ además de deslizarlo para cerrarlo.
+   g. La notificación dice qué audio suena junto al canal.
+   h. Los botones encendidos de fábrica son los mismos que en Xtra.
+   i. El programa va en 3 lotes (Móvil nuevo 38).
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -691,15 +709,47 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > abre el `instalar-extension.cmd` nuevo una vez; con la versión siguiente, al cerrar y abrir Chrome, la extensión
   > ya es la nueva sin hacer nada.
 
-- [ ] Tele · Reproductor único para la tele y el móvil
+- [>] Tele · Reproductor único para la tele y el móvil
   > Decidido por ti el 2026-12-09 («apunta el reproductor único en la lista»). Un motor nuestro, en archivos propios de
   > nuestra carpeta, con la sincronía con el servidor, los huecos, seguir por donde ibas y los tramos. Usa tal cual,
   > sin copiarlas, las piezas de Xtra que funcionan bien: el servicio para seguir sonando con la pantalla apagada y su
   > notificación, la ventana flotante, los anuncios y el temporizador. Dos pantallas nuestras: la de la tele, con el
   > mando, y la del móvil, táctil, con el interruptor de audio y los tramos en la barra. El reproductor de Xtra se queda
-  > desviado, sin borrarlo, como los Ajustes, y se quitan los enganches de `AvodMovil`. Va después de los lotes de la
-  > tele (aprovecha su reproductor ya rediseñado), con propuesta en Design. Unos 1 o 2 lotes. Hecho cuando la tele y el
+  > desviado, sin borrarlo, como los Ajustes, y se quitan los enganches de `AvodMovil`. Hecho cuando la tele y el
   > móvil reproducen con el mismo motor y las dos pantallas aprobadas, sin perder nada de lo de hoy.
+  > **La cara del móvil, propuesta en Design (2026-12-09).** Para ti: mira la página «Móvil · Reproductor» del
+  > lienzo de aspecto (lámina única `MovilReproductor`, con sus estados de pie, tumbado, en claro, la hoja «Calidad y
+  > opciones», el menú ⋮, el temporizador y los gestos; y `MovilVideos` con el reproductor pequeño, `MovilFlotante` y
+  > `MovilNotificacion`), enganchada a `Prototipo`, que ahora abre vídeos. La cara de la tele es la ya aprobada
+  > (`TeleReproductor`). Qué cambia respecto a Xtra, en la nota naranja de esa página; lo decidido sin ti, pregunta 10.
+  > Dime si te vale: hasta entonces no se programa nada.
+  > **Cómo se programaría (plan, 3 lotes; antes se calculaban 1 o 2, pero el móvil necesita uno solo para el motor):**
+  > - De Xtra, tal cual: `ExoPlayerService` (el reproductor, seguir sonando con la pantalla apagada, la notificación,
+  >   los anuncios y el temporizador, `setSleepTimer`), la ventana flotante de `MainActivity`, el chat (`ChatFragment`,
+  >   como ya hace la tele con `ChatXtra`) y los diálogos de Descargar, Compartir, Capítulos, Volumen y espectadores.
+  > - Al motor (sin pantalla, el mismo en los dos): `EstadoReproductor` deja de crear su propio reproductor y usa el del
+  >   servicio de Xtra, en la tele y en el móvil; se queda lo de `AvodMovil` (preparar, huecos, sin servidor y volver
+  >   tras cerrarse la app), así que los huecos se deciden en un solo sitio (hoy, en dos: `EstadoReproductor.tic` y
+  >   `AvodMovil.vigilar`). `CaraReproductor` y `AjustesReproductor`, los de hoy, para las dos caras.
+  > - Cara de la tele: `PantallaReproductor.kt`, como hoy, sobre el motor. Cara del móvil: un fragmento nuestro en
+  >   Compose, en archivos propios, que sustituye a `ExoPlayerFragment` (desvío en `MainActivity`, como los Ajustes;
+  >   `PlayerFragment` se queda sin borrar). Lo que Xtra hace dentro de `PlayerFragment` y no sirve sin él (arrastrar
+  >   para el reproductor pequeño, los dos toques, los botones de la ventana flotante) se rehace en la cara.
+  > - Lote 1, «Motor único» (interno): el servicio de Xtra en la tele y `AvodMovil` dentro del motor, con sus pruebas.
+  >   Hecho cuando la tele reproduce igual que hoy (sincronía medida con `Depuracion`, capturas) y el reproductor de
+  >   Xtra del móvil va sobre el motor sin cambiar lo que se ve. Si la detección de anuncios del servicio vale en la
+  >   tele, entra Móvil nuevo 41.
+  > - Lote 2, «El móvil de pie»: el fragmento con el vídeo, los botones de «Botones del reproductor», los tramos, la
+  >   insignia, la hoja «Calidad y opciones», el menú ⋮, el temporizador, el chat debajo, los gestos y el reproductor
+  >   pequeño. Hecho cuando el móvil virtual, de pie, se ve y se maneja como `MovilReproductor` (capturas en claro y
+  >   oscuro) y suena igual que hoy.
+  > - Lote 3, «Tumbado y fuera de la app»: el chat al lado, la ventana flotante, la notificación (con qué audio suena),
+  >   volver tras cerrarse la app y quitar los enganches de `AvodMovil` de los archivos de Xtra (`tv/AUDIOVOD.md`).
+  >   Hecho cuando el móvil virtual tumbado, en la ventana flotante y con la pantalla apagada hace lo de las láminas, y
+  >   nada de lo de hoy falta.
+  > - Lo que se desvía de Xtra: `ExoPlayerFragment` y `PlayerFragment` (la pantalla del reproductor); su servicio,
+  >   su ventana flotante y sus diálogos siguen. Con cuidado: R8 (se prueba la versión final), la memoria del servicio
+  >   en el Chromecast y el reproductor pequeño, que en Xtra vive dentro de `PlayerFragment`.
 - [~] Tele · Los ajustes del reproductor, conectados al reproductor de la tele
   > Decidido por ti el 2026-12-08 (`docs/PLAN.md`, «Los ajustes del reproductor, de verdad en la tele»); antes estaba
   > dentro de «La tele con los mismos colores y formas». Hecho cuando los ajustes del reproductor que salen en los

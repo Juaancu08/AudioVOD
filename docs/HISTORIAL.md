@@ -7,6 +7,12 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-09 · Reproductor único, la propuesta (Móvil nuevo 38)
+
+- Propuesta en Design de cómo se verá el reproductor del móvil (de pie y tumbado, en claro y oscuro, con los tramos,
+  el interruptor de audio, el menú, el temporizador, los gestos, el reproductor pequeño, la ventana flotante y la
+  notificación); el prototipo del móvil ya abre vídeos. Y el plan para programarlo en 3 lotes. Sin programar nada.
+
 ## 2026-12-09 · Los ajustes, conectados al reproductor de la tele (Móvil nuevo 39)
 
 - En la tele, los ajustes del reproductor hacen ya lo que dicen: los saltos de atrás y adelante, las velocidades del
