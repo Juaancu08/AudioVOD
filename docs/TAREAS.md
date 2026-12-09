@@ -223,6 +223,10 @@ reproductor único, en la página «Móvil · Reproductor» del lienzo de aspect
 el plan de cómo se programaría en 3 lotes (en la nota de la tarea). No se programa nada hasta tu visto bueno; lo
 decidido sin ti, pregunta 10.
 
+**Publicada la 0.4.1 (2026-12-09, con tu sí):** los lotes A y B de la tele, «Actualizaciones que llegan solas» y «Los
+ajustes, conectados al reproductor de la tele». En los aparatos con la 0.4.0 se pone una vez a mano; las siguientes llegan
+solas.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué

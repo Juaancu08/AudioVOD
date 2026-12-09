@@ -7,6 +7,26 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 0.4.1 · 2026-12-09 · La tele nueva y actualizaciones que llegan solas
+
+- **La tele, nueva:** los colores, la letra y las formas del móvil. Cabecera con pestañas en píldora, Inicio, Siguiendo,
+  Explorar (con la página de cada categoría), Buscar y la página de un canal rehechos; tarjetas con el icono redondo de
+  Reswitch y el foco claro con anillo. Al volver de una pantalla, el foco vuelve a donde estabas.
+- **El reproductor de la tele, nuevo:** los tramos silenciados en morado si tu servidor los recupera y en rojo si no hay
+  grabación, con su leyenda; «Sigues donde lo dejaste» al abrir un vídeo por donde ibas; el panel de Calidad, Audio y
+  Velocidad; y el foco ya en Pausa al abrirlo.
+- **Ajustes de la tele:** los mismos del móvil, en una sola lista, sin lo que en la tele no sirve. Los del reproductor
+  hacen ya lo que dicen: saltos de atrás y adelante, velocidades, calidad al empezar (y se recuerda la última), pausar
+  si otra app pone sonido o al quitar los auriculares, pantalla encendida en pausa, recordar dónde te quedaste, carga
+  del vídeo y de los directos, y quitar el chat.
+- **Actualizaciones que llegan solas:** la tele, el Chromecast y el móvil miran cada 6 horas si hay versión nueva, la
+  descargan y la instalan solos al salir de la app (nunca con un vídeo abierto), sin preguntar (Android 12 o más).
+  Esta es la primera versión que lo hace: si tu aparato tiene la 0.4.0, esta se pone una vez a mano (Ajustes → Buscar
+  versión nueva ahora); las siguientes llegarán solas. Tras instalarse, la app se vuelve a abrir a mano.
+- Si GitHub no deja mirar las versiones (su límite de consultas, que es de toda la conexión de casa), la app y la
+  extensión miran la página de la última versión, que no tiene límite.
+- El instalador de la extensión ya no da por hecho que está en Chrome: enseña siempre cómo comprobarlo y cargarla.
+
 ## 2026-12-09 · Reproductor único, la propuesta (Móvil nuevo 38)
 
 - Propuesta en Design de cómo se verá el reproductor del móvil (de pie y tumbado, en claro y oscuro, con los tramos,
