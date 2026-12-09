@@ -7,6 +7,17 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-09 · La tele, lote B (Móvil nuevo 4)
+
+- Siguiendo, Explorar, la página de una categoría, Buscar (caja redonda y teclado más grande) y la página de un canal,
+  como en Design.
+- El reproductor de la tele, como en Design: los tramos silenciados en morado si tu servidor los recupera y en rojo si
+  no hay grabación, con la leyenda en la línea del tiempo; «Sigues donde lo dejaste» 4 s al abrir un vídeo por donde
+  ibas; «Audio de Twitch» en gris; el panel de Calidad, Audio y Velocidad nuevo; botones, avisos, destello y error con
+  las medidas de Design.
+- El reproductor, partido en motor, lo que se cuenta (con su prueba) y pantalla, para el reproductor único.
+- Al volver de un canal a Buscar, el foco vuelve al canal que abriste (caía en la pestaña).
+
 ## 2026-12-09 · La tele, lote A (Móvil nuevo 4 y 15)
 
 - La tele con los colores del móvil (de la misma paleta oscura), su letra y sus formas: cabecera con pestañas en

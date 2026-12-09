@@ -62,6 +62,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.res.painterResource
 import com.github.andreyasadchy.xtra.R
 import java.util.Locale
+import android.os.SystemClock
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.TransformOrigin
@@ -70,6 +71,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
 // ---------- Foco ----------
+
+/** Cuándo se pulsó la última tecla del mando (lo apunta `TvActivity`), para no quitarle el foco al usuario. */
+object Teclas {
+    @Volatile
+    var ultima = 0L
+}
 
 /**
  * El anillo de foco de la tele (`TeleFoco` en Design): claro y separado 4 del elemento, como el foco de Android TV, para
@@ -137,19 +144,28 @@ fun escalaFoco(enfocado: Boolean, hasta: Float = 1.05f): Float {
  * Si al volver a la pantalla esta tarjeta era la que se abrió, recupera el foco del mando.
  */
 @Composable
-fun focoDeRetorno(clave: String?, foco: FocusRequester?): Pair<FocusRequester, () -> Unit> {
+fun focoDeRetorno(clave: String?, foco: FocusRequester?, enfocado: () -> Boolean): Pair<FocusRequester, () -> Unit> {
     val retorno = LocalRetorno.current
     val fr = foco ?: remember { FocusRequester() }
     if (clave != null && retorno != null && retorno.pendiente(clave)) {
         LaunchedEffect(clave) {
+            fun pedir() = try {
+                fr.requestFocus()
+            } catch (e: IllegalStateException) {
+                false
+            }
             delay(140)
             repeat(20) {
-                val hecho = try {
-                    fr.requestFocus()
-                } catch (e: IllegalStateException) {
-                    false
-                }
-                if (hecho) {
+                if (pedir()) {
+                    // Al acabar de irse la pantalla de la que se vuelve, Android puede quitarle el foco y dárselo a la
+                    // pestaña (visto en Buscar, 2026-12-09, como en el reproductor): durante ese instante se recupera,
+                    // salvo que lo haya movido el usuario con el mando.
+                    val desde = SystemClock.uptimeMillis()
+                    repeat(6) {
+                        delay(120)
+                        if (Teclas.ultima > desde) return@repeat
+                        if (!enfocado()) pedir()
+                    }
                     retorno.hecho()
                     return@LaunchedEffect
                 }
@@ -241,31 +257,38 @@ fun Boton(
 
 // ---------- Etiquetas ----------
 
-/** «Audio completo» en grande: el icono redondo y el texto, sobre el morado oscuro. */
+/**
+ * Qué audio suena, en grande: «Audio completo», con el icono redondo sobre el morado oscuro; o, si suena el de Twitch
+ * ([completo] falso), «Audio de Twitch» en gris y sin icono (`TeleReproductor`).
+ */
 @Composable
-fun InsigniaAudio(texto: String = "Audio completo", conIcono: Boolean = true) {
+fun InsigniaAudio(modifier: Modifier = Modifier, completo: Boolean = true) {
     Row(
-        Modifier
+        modifier
             .height(34.dp)
-            .background(Col.AcentoFondo, CircleShape)
-            .padding(start = if (conIcono) 4.dp else 14.dp, end = 14.dp),
+            .background(if (completo) Col.AcentoFondo else Col.Boton, CircleShape)
+            .padding(start = if (completo) 4.dp else 14.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (conIcono) IconoReswitch(26, conSombra = false)
-        Texto(texto, tam = 15, peso = 600, color = Col.AcentoTexto, lineas = 1)
+        if (completo) IconoReswitch(26, conSombra = false)
+        Texto(
+            if (completo) "Audio completo" else "Audio de Twitch",
+            tam = 15, peso = 600, color = if (completo) Col.AcentoTexto else Col.Texto, lineas = 1,
+        )
     }
 }
 
-/** «● En directo», en el rojo de Twitch. */
+/** «● En directo», en el rojo de Twitch: pequeña en las tarjetas y [grande] arriba en el reproductor. */
 @Composable
-fun InsigniaDirecto(modifier: Modifier = Modifier) {
+fun InsigniaDirecto(modifier: Modifier = Modifier, grande: Boolean = false) {
     Row(
-        modifier.height(26.dp).background(Col.RojoDirecto, CircleShape).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+        modifier.height(if (grande) 34.dp else 26.dp).background(Col.RojoDirecto, CircleShape)
+            .padding(horizontal = if (grande) 14.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (grande) 6.dp else 5.dp),
     ) {
-        Box(Modifier.size(7.dp).background(Col.SobreDirecto, CircleShape))
-        Texto("En directo", tam = 13, peso = 700, color = Col.SobreDirecto, lineas = 1)
+        Box(Modifier.size(if (grande) 8.dp else 7.dp).background(Col.SobreDirecto, CircleShape))
+        Texto("En directo", tam = if (grande) 15 else 13, peso = 700, color = Col.SobreDirecto, lineas = 1)
     }
 }
 
@@ -328,7 +351,7 @@ fun TarjetaVideo(
     var enfocado by remember { mutableStateOf(false) }
     val f = animFoco(enfocado)
     val escala = escalaInteractiva(enfocado, fuente, 1.06f)
-    val (fr, marcar) = focoDeRetorno(clave, foco)
+    val (fr, marcar) = focoDeRetorno(clave, foco) { enfocado }
     Column(
         modifier
             .focusRequester(fr)
@@ -369,12 +392,12 @@ fun TarjetaJuego(j: Juego, onClick: () -> Unit, modifier: Modifier = Modifier, f
     var enfocado by remember { mutableStateOf(false) }
     val f = animFoco(enfocado)
     val escala = escalaInteractiva(enfocado, fuente, 1.06f)
-    val (fr, marcar) = focoDeRetorno("juego:" + j.id, foco)
+    val (fr, marcar) = focoDeRetorno("juego:" + j.id, foco) { enfocado }
     Column(
         modifier.focusRequester(fr).width(150.dp)
             .onFocusChanged { enfocado = it.isFocused }
             .clickable(interactionSource = fuente, indication = null, onClick = { marcar(); onClick() }),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(
             Modifier.fillMaxWidth().height(200.dp)
@@ -383,24 +406,31 @@ fun TarjetaJuego(j: Juego, onClick: () -> Unit, modifier: Modifier = Modifier, f
         ) {
             Miniatura(j.caratula, Modifier.fillMaxSize())
         }
-        Texto(j.nombre, tam = 16, peso = 600, lineas = 1)
-        Texto("${cifra(j.espectadores)} viendo", tam = 14, color = Col.Texto2, lineas = 1)
+        // La categoría y cuántos la ven (`TeleExplorar`).
+        Texto(j.nombre, Modifier.padding(top = 4.dp), tam = 16, peso = 600, interlineado = 1.375f, lineas = 1)
+        Texto("${cifra(j.espectadores)} viendo", tam = 15, color = Col.Texto2, interlineado = 1.33f, lineas = 1)
     }
 }
 
-/** Canal: avatar redondo con su nombre. */
+/**
+ * Canal: avatar redondo de 116 con su nombre y, debajo, una nota corta («Se graba» en morado; «En directo» en rojo, con
+ * [notaColor]). Si emite, un punto rojo con borde del color del fondo abajo a la derecha (`TeleSiguiendo`).
+ */
 @Composable
-fun TarjetaCanal(c: Canal, nota: String?, onClick: () -> Unit, modifier: Modifier = Modifier, foco: FocusRequester? = null) {
+fun TarjetaCanal(
+    c: Canal, nota: String?, onClick: () -> Unit, modifier: Modifier = Modifier, foco: FocusRequester? = null,
+    notaColor: Color = Col.Acento,
+) {
     val fuente = remember { MutableInteractionSource() }
     var enfocado by remember { mutableStateOf(false) }
     val f = animFoco(enfocado)
     val escala = escalaInteractiva(enfocado, fuente, 1.07f)
-    val (fr, marcar) = focoDeRetorno("canal:" + c.login, foco)
+    val (fr, marcar) = focoDeRetorno("canal:" + c.login, foco) { enfocado }
     Column(
         modifier.focusRequester(fr).width(150.dp)
             .onFocusChanged { enfocado = it.isFocused }
             .clickable(interactionSource = fuente, indication = null, onClick = { marcar(); onClick() }),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.size(116.dp).graphicsLayer { scaleX = escala; scaleY = escala }.anilloFoco(f, 58.dp, 4.dp)) {
             Box(Modifier.fillMaxSize().clip(CircleShape).background(Col.Superficie)) {
@@ -410,13 +440,14 @@ fun TarjetaCanal(c: Canal, nota: String?, onClick: () -> Unit, modifier: Modifie
             }
             if (c.enDirecto) {
                 Box(
-                    Modifier.align(Alignment.BottomEnd).padding(4.dp).size(18.dp)
-                        .background(Col.Fondo, CircleShape).padding(3.dp).background(Col.RojoDirecto, CircleShape)
+                    Modifier.align(Alignment.BottomEnd).padding(4.dp).size(22.dp)
+                        .background(Col.Fondo, CircleShape).padding(4.dp).background(Col.RojoDirecto, CircleShape)
+                        .semantics { contentDescription = "En directo" }
                 )
             }
         }
-        Texto(c.nombre, tam = 16, peso = 600, lineas = 1, alinear = TextAlign.Center)
-        if (nota != null) Texto(nota, tam = 13, peso = 600, color = Col.Acento, lineas = 1)
+        Texto(c.nombre, tam = 16, peso = 600, interlineado = 1.375f, lineas = 1, alinear = TextAlign.Center)
+        if (nota != null) Texto(nota, Modifier.offset(y = (-4).dp), tam = 14, peso = 600, color = notaColor, interlineado = 1.29f, lineas = 1)
     }
 }
 

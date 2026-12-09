@@ -153,6 +153,8 @@ object Reswitch {
     val radioUnion = 4.dp
     /** Tarjetas y miniaturas (también la imagen de portada de la tele, como en `TeleInicio`). */
     val radioTarjeta = 16.dp
+    /** La carátula pequeña de la página de una categoría en la tele (`TeleCategoria`). */
+    val radioCaratula = 10.dp
     /** Separación entre filas de un mismo bloque. */
     val separacionFilas = 2.dp
     /**

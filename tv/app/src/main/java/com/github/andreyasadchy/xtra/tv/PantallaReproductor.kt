@@ -65,6 +65,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -103,7 +105,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val Cristal = Color(0x29FFFFFF)
-private val Tarjeta = Col.Dialogo.copy(alpha = 0.95f)
 
 /** Cuánto salta cada pulsación al moverse por el vídeo: al mantener la tecla, cada vez más. */
 private fun pasoSalto(repeticion: Int, primero: Long): Long = when {
@@ -228,11 +229,13 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
     LaunchedEffect(e.terminado) {
         if (e.terminado) m.volver()
     }
-    LaunchedEffect(e.aviso) {
-        if (e.aviso != null) {
-            delay(8000)
-            e.aviso = null
-        }
+    // Cada aviso dura lo suyo: «Sigues donde lo dejaste», 4 s; la caída del servidor, 8 s (`CaraReproductor`). Se
+    // cuenta desde que el vídeo ya se ve, no mientras carga detrás de la rueda.
+    LaunchedEffect(e.aviso, e.cargando) {
+        val a = e.aviso ?: return@LaunchedEffect
+        if (e.cargando) return@LaunchedEffect
+        delay(a.ms)
+        if (e.aviso === a) e.aviso = null
     }
 
     BackHandler {
@@ -333,11 +336,12 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
             ) { Rueda() }
             e.error?.let { err ->
                 Column(
-                    Modifier.align(Alignment.Center).background(Tarjeta, RoundedCornerShape(18.dp)).padding(28.dp),
+                    Modifier.align(Alignment.Center).background(Col.Dialogo, RoundedCornerShape(Reswitch.radioBloque))
+                        .padding(horizontal = 36.dp, vertical = 28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Texto(err, tam = 20, peso = 700, fuente = Grotesk)
-                    Texto("Pulsa OK para reintentar o Atrás para salir.", tam = 15, color = Col.Texto2)
+                    Texto(err, tam = 22, peso = 700, fuente = Grotesk, interlineado = 1.27f)
+                    Texto("Pulsa OK para reintentar o Atrás para salir.", tam = 16, color = Col.Texto2)
                 }
             }
 
@@ -362,11 +366,11 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                         )
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Texto(e.titulo, tam = 22, peso = 700, fuente = Grotesk, lineas = 1)
-                        Texto(e.subtitulo, tam = 15, color = Col.Texto2, lineas = 1)
+                        Texto(e.titulo, tam = 24, peso = 700, fuente = Grotesk, interlineado = 1.25f, lineas = 1)
+                        Texto(e.subtitulo, tam = 16, color = Col.Texto2, interlineado = 1.375f, lineas = 1)
                     }
-                    if (e.enVivo) InsigniaDirecto(Modifier.padding(top = 6.dp))
-                    else if (e.hayGrabacion) InsigniaAudio(if (e.suenaServidor) "Audio completo" else "Audio de Twitch", conIcono = e.suenaServidor)
+                    if (e.enVivo) InsigniaDirecto(Modifier.padding(top = 6.dp), grande = true)
+                    else if (e.hayGrabacion) InsigniaAudio(Modifier.padding(top = 6.dp), completo = e.suenaServidor)
                 }
             }
 
@@ -385,13 +389,13 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                     if (!e.enVivo) ZonaBarra(e, vista, hojas, interactiva = true) { actividad++ }
                     else Texto(
                         directo?.let { "${cifra(it.espectadores)} personas viendo" }.orEmpty(),
-                        tam = 15, color = Col.Texto2, lineas = 1,
+                        tam = 16, color = Col.Texto2, interlineado = 1.375f, lineas = 1,
                     )
                     Spacer(Modifier.height(30.dp))
                     Box(Modifier.fillMaxWidth().height(64.dp)) {
                         Row(
                             Modifier.align(Alignment.Center),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             if (e.tramos.isNotEmpty()) BotonCristal(Ico.TramoAnterior, "Tramo silenciado anterior", { e.tramoAnterior() })
                             if (!e.enVivo) BotonCristal(Ico.Atrasar, "Atrás 10 s", { e.saltar(-10_000) })
@@ -404,7 +408,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                         }
                         Row(
                             Modifier.align(Alignment.CenterEnd),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             if (directo != null || vod != null) {
                                 BotonCristal(Ico.Chat, if (chat) "Ocultar chat" else "Mostrar chat", {
@@ -413,15 +417,6 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                                 }, activo = chat)
                             }
                             BotonCristal(Ico.Tuerca, "Calidad y opciones", { panel = true }, texto = e.calidadActual.ifBlank { null })
-                        }
-                        if (e.tramos.isNotEmpty()) {
-                            Row(
-                                Modifier.align(Alignment.CenterStart),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Box(Modifier.width(14.dp).height(6.dp).background(Col.Acento, RoundedCornerShape(3.dp)))
-                                Texto("${e.tramos.size} tramos silenciados", tam = 14, color = Col.Texto2, lineas = 1)
-                            }
                         }
                     }
                 }
@@ -442,7 +437,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
             // Aviso de tramo silenciado y avisos de conexión
             AvisoTramo(
                 e, panel, visibles || miniVisible,
-                Modifier.align(Alignment.BottomStart).padding(start = 56.dp, bottom = if (visibles) 204.dp else if (miniVisible) 96.dp else 48.dp),
+                Modifier.align(Alignment.BottomStart).padding(start = 56.dp, bottom = if (visibles) 224.dp else if (miniVisible) 100.dp else 48.dp),
             )
 
             // Destello al saltar con los controles ocultos
@@ -459,11 +454,11 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
         // Chat: el de Xtra, tal cual, con sus emotes. En los VOD va sincronizado con el vídeo.
         if (chat) {
             if (directo != null) {
-                ChatXtra("vivo:" + directo.canalLogin, Modifier.width(330.dp).fillMaxHeight()) {
+                ChatXtra("vivo:" + directo.canalLogin, Modifier.width(330.dp).fillMaxHeight().background(Col.Panel)) {
                     ChatFragment.newInstance(directo.canalId, directo.canalLogin, directo.canalNombre, directo.id)
                 }
             } else if (vod != null && extrasListos) {
-                ChatXtra("vod:" + vod.id, Modifier.width(330.dp).fillMaxHeight()) {
+                ChatXtra("vod:" + vod.id, Modifier.width(330.dp).fillMaxHeight().background(Col.Panel)) {
                     // El último número es un desfase fijo (para vídeos recortados), no la posición: siempre cero.
                     ChatFragment.newInstance(canalId, vod.canalLogin, vod.id, vod.creado, 0)
                 }
@@ -496,7 +491,7 @@ private fun Destello(d: Salto, modifier: Modifier) {
         Box(Modifier.size(78.dp).background(Color(0x99000000), CircleShape), contentAlignment = Alignment.Center) {
             Icono(if (d.adelante) Ico.Adelantar else Ico.Atrasar, Col.Texto, 30)
         }
-        Texto("${d.segundos} s", tam = 15, peso = 700, lineas = 1)
+        Texto("${d.segundos} s", tam = 16, peso = 700, lineas = 1)
     }
 }
 
@@ -516,29 +511,31 @@ private fun Rueda() {
     }
 }
 
-/** Aviso flotante: tramo silenciado en curso o un problema de conexión. */
+/**
+ * Aviso flotante (`TeleReproductor`): uno del motor (la caída del servidor, «Sigues donde lo dejaste») o, con los
+ * controles o la barra a la vista, el tramo silenciado en el que se está.
+ */
 @Composable
 private fun AvisoTramo(e: EstadoReproductor, panel: Boolean, conControles: Boolean, modifier: Modifier) {
     val tramo = e.tramoActual()
-    val textoAviso = e.aviso
+    val delMotor = e.aviso
     androidx.compose.animation.AnimatedVisibility(
-        !panel && !e.buscando && (textoAviso != null || (tramo != null && conControles)),
+        !panel && !e.buscando && (delMotor != null || (tramo != null && conControles)),
         modifier, enter = fadeIn(tween(200)) + slideInVertically(tween(240)) { it / 2 }, exit = fadeOut(tween(200)),
     ) {
         Row(
-            Modifier.background(Col.Dialogo.copy(alpha = 0.95f), CircleShape)
-                .padding(horizontal = 18.dp, vertical = 10.dp),
+            Modifier.height(44.dp)
+                .background(Col.Dialogo, CircleShape)
+                .border(1.dp, Col.Acento, CircleShape)
+                .padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(Modifier.size(9.dp).background(Col.Acento, CircleShape))
-            if (textoAviso != null) {
-                Texto(textoAviso, tam = 15, peso = 600, lineas = 1)
+            if (delMotor != null) {
+                Texto(delMotor.texto, tam = 16, peso = 700, lineas = 1)
             } else {
-                Texto("Tramo silenciado en Twitch", tam = 15, peso = 700, lineas = 1)
-                Texto(
-                    if (e.suenaServidor) "Suena desde tu servidor" else if (e.hayGrabacion) "Estás oyendo el audio de Twitch" else "No hay grabación de este directo",
-                    tam = 15, color = Col.Texto2, lineas = 1,
-                )
+                Texto("Tramo silenciado en Twitch", tam = 16, peso = 700, lineas = 1)
+                Texto(CaraReproductor.detalleTramo(e.suenaServidor, e.hayGrabacion), tam = 16, color = Col.Texto2, lineas = 1)
             }
         }
     }
@@ -593,8 +590,8 @@ private fun BotonCristal(
     val fuente = remember { MutableInteractionSource() }
     var enfocado by remember { mutableStateOf(false) }
     val f = animFoco(enfocado)
-    val fondo by animateColorAsState(if (enfocado) Col.Texto else if (activo) Col.Acento.copy(alpha = 0.4f) else Cristal, tween(140), label = "cristal")
-    val tinta by animateColorAsState(if (enfocado) Col.Fondo else Col.Texto, tween(140), label = "tinta")
+    val fondo by animateColorAsState(if (enfocado) Col.Texto else if (activo) Col.AcentoFondo else Cristal, tween(140), label = "cristal")
+    val tinta by animateColorAsState(if (enfocado) Col.Fondo else if (activo) Col.AcentoTexto else Col.Texto, tween(140), label = "tinta")
     val escala = escalaInteractiva(enfocado, fuente, 1.12f)
     Box(Modifier.conFoco(foco), contentAlignment = Alignment.Center) {
         Row(
@@ -611,13 +608,14 @@ private fun BotonCristal(
             horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
         ) {
             Crossfade(icono, animationSpec = tween(150), label = "icono") { Icono(it, tinta, if (tam > 56) 26 else 22) }
-            if (texto != null) Texto(texto, tam = 15, peso = 600, color = tinta, lineas = 1, tabular = true)
+            if (texto != null) Texto(texto, tam = 16, peso = 600, color = tinta, lineas = 1, tabular = true)
         }
         if (f > 0.01f) {
+            // Su nombre, 16 por encima del botón (el crecimiento con el foco incluido).
             Box(
-                Modifier.align(Alignment.TopCenter).offset(y = (-12).dp).flotanteArriba()
-                    .alpha(f).background(Tarjeta, CircleShape).padding(horizontal = 12.dp, vertical = 5.dp),
-            ) { Texto(etiqueta, tam = 13, peso = 600, lineas = 1) }
+                Modifier.align(Alignment.TopCenter).offset(y = (-16 - tam * 0.06f).dp).flotanteArriba()
+                    .alpha(f).background(Col.Dialogo, CircleShape).padding(horizontal = 12.dp, vertical = 5.dp),
+            ) { Texto(etiqueta, tam = 13, peso = 600, interlineado = 1.38f, lineas = 1) }
         }
     }
 }
@@ -630,10 +628,20 @@ private fun ZonaBarra(
     val fuente = remember { MutableInteractionSource() }
     var enfocado by remember { mutableStateOf(false) }
     val f = animFoco(enfocado)
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Texto(reloj(e.posicion / 1000), tam = 20, peso = 700, tabular = true, lineas = 1)
-            Texto("/ ${reloj(e.duracion / 1000)}", Modifier.padding(bottom = 1.dp), tam = 16, color = Col.Texto2, tabular = true, lineas = 1)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // La línea del tiempo: dónde se está, cuánto dura y, a la derecha, la leyenda de los colores de los tramos. La
+        // barra mínima de los saltos con los controles ocultos va sin ella.
+        if (interactiva) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Texto(reloj(e.posicion / 1000), tam = 22, peso = 700, interlineado = 1.27f, tabular = true, lineas = 1)
+            Texto("/ ${reloj(e.duracion / 1000)}", tam = 17, color = Col.Texto2, interlineado = 1.41f, tabular = true, lineas = 1)
+            if (e.tramosBarra.isNotEmpty()) {
+                Spacer(Modifier.weight(1f))
+                val l = CaraReproductor.leyenda(e.tramosBarra)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    l.recuperados?.let { Muestra(Col.Acento, it) }
+                    l.sinGrabacion?.let { Muestra(Col.RojoDirecto, it) }
+                }
+            }
         }
         // Altura fija: la miniatura flota por encima sin empujar la barra.
         BoxWithConstraints(Modifier.fillMaxWidth().height(22.dp)) {
@@ -663,15 +671,17 @@ private fun ZonaBarra(
                 val radio = CornerRadius(alto / 2)
                 drawRoundRect(Color(0x59FFFFFF), Offset(0f, y), Size(size.width, alto), radio)
                 drawRoundRect(Col.Texto, Offset(0f, y), Size(size.width * frac, alto), radio)
-                for (t in e.tramos) {
+                // Los tramos silenciados: morados si la grabación los recupera, rojos si no hay grabación (`CaraReproductor`).
+                for (t in e.tramosBarra) {
                     val x0 = (t.inicio * 1000 / dur).toFloat().coerceIn(0f, 1f) * size.width
                     val x1 = (t.fin * 1000 / dur).toFloat().coerceIn(0f, 1f) * size.width
-                    drawRect(Col.Acento, Offset(x0, y), Size((x1 - x0).coerceAtLeast(2.dp.toPx()), alto))
+                    drawRect(if (t.recuperado) Col.Acento else Col.RojoDirecto, Offset(x0, y), Size((x1 - x0).coerceAtLeast(3.dp.toPx()), alto))
                 }
+                // El pomo: blanco de 12; con el foco, morado de 22 con un aro blanco de 3 pegado.
                 val r = (6 + 5 * f).dp.toPx()
                 val centro = Offset(size.width * frac, size.height / 2)
+                if (f > 0.01f) drawCircle(Col.Texto.copy(alpha = f), r + 3.dp.toPx(), centro)
                 drawCircle(if (enfocado) Col.Acento else Col.Texto, r, centro)
-                if (f > 0.01f) drawCircle(Col.Texto.copy(alpha = f), r + 3.dp.toPx(), centro, style = Stroke(2.dp.toPx()))
             }
             // Miniatura del instante al que se va, mientras se busca
             if (vista != null && e.buscando) {
@@ -683,6 +693,15 @@ private fun ZonaBarra(
     }
 }
 
+/** Una línea de la leyenda: la muestra del color del tramo y lo que significa. */
+@Composable
+private fun Muestra(color: Color, texto: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.width(16.dp).height(6.dp).background(color, RoundedCornerShape(3.dp)))
+        Texto(texto, tam = 15, color = Col.Texto2, interlineado = 1.33f, lineas = 1)
+    }
+}
+
 @Composable
 private fun Miniaturita(v: VistaPrevia, hojas: Map<Int, ImageBitmap>, posMs: Long, modifier: Modifier) {
     val indice = (posMs / 1000 / v.intervalo.coerceAtLeast(1)).toInt().coerceIn(0, (v.total - 1).coerceAtLeast(0))
@@ -690,7 +709,7 @@ private fun Miniaturita(v: VistaPrevia, hojas: Map<Int, ImageBitmap>, posMs: Lon
     val hoja = hojas[indice / porHoja]
     val celda = indice % porHoja
     Box(
-        modifier.clip(RoundedCornerShape(12.dp)).background(Col.Superficie).border(2.dp, Col.Texto, RoundedCornerShape(12.dp)),
+        modifier.clip(Reswitch.formaOpcion).background(Col.Superficie).border(2.dp, Col.Texto, Reswitch.formaOpcion),
     ) {
         if (hoja != null) {
             Canvas(Modifier.fillMaxSize()) {
@@ -711,18 +730,18 @@ private fun Miniaturita(v: VistaPrevia, hojas: Map<Int, ImageBitmap>, posMs: Lon
 
 private val velocidades = listOf(1f to "1×", 1.25f to "1,25×", 1.5f to "1,5×", 2f to "2×")
 
-/** Calidad, audio y velocidad en una tarjeta flotante sobre la tuerca. */
+/** Calidad, audio y velocidad en un panel flotante sobre la tuerca (`TeleReproOpciones`). */
 @Composable
 private fun TarjetaOpciones(e: EstadoReproductor, foco: FocusRequester, cerrar: () -> Unit) {
     Column(
-        Modifier.width(350.dp).heightIn(max = 600.dp)
-            .background(Tarjeta, RoundedCornerShape(20.dp))
-            .border(1.dp, Col.Borde, RoundedCornerShape(20.dp))
+        Modifier.width(360.dp).heightIn(max = 600.dp)
+            .background(Col.Dialogo, RoundedCornerShape(Reswitch.radioBloque))
+            .border(1.dp, Col.Borde, RoundedCornerShape(Reswitch.radioBloque))
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Texto("Calidad", Modifier.padding(start = 6.dp, bottom = 2.dp), tam = 15, peso = 700, color = Col.Texto2)
+        TituloOpciones("Calidad", arriba = 6)
         Opcion("Automática", "", e.calidadFija == null, foco) {
             e.elegirCalidad(null)
             cerrar()
@@ -738,15 +757,15 @@ private fun TarjetaOpciones(e: EstadoReproductor, foco: FocusRequester, cerrar: 
         // Calidades que existen pero no se pueden elegir, con el motivo a la vista.
         for (n in e.negadas.take(2)) {
             Column(
-                Modifier.fillMaxWidth().border(1.dp, Col.Borde, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().border(1.dp, Col.Borde, Reswitch.formaOpcion).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Texto("${n.nombre} · no disponible", tam = 14, peso = 600, color = Col.Texto2, lineas = 1)
-                Texto(n.motivo.replaceFirstChar { it.uppercase() }, tam = 13, color = Col.Texto2, interlineado = 1.3f)
+                Texto("${n.nombre} · no disponible", tam = 14, peso = 600, color = Col.Texto2, interlineado = 1.36f, lineas = 1)
+                Texto(n.motivo.replaceFirstChar { it.uppercase() }, tam = 14, color = Col.Texto2, interlineado = 1.36f)
             }
         }
         if (e.hayServidor && !e.enVivo) {
-            Texto("Audio", Modifier.padding(start = 6.dp, top = 8.dp, bottom = 2.dp), tam = 15, peso = 700, color = Col.Texto2)
+            TituloOpciones("Audio")
             Opcion("Tu servidor", "completo", e.usarServidor, null) {
                 e.elegirAudio(true)
                 cerrar()
@@ -757,10 +776,14 @@ private fun TarjetaOpciones(e: EstadoReproductor, foco: FocusRequester, cerrar: 
             }
         }
         if (!e.enVivo) {
-            Texto("Velocidad", Modifier.padding(start = 6.dp, top = 8.dp, bottom = 2.dp), tam = 15, peso = 700, color = Col.Texto2)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for ((v, nombre) in velocidades) {
-                    Opcion(nombre, "", e.velocidad == v, null, Modifier.weight(1f), conPunto = false) {
+            TituloOpciones("Velocidad")
+            // Al bajar a la fila, el foco cae en la velocidad elegida (`TeleReproOpciones`), no en la que pille debajo.
+            val focos = remember { velocidades.map { FocusRequester() } }
+            val elegida = velocidades.indexOfFirst { it.first == e.velocidad }.coerceAtLeast(0)
+            Row(Modifier.focusRestorer(focos[elegida]).focusGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for ((i, par) in velocidades.withIndex()) {
+                    val (v, nombre) = par
+                    Velocidad(nombre, e.velocidad == v, Modifier.weight(1f).focusRequester(focos[i])) {
                         e.elegirVelocidad(v)
                         cerrar()
                     }
@@ -771,32 +794,53 @@ private fun TarjetaOpciones(e: EstadoReproductor, foco: FocusRequester, cerrar: 
 }
 
 @Composable
-private fun Opcion(
-    titulo: String, detalle: String, elegida: Boolean, foco: FocusRequester?,
-    modifier: Modifier = Modifier.fillMaxWidth(), conPunto: Boolean = true, onClick: () -> Unit,
-) {
+private fun TituloOpciones(texto: String, arriba: Int = 10) {
+    Texto(texto, Modifier.padding(start = 8.dp, end = 8.dp, top = arriba.dp, bottom = 2.dp), tam = 15, peso = 700,
+        color = Col.Texto2, interlineado = 1.33f, lineas = 1)
+}
+
+/** Una fila del panel: su nombre, su detalle en gris y, a la derecha, el punto morado si es la elegida. */
+@Composable
+private fun Opcion(titulo: String, detalle: String, elegida: Boolean, foco: FocusRequester?, onClick: () -> Unit) {
     val fuente = remember { MutableInteractionSource() }
     var enfocado by remember { mutableStateOf(false) }
-    val tinta = if (enfocado) Col.Fondo else if (elegida && !conPunto) Col.AcentoTexto else Col.Texto
-    val fondo by animateColorAsState(
-        if (enfocado) Col.Texto else if (elegida && !conPunto) Col.AcentoFondo else Color(0x14FFFFFF), tween(110), label = "opción",
-    )
+    val fondo by animateColorAsState(if (enfocado) Col.Texto else Color.Transparent, tween(120), label = "opción")
+    val tinta by animateColorAsState(if (enfocado) Col.Fondo else Col.Texto, tween(120), label = "tinta")
+    val escala = escalaInteractiva(enfocado, fuente, 1.03f)
     Row(
-        modifier.conFoco(foco).height(42.dp)
-            .background(fondo, RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().conFoco(foco)
+            .graphicsLayer { scaleX = escala; scaleY = escala }
+            .height(44.dp)
+            .background(fondo, Reswitch.formaOpcion)
             .onFocusChanged { enfocado = it.isFocused }
             .clickable(interactionSource = fuente, indication = null, onClick = onClick)
-            .padding(horizontal = if (conPunto) 14.dp else 6.dp),
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp, if (conPunto) Alignment.Start else Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (conPunto) {
-            Box(Modifier.size(9.dp).background(if (elegida) (if (enfocado) Col.Fondo else Col.Acento) else Color.Transparent, CircleShape))
-        }
         Texto(titulo, tam = 16, peso = 600, color = tinta, lineas = 1)
-        if (conPunto) {
-            Spacer(Modifier.weight(1f))
-            Texto(detalle, tam = 13, color = if (enfocado) Col.Fondo else Col.Texto2, lineas = 1)
-        }
+        if (detalle.isNotEmpty()) Texto(detalle, tam = 16, color = if (enfocado) Col.Texto2Foco else Col.Texto2, lineas = 1)
+        Spacer(Modifier.weight(1f))
+        if (elegida) Box(Modifier.size(10.dp).background(if (enfocado) Col.Fondo else Col.Acento, CircleShape))
     }
+}
+
+/** Una velocidad: centrada; la elegida, con un aro morado por dentro (oscuro si además tiene el foco). */
+@Composable
+private fun Velocidad(nombre: String, elegida: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val fuente = remember { MutableInteractionSource() }
+    var enfocado by remember { mutableStateOf(false) }
+    val fondo by animateColorAsState(if (enfocado) Col.Texto else Color.Transparent, tween(120), label = "velocidad")
+    val escala = escalaInteractiva(enfocado, fuente, 1.03f)
+    val forma = Reswitch.formaOpcion
+    Box(
+        modifier
+            .graphicsLayer { scaleX = escala; scaleY = escala }
+            .height(44.dp)
+            .background(fondo, forma)
+            .then(if (elegida) Modifier.border(2.dp, if (enfocado) Col.Fondo else Col.Acento, forma) else Modifier)
+            .onFocusChanged { enfocado = it.isFocused }
+            .clickable(interactionSource = fuente, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Texto(nombre, tam = 16, peso = 600, color = if (enfocado) Col.Fondo else Col.Texto, lineas = 1) }
 }

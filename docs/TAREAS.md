@@ -199,7 +199,12 @@ Design con cuatro cambios (`docs/PLAN.md`).
 **Lote «La tele, lote A» (2026-12-09, Móvil nuevo 4 y 15):** la tele con los colores, la letra y las formas del móvil
 (la cabecera con las cinco pestañas, el Inicio y cómo baja, las tarjetas con el icono redondo de Reswitch y el anillo de
 foco), sus Ajustes como lista única con el mismo catálogo que el móvil y, al abrir el reproductor, el foco ya en Pausa.
-Sin publicar: la tele nueva sale con el lote B. Lo siguiente: el lote B (las demás pantallas y el reproductor).
+Sin publicar: la tele nueva sale con el lote B.
+
+**Lote «La tele, lote B» (2026-12-09, Móvil nuevo 4):** Siguiendo, Explorar, la categoría, Buscar y el canal como en
+Design, y el reproductor de la tele entero (tramos en dos colores con su leyenda, «Sigues donde lo dejaste», panel de
+Calidad, Audio y Velocidad, avisos y destello), partido en motor, `CaraReproductor` y pantalla para el reproductor único.
+Con A y B, la tele nueva está lista para publicar cuando digas. Qué mirar, en la nota de Móvil nuevo 4.
 
 **Espera por ti.**
 
@@ -219,6 +224,10 @@ Sin publicar: la tele nueva sale con el lote B. Lo siguiente: el lote B (las dem
 6. Decidido provisionalmente: elegir una opción o escribir un número en los Ajustes de la tele se hace con el mismo
    diálogo que en el móvil (no había lámina en Design), con el foco más marcado para el mando. Y la imagen de portada
    del Inicio va redondeada a 16, como en la lámina `TeleInicio` (la guía decía 28).
+7. Decidido provisionalmente en el lote B de la tele (dormías; cámbialo si no te gusta): en el reproductor, con los
+   controles ocultos, OK sigue pausando (o reanudando) además de enseñar los controles, como hasta ahora; el prototipo
+   solo los enseñaba. El apartado «Audio» del engranaje no sale si tu servidor se ha caído (elegirlo no haría nada; el
+   prototipo lo enseñaba). Y «Sigues donde lo dejaste» sale solo si ibas por el segundo 10 o más.
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -415,7 +424,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > suenan con Twitch, y al encenderlo vuelve el audio completo sin escribir nada. La calidad al empezar, seguir sonando
   > con la pantalla apagada y actualizar sola hacen lo mismo que antes en los ajustes de Xtra. No está hecha hasta
   > Móvil nuevo 10: todos los ajustes de Xtra rehechos aquí (decidido por ti, `docs/PLAN.md`).
-- [>] Tele · La tele con los mismos colores y formas
+- [~] Tele · La tele con los mismos colores y formas
   > Con la misma estética que el móvil, no solo los colores: la misma letra, las mismas formas, piezas y colores,
   > adaptados al mando y a la pantalla grande (foco bien visible, tamaños de tele). Tus palabras (2026-12-08): «la
   > tele la quiero con la misma estetica que la app no solo que cambien los colores». Se propone primero en Design.
@@ -425,7 +434,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > (decidido por ti el 2026-12-08, `docs/PLAN.md`): primero las propuestas de las pantallas que faltan (tarea de las
   > propuestas de la tele, al final de este objetivo); luego dos lotes de programar: A, Inicio, Ajustes como lista
   > única, el foco al abrir el reproductor y el anillo de foco; B, las demás pantallas. La tele nueva se publica solo
-  > con los dos lotes hechos, para que nunca se vea a medias. Al final, conectar los ajustes al reproductor de la tele.
+  > con los dos lotes hechos, para que nunca se vea a medias. Conectar los ajustes al reproductor de la tele va aparte
+  > (tarea «Los ajustes del reproductor, conectados al reproductor de la tele», al final de este objetivo).
   > Con el icono redondo de Reswitch en las tarjetas (`docs/DISENO.md`), hecho con el dibujo real del icono de la app.
   > Con el anillo de foco de Material en las filas de Ajustes cuando se abren en la tele (hoy solo un velo muy suave;
   > punto 10 de la lista de la skill, decidido por ti el 2026-12-08 para este lote).
@@ -436,13 +446,20 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > `TeleExplorar`, `TeleCategoria`, `TeleBuscar` (caja redonda), `TeleCanal` y el resto de `TeleReproductor` (con
   > `TeleReproDirecto` y `TeleReproOpciones`): tramos en dos colores con la leyenda en la línea del tiempo, el aviso
   > «Sigues donde lo dejaste» de 4 s, avisos, panel de opciones y saltos. Títulos de pantalla a 40 en los dos lotes.
-  > Cómo moverse por todo: `TelePrototipo`. El lote A está programado y visto en la tele virtual (2026-12-09) con
-  > cuentas fingidas; no se ha visto con una cuenta de Twitch de verdad (la portada con «Continuar» y «Desde el
-  > principio» y las filas de tus canales necesitan una sesión de verdad). Qué mirar, con la versión que salga con el
-  > lote B: la cabecera (pestañas en píldora que se abren al pasar), el Inicio (la portada, las tarjetas con el icono
-  > redondo, y al bajar, la fila con el foco queda la segunda), el anillo claro en tarjetas y filas, y Ajustes: una sola
-  > lista como en Design, Reproductor y las demás pantallas dentro, el estado del servidor en la primera fila, y al
-  > volver con Atrás el foco en la fila de la que saliste.
+  > Cómo moverse por todo: `TelePrototipo`. Los dos lotes están programados y vistos en la tele virtual (2026-12-09)
+  > con cuentas fingidas y una grabación de prueba de un VOD de verdad; sin una cuenta de Twitch de verdad no se han
+  > visto la portada con «Continuar» y «Desde el principio», las filas de tus canales, Siguiendo con sesión (sus
+  > directos, la rejilla de canales con el punto rojo y «Se graba»), el chat de un VOD ni el 1440p del panel. Qué mirar,
+  > con la versión nueva: la cabecera (pestañas en píldora que se abren al pasar), el Inicio (la portada, las tarjetas
+  > con el icono redondo, y al bajar, la fila con el foco queda la segunda), el anillo claro en tarjetas y filas;
+  > Ajustes: una sola lista como en Design, Reproductor y las demás pantallas dentro, el estado del servidor en la
+  > primera fila, y al volver con Atrás el foco en la fila de la que saliste; Siguiendo, Explorar (y una categoría),
+  > Buscar (caja redonda; al volver de un canal, el foco en ese canal) y un canal, como en Design. En el reproductor,
+  > con un VOD grabado: la barra con lo silenciado en morado (lo recupera tu servidor) y en rojo (sin grabación), con
+  > la leyenda a la derecha del tiempo; al abrirlo por donde ibas, «Sigues donde lo dejaste · h:mm:ss» unos 4 s; arriba
+  > «Audio completo» (o «Audio de Twitch» en gris en un hueco); el engranaje abre Calidad, Audio y Velocidad, y al bajar
+  > a Velocidad el foco cae en la elegida; con los controles ocultos, las flechas saltan 10 s con un destello y la
+  > barra fina abajo. En un directo, el chat a la derecha y «En directo» en rojo.
 - [-] Móvil · El interruptor de audio (servidor o Twitch) en el menú del reproductor del móvil
   > Dentro del reproductor único (la última tarea de este objetivo).
 - [-] Móvil · Los tramos silenciados marcados en la barra del reproductor
@@ -640,6 +657,14 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > desviado, sin borrarlo, como los Ajustes, y se quitan los enganches de `AvodMovil`. Va después de los lotes de la
   > tele (aprovecha su reproductor ya rediseñado), con propuesta en Design. Unos 1 o 2 lotes. Hecho cuando la tele y el
   > móvil reproducen con el mismo motor y las dos pantallas aprobadas, sin perder nada de lo de hoy.
+- [ ] Tele · Los ajustes del reproductor, conectados al reproductor de la tele
+  > Decidido por ti el 2026-12-08 (`docs/PLAN.md`, «Los ajustes del reproductor, de verdad en la tele»); antes estaba
+  > dentro de «La tele con los mismos colores y formas». Hecho cuando los ajustes del reproductor que salen en los
+  > Ajustes de la tele (saltos, velocidades, calidad al empezar…) cambian de verdad lo que hace su reproductor.
+- [ ] Tele · En la portada del Inicio, «N min recuperados en N tramos» cuenta también lo que no tiene grabación
+  > Visto en el lote B (2026-12-09) con una grabación de prueba de los primeros 10 minutos: la portada decía «17 min
+  > recuperados en 4 tramos», y el reproductor, bien, «1 recuperado y 3 sin grabación». Hecho cuando la portada cuenta
+  > como el reproductor (`CaraReproductor`), con lo que la grabación cubre de verdad.
 
 ## Servidor
 

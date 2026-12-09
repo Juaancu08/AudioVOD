@@ -30,6 +30,8 @@ enum class Ico {
     Bocadillo, Lista, Copia, Recuperar, Buscar, Borrar,
     // Los de «Servidor y aparatos» (`PantallaAparatos.kt`).
     Tele, Ordenador, Disco, Reloj,
+    // Entrar (el botón «Iniciar sesión en Twitch» de Siguiendo).
+    Entrar,
     // El tema: un círculo con la mitad izquierda rellena.
     Tema,
 }
@@ -39,6 +41,7 @@ enum class Ico {
  * mismo trazo que los demás iconos de línea.
  */
 private val TRAZOS = mapOf(
+    Ico.Entrar to "M10 17l5-5-5-5M15 12H3M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5",
     Ico.OjoTachado to "M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.6 6.6C4.4 8 2.8 10.1 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.5 4.8-1.3",
     Ico.Flotante to "M5 4h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM13 12h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z",
     Ico.Candado to "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4",

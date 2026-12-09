@@ -1,61 +1,12 @@
 package com.github.andreyasadchy.xtra.tv
 
 import android.content.Context
-import android.graphics.Color as ColorAndroid
 import android.util.Log
-import android.view.ViewGroup
-import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -74,7 +25,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
-import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -154,8 +104,14 @@ class EstadoReproductor(
     var reproduciendo by mutableStateOf(false)
     var cargando by mutableStateOf(true)
     var error by mutableStateOf<String?>(null)
-    var aviso by mutableStateOf<String?>(null)
+    /** Aviso flotante (la caída del servidor, «Sigues donde lo dejaste»); la pantalla lo quita al pasar su tiempo. */
+    var aviso by mutableStateOf<CaraReproductor.Aviso?>(null)
     var tramos by mutableStateOf<List<Tramo>>(emptyList())
+        private set
+
+    /** Los tramos silenciados con su color para la barra: recuperados por la grabación o sin grabación. */
+    var tramosBarra by mutableStateOf<List<CaraReproductor.TramoBarra>>(emptyList())
+        private set
     var terminado by mutableStateOf(false)
 
     /** Hay grabación del servidor utilizable para este vídeo. */
@@ -276,14 +232,14 @@ class EstadoReproductor(
             if (modo != Modo.TWITCH) {
                 // Si falla con nuestro audio, se sigue solo con Twitch para no dejar al usuario sin vídeo.
                 falloServidor = true
-                aviso = AVISO_SIN_SERVIDOR
+                aviso = CaraReproductor.avisoSinServidor()
                 recargar()
             } else if (enVivo && reintentosVivo < 4) {
                 // En un directo es normal quedarse atrás o perder un trozo: se vuelve a enganchar al vivo.
                 reintentosVivo++
                 recargar()
             } else {
-                error = if (enVivo) "El directo se ha cortado o ha terminado" else "No se ha podido reproducir el vídeo (${e.errorCodeName})"
+                error = if (enVivo) "El directo se ha cortado o ha terminado" else "No se ha podido reproducir el vídeo"
             }
         }
     }
@@ -291,6 +247,10 @@ class EstadoReproductor(
     init {
         player.addListener(escucha)
         trabajoCarga = scope.launch { cargar(null) }
+    }
+
+    private fun pintarTramos() {
+        tramosBarra = CaraReproductor.tramos(tramos, hayGrabacion, huecos)
     }
 
     private fun enHueco(pos: Long): Boolean = ListasHls.enHueco(huecos, pos / 1000.0)
@@ -334,6 +294,7 @@ class EstadoReproductor(
             val url = repo.urlLista(video.id)
             val analisis = repo.analizarVod(url)
             tramos = analisis.tramos
+            pintarTramos()
             val sesionEnApp = repo.usuario != null
             negadasTwitch = analisis.negadas.map { n ->
                 // La app tiene sesión guardada pero Twitch ha dado un permiso anónimo: la sesión ya no vale.
@@ -347,14 +308,17 @@ class EstadoReproductor(
                 try {
                     lista = repo.listaHls(grabacion, repo.info(grabacion), video.duracion.toDouble())
                     huecos = lista?.huecos.orEmpty()
+                    pintarTramos()
                 } catch (e: Exception) {
                     falloServidor = true
-                    aviso = AVISO_SIN_SERVIDOR
+                    aviso = CaraReproductor.avisoSinServidor()
                 }
             }
             hayServidor = lista != null && !falloServidor
             val inicio = reanudarEn ?: if (desdeInicio) 0L else repo.posicion(video.id)
             if (liberado) return
+            // Al abrirlo por donde ibas, se dice (si no hay ya un aviso más importante, como la caída del servidor).
+            if (reanudarEn == null && aviso == null) aviso = CaraReproductor.avisoSeguir(inicio)
 
             val audio = lista
             val conServidor = hayServidor && usarServidor && audio != null && !enHueco(inicio)

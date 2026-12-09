@@ -35,6 +35,8 @@ object Col {
 
     /** Fondo de pantalla. */
     val Fondo = c.background
+    /** Barras y paneles: el chat del reproductor. */
+    val Panel = c.surfaceContainerLow
     /** Bloques de Ajustes y lo que va encima del fondo (la pestaña abierta, el estado del servidor). */
     val Bloque = c.surfaceContainer
     /** Miniaturas vacías. */
@@ -121,16 +123,7 @@ fun Texto(
     )
 }
 
-// ---------- Formatos ----------
-
-/** 13087 s → «3:38:07». */
-fun reloj(segundos: Long): String {
-    val s = segundos.coerceAtLeast(0)
-    val h = s / 3600
-    val m = (s % 3600) / 60
-    val x = s % 60
-    return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, x) else String.format(Locale.US, "%d:%02d", m, x)
-}
+// ---------- Formatos (el reloj, en `CaraReproductor.kt`) ----------
 
 /** 33730 s → «9 h 22 min». */
 fun duracionLarga(segundos: Long): String {
@@ -161,9 +154,6 @@ fun diaCorto(epochSegundos: Double? = null, iso: String? = null): String {
     } ?: return ""
     return formatoDia.format(fecha).trimEnd('.')
 }
-
-/** Aviso al caerse el servidor con un vídeo en marcha, o si no responde al abrirlo (tele y móvil). */
-const val AVISO_SIN_SERVIDOR = "Sin conexión con tu servidor: suena el audio de Twitch"
 
 fun resumenTramos(tramos: List<Tramo>): String {
     val total = tramos.sumOf { it.duracion }.toLong()

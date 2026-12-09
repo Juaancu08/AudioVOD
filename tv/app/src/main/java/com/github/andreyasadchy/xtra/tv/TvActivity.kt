@@ -2,6 +2,8 @@ package com.github.andreyasadchy.xtra.tv
 
 import android.app.Application
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -82,6 +84,12 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     var directosPopulares by mutableStateOf<List<Directo>>(emptyList())
     var videosSeguidos by mutableStateOf<List<Video>>(emptyList())
     var juegos by mutableStateOf<List<Juego>>(emptyList())
+
+    /**
+     * Lo último buscado y los canales que salieron: al volver de un canal, Buscar los enseña ya y el foco vuelve al que
+     * se abrió (sin ellos, la búsqueda se repetía y el foco caía en la pestaña).
+     */
+    var busqueda: Pair<String, List<Canal>>? = null
 
     /** Lo llama la actividad al pasar a segundo plano, para pausar el vídeo. */
     var alParar: (() -> Unit)? = null
@@ -293,6 +301,11 @@ class TvActivity : AppCompatActivity(), AnfitrionChat {
     private val modelo: Modelo by viewModels()
 
     override fun posicionChat(): Long? = modelo.reproductor?.posicionChat
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) Teclas.ultima = SystemClock.uptimeMillis()
+        return super.dispatchKeyEvent(event)
+    }
 
     override fun velocidadChat(): Float? = modelo.reproductor?.velocidad
 

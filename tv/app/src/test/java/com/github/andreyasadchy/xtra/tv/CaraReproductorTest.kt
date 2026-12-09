@@ -1,0 +1,92 @@
+package com.github.andreyasadchy.xtra.tv
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Lo que enseña el reproductor de la tele (lámina `TeleReproductor` de Design): los tramos silenciados en dos colores, la
+ * leyenda de la línea del tiempo y los avisos.
+ */
+class CaraReproductorTest {
+
+    private val tramos = listOf(Tramo(4330.0, 4480.0), Tramo(7800.0, 8100.0), Tramo(10500.0, 10800.0))
+
+    @Test
+    fun sinGrabacionTodosLosTramosVanEnRojo() {
+        val t = CaraReproductor.tramos(tramos, hayGrabacion = false, huecos = emptyList())
+        assertTrue(t.none { it.recuperado })
+    }
+
+    @Test
+    fun conGrabacionSonMoradosSalvoLosQueCaenEnUnHueco() {
+        // La grabación se cortó del segundo 10400 hasta el final: el tercer tramo no tiene grabación.
+        val huecos = listOf(Tramo(10400.0, Double.MAX_VALUE))
+        val t = CaraReproductor.tramos(tramos, hayGrabacion = true, huecos = huecos)
+        assertEquals(listOf(true, true, false), t.map { it.recuperado })
+    }
+
+    @Test
+    fun unTramoTapadoMenosDeLaMitadPorUnHuecoCuentaComoRecuperado() {
+        val huecos = listOf(Tramo(4300.0, 4350.0))
+        val t = CaraReproductor.tramos(tramos.take(1), hayGrabacion = true, huecos = huecos)
+        assertTrue(t.single().recuperado)
+        val tapado = CaraReproductor.tramos(tramos.take(1), hayGrabacion = true, huecos = listOf(Tramo(4300.0, 4450.0)))
+        assertFalse(tapado.single().recuperado)
+    }
+
+    @Test
+    fun laLeyendaCuentaCadaColor() {
+        val dos = CaraReproductor.tramos(tramos, true, listOf(Tramo(10400.0, Double.MAX_VALUE)))
+        val l = CaraReproductor.leyenda(dos)
+        assertEquals("2 tramos silenciados recuperados", l.recuperados)
+        assertEquals("1 sin grabación", l.sinGrabacion)
+
+        val uno = CaraReproductor.leyenda(CaraReproductor.tramos(tramos.take(1), true, emptyList()))
+        assertEquals("1 tramo silenciado recuperado", uno.recuperados)
+        assertNull(uno.sinGrabacion)
+
+        val rojos = CaraReproductor.leyenda(CaraReproductor.tramos(tramos, false, emptyList()))
+        assertNull(rojos.recuperados)
+        assertEquals("3 tramos silenciados sin grabación", rojos.sinGrabacion)
+        assertEquals(
+            "1 tramo silenciado sin grabación",
+            CaraReproductor.leyenda(CaraReproductor.tramos(tramos.take(1), false, emptyList())).sinGrabacion,
+        )
+    }
+
+    @Test
+    fun elAvisoDeUnTramoDiceQueSuena() {
+        assertEquals("Suena desde tu servidor", CaraReproductor.detalleTramo(suenaServidor = true, hayGrabacion = true))
+        assertEquals("Estás oyendo el audio de Twitch", CaraReproductor.detalleTramo(suenaServidor = false, hayGrabacion = true))
+        assertEquals("No hay grabación de este directo", CaraReproductor.detalleTramo(suenaServidor = false, hayGrabacion = false))
+    }
+
+    @Test
+    fun alSeguirPorDondeIbasAvisaCuatroSegundos() {
+        val a = CaraReproductor.avisoSeguir(4_360_000)!!
+        assertEquals("Sigues donde lo dejaste · 1:12:40", a.texto)
+        assertEquals(4000L, a.ms)
+        // Al empezar desde el principio, o casi, no hay nada que avisar.
+        assertNull(CaraReproductor.avisoSeguir(0))
+        assertNull(CaraReproductor.avisoSeguir(3_000))
+    }
+
+    @Test
+    fun laCaidaDelServidorSeAvisaOchoSegundos() {
+        val a = CaraReproductor.avisoSinServidor()
+        assertEquals(AVISO_SIN_SERVIDOR, a.texto)
+        assertEquals(8000L, a.ms)
+        // Otra caída con el aviso puesto es otro aviso: la pantalla vuelve a contar sus 8 s.
+        assertTrue(a !== CaraReproductor.avisoSinServidor())
+    }
+
+    @Test
+    fun elRelojDeLaBarra() {
+        assertEquals("1:12:40", reloj(4360))
+        assertEquals("3:38:07", reloj(13087))
+        assertEquals("0:28", reloj(28))
+    }
+}

@@ -20,8 +20,9 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `TvActivity.kt` | Actividad de tele, modelo de datos en memoria y navegación entre pantallas |
 | `Pantallas.kt` | La cabecera con sus pestañas, Inicio, Siguiendo, Explorar, Buscar, página de canal y de categoría, inicio de sesión |
 | `AjustesTele.kt` | La pestaña Ajustes de la tele: los Ajustes del móvil (`PantallaAjustes`, el mismo catálogo y la misma lógica) pintados para el mando, con las filas grandes y el anillo de foco (`FilaTele`), la pantalla centrada con «‹ Ajustes» (`PantallaDeAjustesTele`) y el foco que vuelve a la fila de la que se salió |
-| `PantallaReproductor.kt` | Interfaz del reproductor: controles, barra con tramos y miniaturas, chat, opciones |
-| `Reproductor.kt` | Lógica del reproductor: modos de carga, calidades, saltos, posición |
+| `PantallaReproductor.kt` | La pantalla del reproductor de la tele (`TeleReproductor` en Design): controles, barra con los tramos en dos colores y su leyenda, miniaturas, avisos, destello al saltar, chat y el panel de Calidad, Audio y Velocidad. Solo pinta |
+| `Reproductor.kt` | El motor del reproductor de la tele (`EstadoReproductor`, sin nada de pantalla): modos de carga, calidades, saltos, tramos, avisos, posición |
+| `CaraReproductor.kt` | Sin Android, probado en el PC: cómo cuenta el reproductor lo que pasa (tramos recuperados o sin grabación, la leyenda, los avisos y cuánto duran), el reloj (`reloj`) y `AVISO_SIN_SERVIDOR` |
 | `Datos.kt` | Servidor de AudioVOD (índice, info de cada grabación) y consultas a Twitch a través de Xtra |
 | `ListasHls.kt` | Sin Android, probado en el PC (`app/src/test`): lista de audio con sus huecos, lista maestra con nuestra pista y la regla de cuándo suena Twitch en un hueco |
 | `FuenteAvod.kt` | Fuente de datos que sirve las listas `avod://` y antepone la etiqueta ID3 a cada trozo |
@@ -36,7 +37,7 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `Navegacion.kt` | El movimiento entre pantallas (`PilaAnimada`): entrar, volver y, en el móvil, el atrás predictivo que sigue al dedo (en la tele, la tecla Atrás vuelve sin más) |
 | `BarraAjustes.kt` | Cada pantalla de Ajustes del móvil con la barra grande de Material que encoge el título al bajar (`PantallaDeAjustes`), y la lupa con el buscador a pantalla completa (`LupaDeAjustes`, `BuscadorDeAjustes`) |
 | `TemaMovil.kt` | Claro u oscuro: la fila «Tema» (Automático, Claro, Oscuro) y la regla que siguen nuestras pantallas y las de Xtra; la tele, siempre oscura (probado en el PC) |
-| `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Las piezas de la tele: botones, tarjetas, el icono redondo de Reswitch (`IconoReswitch`, el dibujo real del icono de la app), el anillo de foco, iconos, los colores (`Col`, sacados de `Reswitch.oscuro`), tipografías y formatos |
+| `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Las piezas de la tele: botones, tarjetas (con `focoDeRetorno`, que devuelve el foco a la que se abrió), el icono redondo de Reswitch (`IconoReswitch`, el dibujo real del icono de la app), el anillo de foco, iconos, los colores (`Col`, sacados de `Reswitch.oscuro`), tipografías y formatos |
 | `Depuracion.kt` | Medición de sincronía (sonido y fotogramas) y de los saltos (descargas y cuándo vuelve a sonar) en la tele y el móvil, desactivadas salvo que se pidan por adb |
 | `Saltos.kt` | Sin Android, probado en el PC: lo ya visto que guardan los reproductores para volver atrás sin bajarlo otra vez y cuándo se juntan las pulsaciones seguidas (`Juntador`, el del móvil) |
 | `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub (solo `Reswitch.apk`, `ARCHIVO_APK`) y las instala |

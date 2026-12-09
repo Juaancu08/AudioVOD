@@ -94,8 +94,11 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    `info.json`, y `listaHls()` arma la lista de audio con los huecos donde no hay grabación (`ListasHls.audio`).
 3. `ListasHls.maestraConAudio()` añade esa pista a la lista maestra de Twitch y `FuenteAvod` sirve las listas
    `avod://` y los trozos con su etiqueta ID3.
-4. `EstadoReproductor` (`Reproductor.kt`) lleva calidades, velocidad, saltos, tramos y la posición guardada; la
-   interfaz está en `PantallaReproductor.kt`.
+4. El reproductor de la tele va en tres piezas, para que luego sirvan de cara de la tele del reproductor único:
+   el motor, `EstadoReproductor` (`Reproductor.kt`, sin nada de pantalla), lleva calidades, velocidad, saltos, tramos
+   (con su color, `tramosBarra`), avisos y la posición guardada; `CaraReproductor` (sin Android, probado en el PC)
+   decide cómo se cuenta (los tramos recuperados o sin grabación, la leyenda, los avisos y su duración); y
+   `PantallaReproductor.kt` solo lo pinta.
 5. En el móvil, `AvodMovil.preparar()` hace lo mismo dentro del reproductor de Xtra (`ExoPlayerService.kt`). Las
    listas de Twitch (VOD y directo) se piden con `Repositorio.listaVod()` y `urlDirecto()`, igual que en la tele: así
    sale el 1440p, que Twitch solo da con la sesión y pidiendo HEVC/AV1. Los proxies de anuncios de Xtra quedan
@@ -106,7 +109,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    (`AvodMovil.vigilar`, cada medio segundo, también en «solo audio»). La extensión lo decide en cada momento por su
    cuenta: sin trozo para ese segundo, devuelve el sonido del vídeo.
 7. Si el servidor cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y avisa con `AVISO_SIN_SERVIDOR`
-   (`Tema.kt`): en la tele, `Reproductor.kt`; en el móvil, `AvodMovil.sinServidor()` desde `ExoPlayerService`.
+   (`CaraReproductor.kt`): en la tele, `Reproductor.kt`; en el móvil, `AvodMovil.sinServidor()` desde `ExoPlayerService`.
 8. **Al volver a abrir el móvil tras cerrarse la app**, Xtra restaura el reproductor con la lista que tenía cargada y
    sus calidades, y las nuestras (`avod://`) solo viven en memoria: `AvodMovil.perdida()` lo detecta (también si se
    cerró en un hueco, con la lista de Twitch cargada y nuestro «solo audio» en las calidades) y `loadVideo` prepara el
@@ -120,7 +123,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 | Una pantalla o pieza de la tele | Su archivo en la carpeta propia de `tv/`; piezas comunes en `Componentes.kt`, colores, letras y formatos en `Tema.kt`, iconos en `Iconos.kt`. Pantalla grande nueva, archivo nuevo (no más líneas en `Pantallas.kt`). |
 | Datos de Twitch o del servidor para la app | Un método de `Repositorio` (`Datos.kt`); lo de Twitch, a través de los repositorios de Xtra. |
 | Estado que comparten las pantallas de la tele | `Modelo` (`TvActivity.kt`). |
-| Algo del reproductor | La lógica en `EstadoReproductor` (`Reproductor.kt`), lo que se ve en `PantallaReproductor.kt`. |
+| Algo del reproductor | Lo que pasa, en `EstadoReproductor` (`Reproductor.kt`); cómo se cuenta (textos, colores de los tramos, avisos), en `CaraReproductor.kt` con su prueba; lo que se ve, en `PantallaReproductor.kt`. |
 | Algo de la interfaz de móvil | Pantalla nueva o rediseñada: nuestra, en la carpeta propia, con el aspecto de `docs/DISENO.md`, y sustituye a la de Xtra. Un añadido a una pantalla de Xtra que aún no se ha sustituido: el enganche mínimo en su archivo, llamando a código propio (como `AvodMovil`), apuntado en `tv/AUDIOVOD.md`. |
 | Algo de la extensión | En la página del VOD, `content.js`; en su ventana, `popup.js` y `popup.html`. |
 | Algo del grabador | `grabador.py`, y si cambia la instalación, `instalar.sh` (que debe poder repetirse sin perder nada). |
