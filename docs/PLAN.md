@@ -76,6 +76,8 @@ usuario y de su hermano.
   El 2026-12-08 el usuario autorizó expresamente poner 2a durante un directo, avisado de que la norma dice nunca y de
   que quedaría un hueco que S11 rellena a los pocos minutos («si», a «¿Lo pongo en el servidor ahora, aunque haya
   directo?»). Vale para esa vez: la próxima, se vuelve a preguntar.
+  El 2026-12-09 lo volvió a autorizar expresamente para 2c-1, con illojuan unas 8 horas en directo y avisado de que el
+  grabador se reinicia unos segundos: «si, ponlo, antes el salvavidas lo ha hecho bien». También vale solo para esa vez.
 - **Mejorar todo el servidor y que el audio cargue al momento al saltar (2026-12-08).** Las mejoras S1 a S10 de
   `docs/REVISION.md` y medir y arreglar la espera del audio al adelantar o retrasar. Palabras del usuario: «¿no se puede
   mejorar aún más el código de, por ejemplo, que cuando le doy a las flechas de dirección para adelantar o retrasar el

@@ -17,7 +17,9 @@ la instala.
   cuentas, comprobando que responde; si algo falla, vuelve solo. Lo viejo (DuckDNS y la dirección con la clave) sigue
   hasta publicar, y se quita entonces con su propio paso (`--quitar-lo-viejo`), también con vuelta atrás.
 - El check vigila que la dirección, la IP o el dominio viejo del servidor no entran en git (Pruebas 5).
-- Sin poner aún en el servidor ni publicar. El salto con las flechas, en 2c-2.
+- Puesta en el servidor el mismo día, durante un directo y con el sí del usuario: el grabador 2.1.0 siguió grabando
+  sin hueco, la puerta responde y lo viejo (DuckDNS con la clave) sigue sirviendo. Sin publicar. El salto con las
+  flechas, en 2c-2.
 
 ## 2026-12-09 · Extensión y seguir por donde ibas, parte 2b-2b: la app entra con Twitch (Servidor 4)
 

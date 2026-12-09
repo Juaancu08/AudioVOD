@@ -177,8 +177,9 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
       la clave siguen hasta publicar, para que los aparatos de hoy no se queden sin audio. **Quitar lo viejo es otro
       paso, justo al publicar la versión (final de 2c-2):** `actualizar.sh --quitar-lo-viejo <DuckDNS>`, sin tocar el
       grabador, con comprobación (la ruta vieja da 404) y vuelta atrás (`--volver-lo-viejo`). En el servidor DuckDNS
-      solo está en Caddy: no hay ninguna actualización ni token suyo (mirado el 2026-12-09). Cierra con «¿Lo pongo en
-      el servidor?».
+      solo está en Caddy: no hay ninguna actualización ni token suyo (mirado el 2026-12-09). **Puesta en el servidor el 2026-12-09**
+      durante un directo, con tu sí: grabador 2.1.0, puerta y las dos cuentas; las comprobaciones dieron 401 sin caché
+      en `/audio/` y `/aparatos`, y DuckDNS con la clave sigue sirviendo. El reinicio no dejó hueco.
     - **2c-2 · El salto con las flechas** (punto 4), en un chat nuevo y con la puerta ya puesta: medir contra el
       servidor de verdad en la tele, el móvil y la extensión, arreglar con su prueba y decir con números si la
       distancia a us-east1 tiene la culpa (para decidir en enero, Servidor 5). Cierra con «¿Publico la versión X.Y.Z?»,
