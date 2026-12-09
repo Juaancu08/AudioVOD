@@ -233,7 +233,10 @@ sincronía y los saltos, medidos igual que en la 0.4.1. Sin publicar.
 
 **Lote «La tele igual que Design» (2026-12-09, Móvil nuevo 42):** la tele como sus láminas de Design: chat del
 reproductor, iconos finos, saltos con su número, panel de calidad, ritmo de las filas, Explorar sin carátulas cortadas
-y los retoques menores. Sin publicar. Qué mirar, en la nota de Móvil nuevo 42.
+y los retoques menores. Qué mirar, en la nota de Móvil nuevo 42.
+
+**Publicada la 0.4.2 (2026-12-09, con tu sí):** «Motor único» y «La tele igual que Design», con la opción C de las
+franjas (`docs/PLAN.md`). Llega sola a los aparatos con la 0.4.1.
 
 **Espera por ti.**
 
@@ -808,8 +811,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Hecho en la tele virtual (2026-12-09), comparado con el código de cada lámina. Además: la app en la tele va en
   > español aunque el aparato no lo esté (los avisos del chat de Xtra), y el chat mide en la escala de la tele (antes
   > salía un tercio más grande). Con el chat abierto, el vídeo sigue entero con franjas arriba y abajo y los degradados
-  > de la lámina encima: quitar las franjas cuesta recortar o tapar un cuarto de la imagen, y eso lo decides tú
-  > (pregunta del ayudante). Los iconos de Ajustes cambian también en el móvil. Para ti, con la versión nueva, en la
+  > de la lámina encima (elegido por ti, `docs/PLAN.md`). Los iconos de Ajustes cambian también en el móvil. Para ti, con la versión nueva, en la
   > tele: la cabecera y Ajustes con iconos de línea fina; en el Inicio, de título a tarjetas poco hueco y ninguna
   > tarjeta cortada a la derecha; en Explorar, al mover el foco por Categorías, ninguna carátula cortada a la izquierda;
   > en un VOD, atrás y adelante con su número dentro, la fecha bajo el título, el engranaje sin «H.264» y con las

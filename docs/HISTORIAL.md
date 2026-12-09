@@ -7,23 +7,16 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
-## 2026-12-09 · La tele igual que Design
+## 0.4.2 · 2026-12-09 · La tele igual que su diseño
 
-- La tele, como sus láminas de Design: el chat del reproductor con la letra, la negrita y los márgenes de la lámina (y
-  en español), iconos de línea fina en toda la tele, atrás y adelante con los segundos dentro, el engranaje sin el
-  formato de cada calidad y con las velocidades en una fila, la fecha bajo el título del vídeo y los degradados y el
-  destello de la lámina.
-- Las filas de tarjetas, con el hueco de la lámina entre título y tarjetas y sin tarjetas cortadas en los bordes al
-  moverse; el aviso del servidor del Inicio, como una fila de Ajustes; los textos de Ajustes de la tele, pensados para
-  el mando.
-
-## 2026-12-09 · Motor único (reproductor único, lote 1)
-
-- La tele reproduce con el reproductor del servicio de Xtra, el mismo que el móvil; al salir del vídeo se cierra sin
-  dejar aviso ni nada en marcha. El reproductor se construye con los Ajustes del reproductor en la tele y el móvil.
-- Qué audio suena en cada momento (huecos, interruptor, caída del servidor), cómo se prepara la grabación y dónde
-  empieza un vídeo se deciden en un solo sitio para la tele y el móvil. Nada cambia a la vista; sincronía y saltos,
-  medidos antes y después, iguales.
+- **La tele, como su diseño:** iconos de línea fina en toda la tele; las filas de tarjetas con menos hueco entre el
+  título y las tarjetas y sin tarjetas cortadas en los bordes al moverte por ellas; el aviso del servidor del Inicio,
+  como una fila de Ajustes; y los textos de Ajustes pensados para el mando.
+- **El reproductor de la tele:** el chat con letra más pequeña, nombres en negrita y en español; atrás y adelante con
+  sus segundos dentro; la fecha bajo el título del vídeo; y el engranaje más corto, sin el formato de cada calidad y
+  con las velocidades en una sola fila.
+- **Por dentro:** la tele reproduce con el mismo reproductor que el móvil, y qué audio suena se decide en un solo sitio
+  para los dos. La sincronía y los saltos, medidos antes y después, iguales.
 
 ## 0.4.1 · 2026-12-09 · La tele nueva y actualizaciones que llegan solas
 

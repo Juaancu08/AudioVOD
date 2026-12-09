@@ -20,6 +20,9 @@ usuario y de su hermano.
 
 ## Decisiones tomadas
 
+- **Con el chat abierto, el vídeo de la tele va entero (2026-12-09).** Quedan las franjas negras arriba y abajo, con los
+  degradados de la lámina por encima: quitarlas costaba recortar o tapar un cuarto de la imagen. Palabras del usuario:
+  «si», a publicar la 0.4.2 con la opción C.
 - **Las pantallas de la tele que faltaban, aprobadas en Design (2026-12-09).** Siguiendo, Explorar (con la página de
   una categoría), Buscar, la página de un canal y el reproductor de la tele, en la página «Tele» del lienzo de aspecto y
   en `TelePrototipo`, con cuatro cambios: los tramos de la barra en dos colores como en la extensión (morado,

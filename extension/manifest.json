@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Reswitch – audio recuperado para Twitch",
   "short_name": "Reswitch",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Vuelve a poner en los VOD de Twitch el audio que Twitch silencia, con la grabación del directo de tu propio servidor.",
   "permissions": [
     "storage",
