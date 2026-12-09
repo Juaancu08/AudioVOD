@@ -99,6 +99,10 @@ para sin publicar), empaqueta la extensión con ese número y crea la release co
 Compilar y comprobar la firma es `.github/actions/compilar`, que comparte con «Probar firma». Si falla, los registros solo se ven con sesión en GitHub; las anotaciones
 de error sí se leen sin sesión (`/check-runs/{id}/annotations` de la API).
 
+No se vigila la publicación consultando la API de GitHub en bucle desde casa: el cupo sin sesión (60 consultas por hora)
+es de toda la conexión, y mientras esté gastado ningún aparato de casa puede buscar versión nueva. Se mira a mano en la
+página de la release, de vez en cuando.
+
 Después:
 
 - **App de tele:** al abrirse, avisa en Ajustes y en la barra de arriba; «Actualizar» la descarga e instala. La primera

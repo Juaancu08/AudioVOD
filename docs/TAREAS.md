@@ -235,6 +235,12 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [ ] Interno · El móvil busca versión sola con el actualizador de Xtra y a mano con el de la tele: dejar solo el de la tele
   > Hecho cuando al abrir la app del móvil busca con `VersionNueva` (como la tele, comparando el número de versión) y el
   > de Xtra ya no se usa. Visto en la revisión del lote «Todos los ajustes» 2.
+- [ ] Tele · Buscar versión nueva funciona aunque GitHub no deje mirar (tele, móvil y extensión)
+  > Visto el 2026-12-09 en el móvil con la 0.3.5: «no se pudo mirar», porque el cupo de GitHub sin sesión (60 consultas
+  > por hora por conexión) se gastó vigilando la publicación desde este PC, y es la misma conexión de casa para todos los
+  > aparatos. Hecho cuando, si la consulta de GitHub falla (403, 429 o sin respuesta), `Actualizador.kt` y la extensión
+  > miran la versión por un camino sin cupo (`github.com/Mvrex/Reswitch/releases/latest`, que lleva a `/tag/vX.Y.Z`), y
+  > si aun así falla el aviso dice por qué («GitHub no deja mirar ahora, prueba en un rato»); con su prueba.
 
 ## Conectar fácil
 
