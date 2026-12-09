@@ -351,11 +351,6 @@
             await this.anexar(tr, datos);
           }
         });
-        // Si es el trozo de lo que se está viendo (tras un salto), que suene ya, sin esperar al reloj.
-        if (this.video && this.viva) {
-          const t = this.video.currentTime + (Number(cfg.ajusteMs) || 0) / 1000;
-          if (t >= tr.ini && t < tr.fin) this.tick();
-        }
       } catch (e) {
         tr.fallos = (tr.fallos || 0) + 1;
         tr.noAntes = Date.now() + Math.min(30000, 1000 * 2 ** (tr.fallos - 1));   // 1 s, 2 s, 4 s… hasta 30 s
@@ -365,16 +360,24 @@
       } finally {
         clearTimeout(reloj);
         tr.pidiendo = false;
+        tr.porSalto = false;
       }
+      // Sin esperar al reloj: si era el trozo de lo que se está viendo, que suene ya; si no (tras varias pulsaciones),
+      // que se pida el del sitio donde se paró.
+      if (this.viva) this.tick();
     }
 
     // Pide lo que haga falta alrededor de t. Devuelve true si hay grabación para ese instante.
     // La primera vez que falta el trozo de t (tras un salto) se pide solo ese: los de después compartirían la conexión y
     // lo retrasarían (con el servidor lejos, es lo que más tarda). En cuanto llega, o si ya ha fallado alguna vez (que
     // un trozo roto no deje sin precargar los siguientes), se piden también los de después.
-    asegurar(t) {
+    // Con muchas pulsaciones seguidas (el vídeo aún buscando), si ya se está bajando un trozo pedido por un salto no se
+    // pide otro: los de por medio se quedarían en cola delante del del final. Al acabar esa descarga, o al pararse el
+    // vídeo, se mira otra vez dónde está. La precarga normal no frena nada.
+    asegurar(t, buscando) {
       const i = this.indiceDe(t);
       if (i < 0) return false;
+      if (buscando && this.trozos.some(x => x.pidiendo && x.porSalto)) return true;
       const actual = this.trozos[i];
       const todos = actual.cargado || actual.fallos > 0;
       const hasta = todos ? Math.min(i + TROZOS_POR_DELANTE, this.trozos.length) : i + 1;
@@ -392,7 +395,10 @@
             this.anotarError('el navegador descartó audio que ya estaba cargado');
           }
         }
-        if (!tr.cargado && !tr.pidiendo && ahora >= (tr.noAntes || 0)) this.pedir(tr, t);
+        if (!tr.cargado && !tr.pidiendo && ahora >= (tr.noAntes || 0)) {
+          tr.porSalto = !!buscando;
+          this.pedir(tr, t);
+        }
       }
       return true;
     }
@@ -433,7 +439,7 @@
         let reintentando = false;
         if (v && a && this.sb && this.estado === 'lista' && cfg.activo && !hayAnuncio()) {
           const t = v.currentTime + (Number(cfg.ajusteMs) || 0) / 1000;
-          cubierto = this.asegurar(t);
+          cubierto = this.asegurar(t, v.seeking);
           if (cubierto && enBuffer(a, t)) {
             propio = silenciarVideo(v, true);
             if (propio) this.sincronizar(v, a, t);

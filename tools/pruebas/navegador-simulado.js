@@ -157,7 +157,8 @@ function navegador(info, opciones = {}) {
     location: { pathname: '/videos/' + VOD },
     fetch: () => { throw new Error('la página no pide nada al servidor: lo pide fondo.js'); }, Audio, MediaSource, AudioContext, AbortController,
     URL: { createObjectURL: () => 'blob:audio', revokeObjectURL() {} },
-    setTimeout, clearTimeout,
+    // Los plazos de las descargas retenidas no deben dejar la prueba abierta al acabar.
+    setTimeout: (f, ms) => { const r = setTimeout(f, ms); if (r.unref) r.unref(); return r; }, clearTimeout,
     // Los relojes de la extensión no corren solos: la prueba la mueve a mano, paso a paso.
     setInterval: fn => { relojes.push(fn); return relojes.length; }, clearInterval() {},
     Promise, Date, Math, JSON, Map, WeakMap, Number, String, ArrayBuffer, Error, Object, Uint8Array, atob, btoa,
@@ -198,9 +199,21 @@ function navegador(info, opciones = {}) {
       for (let i = 0; i < 20; i++) await esperar();
     }
   }
+  // Pulsaciones seguidas: el vídeo sigue buscando («seeking» sin «seeked») mientras llegan más.
+  async function buscando(t) {
+    video.currentTime = t;
+    video.seeking = true;
+    for (const f of escuchasVideo.seeking || []) f();
+    for (let i = 0; i < 20; i++) await esperar();
+  }
+  async function encontrado() {
+    video.seeking = false;
+    for (const f of escuchasVideo.seeked || []) f();
+    for (let i = 0; i < 20; i++) await esperar();
+  }
   const retenidosAhora = () => [...retenidos.keys()];
   return { video, audios, anexados, pedidos, ganancias, constantes, documento, estado, irA, tic, esperar, soltar, saltarA,
-    retenidosAhora };
+    buscando, encontrado, retenidosAhora };
 }
 
 async function arrancar(info, opciones) {

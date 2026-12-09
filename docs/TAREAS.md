@@ -186,7 +186,7 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
       a los pocos segundos sin pedir nada (un trozo, 0,52 s en vez de 0,12-0,2 s). El cambio: la tele y el móvil
       guardan los últimos 20 s vistos (atrás, de 0,36 a 0,82 s en la tele virtual), la tele salta con la primera
       pulsación, la extensión pide primero el trozo del salto y suena en cuanto llega, y `actualizar.sh --red` quita el
-      enfriamiento (se pone en el servidor solo con tu sí). Qué mirar, en Servidor 6; los números de la distancia, en
+      enfriamiento (puesto en el servidor con tu sí el 2026-12-09). Qué mirar, en Servidor 6; los números de la distancia, en
       Servidor 5. Las capturas de la tele y el móvil contra el servidor de verdad, en las notas del ayudante
       (`capturas-2c2`). Cierra con «¿Publico la versión X.Y.Z?», con todo el
       lote, y al publicarla, `--quitar-lo-viejo`. El secreto `RESWITCH_SERVIDOR` lo creaste el 2026-12-09 (lo
@@ -619,7 +619,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [~] Tele, Móvil y Chrome · El audio carga al momento al saltar con las flechas (cuando puedas)
   > Para ti: en el Chromecast, un VOD con «Audio completo», atrás 10 s con la flecha: vuelve a sonar casi al momento, sin
   > la rueda de carga; en el móvil, igual con el botón de 10 s; y en Chrome, al saltar lejos en un VOD, «Audio
-  > recuperado» llega en menos de un segundo. Con `--red` puesto en el servidor, mejor aún. En el Chromecast, mirar
+  > recuperado» llega en menos de un segundo. En el Chromecast, mirar
   > también que el vídeo en 1440p no va a saltos (ahora guarda 20 s más en memoria). Medir: `docs/HERRAMIENTAS.md`,
   > «Medir los saltos».
 

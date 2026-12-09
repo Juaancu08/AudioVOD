@@ -2144,15 +2144,20 @@ class ExoPlayerService : BasePlaybackService() {
     fun seekBack() {
         if (secondaryPlayer != null) {
             secondaryPlayer?.seekBack()
+            player?.seekBack()
+        } else {
+            // AudioVOD: los toques seguidos se juntan en un solo salto (Saltos.kt).
+            player?.let { com.github.andreyasadchy.xtra.tv.AvodMovil.saltar(it, -it.seekBackIncrement) }
         }
-        player?.seekBack()
     }
 
     fun seekForward() {
         if (secondaryPlayer != null) {
             secondaryPlayer?.seekForward()
+            player?.seekForward()
+        } else {
+            player?.let { com.github.andreyasadchy.xtra.tv.AvodMovil.saltar(it, it.seekForwardIncrement) }
         }
-        player?.seekForward()
     }
 
     fun seekTo(position: Long) {

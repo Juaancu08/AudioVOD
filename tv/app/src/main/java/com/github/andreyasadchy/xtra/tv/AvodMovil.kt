@@ -85,6 +85,26 @@ object AvodMovil {
 
     fun fabrica(base: DataSource.Factory): DataSource.Factory = FuenteAvod.Fabrica(base) { actual }
 
+    private val principal = android.os.Handler(android.os.Looper.getMainLooper())
+    private val juntador = Saltos.Juntador({ android.os.SystemClock.elapsedRealtime() }) { ms, accion ->
+        val r = Runnable(accion)
+        principal.postDelayed(r, ms)
+        ({ principal.removeCallbacks(r) })
+    }
+
+    /** Los botones de 10 s del reproductor del móvil: los toques seguidos se juntan en un solo salto (Saltos). */
+    fun saltar(player: androidx.media3.common.Player, deltaMs: Long) {
+        if (!player.isCommandAvailable(androidx.media3.common.Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) return
+        Depuracion.pulsacion(deltaMs)
+        val video = player.currentMediaItem
+        juntador.saltar(deltaMs, player.currentPosition) { destino ->
+            // Si entretanto se cambió de vídeo, el salto pendiente ya no vale.
+            if (player.currentMediaItem != video) return@saltar
+            val fin = player.duration
+            player.seekTo(if (fin > 0) destino.coerceIn(0, fin) else destino.coerceAtLeast(0))
+        }
+    }
+
     /**
      * Las grabaciones del servidor. Se reutiliza lo pedido hace menos de cinco minutos salvo con [nuevo].
      * Lanza una excepción si no hay servidor o no responde.

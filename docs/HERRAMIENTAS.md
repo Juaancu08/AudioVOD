@@ -152,7 +152,7 @@ La app de antes (AudioVOD, `com.audiovod.tv`, hasta la 0.2.3) es otra app para A
   mide el sonido contra los fotogramas de su propia carga.
 - **Medir los saltos** (tele y móvil, `Depuracion.kt`, también en la versión final): `adb shell setprop
   log.tag.AudioVODsalto DEBUG` antes de abrir el vídeo y `adb logcat -v time -s AudioVODsalto:I`. Por cada salto anota
-  desde dónde y adónde, cada descarga (vídeo de Twitch o audio del servidor, con sus bytes y lo que tardó), y cuándo
+  cada pulsación, desde dónde y adónde salta, cada descarga (vídeo de Twitch o audio del servidor, con sus bytes y lo que tardó), y cuándo
   vuelve la imagen y suena, en milisegundos desde el salto. En la tele, con los controles escondidos, las flechas
   saltan 10 s. Las teclas de avance rápido van a la app que tenga Android como reproductor (en la tele virtual, la vieja
   `com.audiovod.tv` si sigue instalada): usar las flechas.

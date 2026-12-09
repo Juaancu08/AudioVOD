@@ -29,6 +29,65 @@ class SaltosTest {
         assertTrue(Saltos.ATRAS_MS >= 20_000)
     }
 
+    /** Seis toques seguidos de 10 s atrás: el primero salta ya y los otros cinco, juntos, en un solo salto al final. */
+    @Test
+    fun elMovilJuntaLosToquesSeguidos() {
+        var reloj = 0L
+        val pendientes = mutableListOf<Pair<Long, () -> Unit>>()
+        val saltos = mutableListOf<Long>()
+        val j = Saltos.Juntador({ reloj }) { ms, accion ->
+            val p = (reloj + ms) to accion
+            pendientes.add(p)
+            ({ pendientes.remove(p) })
+        }
+        var posicion = 100_000L
+        val aplicar = { destino: Long -> saltos.add(destino); posicion = destino }
+        j.saltar(-10_000, posicion, aplicar = aplicar)
+        for (i in 1..5) {
+            reloj += 50
+            j.saltar(-10_000, posicion, aplicar = aplicar)
+        }
+        assertEquals(listOf(90_000L), saltos)
+        assertEquals(1, pendientes.size)
+        reloj = pendientes[0].first
+        pendientes.removeAt(0).second()
+        assertEquals(listOf(90_000L, 40_000L), saltos)
+        // Un toque suelto, más tarde, salta ya.
+        reloj += 5_000
+        j.saltar(10_000, posicion, aplicar = aplicar)
+        assertEquals(50_000L, saltos.last())
+    }
+
+    @Test
+    fun seEnsenaElDestinoYSePuedeAnular() {
+        var reloj = 0L
+        val pendientes = mutableListOf<() -> Unit>()
+        val vistos = mutableListOf<Long>()
+        val saltos = mutableListOf<Long>()
+        val j = Saltos.Juntador({ reloj }) { _, accion -> pendientes.add(accion); ({ pendientes.remove(accion) }) }
+        j.saltar(10_000, 0, alPedir = { vistos.add(it) }) { saltos.add(it) }
+        reloj += 50
+        j.saltar(10_000, 10_000, alPedir = { vistos.add(it) }) { saltos.add(it) }
+        assertEquals(listOf(10_000L, 20_000L), vistos)
+        // Un salto directo (o cambiar de vídeo) olvida el pendiente.
+        j.anular()
+        assertTrue(pendientes.isEmpty())
+        assertEquals(listOf(10_000L), saltos)
+    }
+
+    /** Una sola forma de juntar pulsaciones: la tele y el móvil usan el mismo Juntador. */
+    @Test
+    fun laTeleYElMovilJuntanIgual() {
+        val carpeta = "src/main/java/com/github/andreyasadchy/xtra"
+        val servicio = File("$carpeta/ui/player/ExoPlayerService.kt").readText()
+        assertTrue("el móvil no junta los toques seguidos (AvodMovil.saltar)", servicio.contains("AvodMovil.saltar("))
+        for (archivo in listOf("$carpeta/tv/Reproductor.kt", "$carpeta/tv/AvodMovil.kt")) {
+            val codigo = File(archivo).readText()
+            assertTrue("$archivo no usa Saltos.Juntador", codigo.contains("Saltos.Juntador("))
+            assertTrue("$archivo junta a su manera (Saltos.espera)", !codigo.contains("Saltos.espera("))
+        }
+    }
+
     /** Si un reproductor deja de guardar lo visto, cada salto atrás vuelve a bajar vídeo y audio (de 0,8 a 2,5 s). */
     @Test
     fun losDosReproductoresGuardanLoVisto() {

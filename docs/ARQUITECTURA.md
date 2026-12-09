@@ -199,9 +199,10 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   el vídeo (ver `docs/HERRAMIENTAS.md`). **Medir los saltos:** también `Depuracion.kt` (cada salto, sus descargas y
   cuándo vuelve a sonar), en la versión final.
 - **Saltos con las flechas (tele y móvil):** `Saltos` (con su prueba): los dos reproductores guardan los últimos
-  `ATRAS_MS` vistos para volver atrás sin bajarlos otra vez, y la tele salta con la primera pulsación y junta solo las
-  seguidas (`Saltos.espera`). En la extensión, `asegurar()` (`content.js`) pide primero el trozo del segundo actual y
-  los siguientes cuando ya está.
+  `ATRAS_MS` vistos para volver atrás sin bajarlos otra vez, y saltan con la primera pulsación y juntan solo las
+  seguidas (`Saltos.espera`; en el móvil, `Saltos.Juntador` desde `AvodMovil.saltar`). En la extensión, `asegurar()`
+  (`content.js`) pide primero el trozo del segundo actual y los siguientes cuando ya está, y mientras el vídeo sigue
+  buscando no encola otro.
 - **Red del servidor:** `poner_red` (`comun.sh`; `actualizar.sh --red`): que una conexión no vuelva a empezar despacio
   tras una pausa, para que el audio llegue deprisa tras un salto.
 - **Iconos:** todos (app, cartel de la tele, marca de la cabecera, notificación, icono temático y extensión) salen de

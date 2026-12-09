@@ -58,6 +58,45 @@ test('si el trozo del salto falla, los de después se precargan igual', async ()
   assert.deepEqual(n.retenidosAhora().sort(), ['00007.aac', '00008.aac']);
 });
 
+test('muchas pulsaciones seguidas: no se piden todos los trozos de por medio, y el del final suena al llegar', async () => {
+  const n = await arrancar(DIEZ(), { retener: true });
+  await n.irA(10);
+  await soltarTodo(n);
+  // Pulsaciones de 30 s mientras el vídeo sigue buscando, del segundo 10 al 200. Los trozos 0 a 2 ya estaban (se
+  // precargan); los 3 a 5 quedan de por medio.
+  for (const t of [100, 130, 160, 190]) await n.buscando(t);
+  assert.deepEqual(n.retenidosAhora(), ['00003.aac'], 'solo el primero que hizo falta; los demás de por medio, no');
+  await n.buscando(200);
+  assert.deepEqual(n.retenidosAhora(), ['00003.aac'], 'mientras sigue buscando, tampoco el del final');
+  // Acaba el de por medio: entonces se pide el del sitio donde está, y suena en cuanto llega.
+  await n.soltar('00003.aac');
+  assert.deepEqual(n.retenidosAhora(), ['00006.aac']);
+  await n.encontrado();
+  await n.soltar('00006.aac');
+  assert.equal(n.estado().modo, 'propio');
+  assert.equal(n.audios[0].currentTime, 200);
+  assert.ok(!n.pedidos.some(u => /0000[45]\.aac$/.test(u)), 'los trozos 4 y 5 no se piden');
+});
+
+test('un salto mientras se precargan los de después: el trozo del salto se pide al momento', async () => {
+  const n = await arrancar(DIEZ(), { retener: true });
+  await n.irA(10);
+  await n.soltar('00000.aac');
+  await n.tic();
+  assert.deepEqual(n.retenidosAhora().sort(), ['00001.aac', '00002.aac'], 'precargando');
+  await n.buscando(200);
+  assert.ok(n.retenidosAhora().includes('00006.aac'), 'la precarga no frena el trozo del salto');
+});
+
+test('al pararse el vídeo tras varias pulsaciones, se pide ya el trozo de donde se paró', async () => {
+  const n = await arrancar(DIEZ(), { retener: true });
+  await n.irA(10);
+  await soltarTodo(n);
+  for (const t of [100, 200]) await n.buscando(t);
+  await n.encontrado();
+  assert.deepEqual(n.retenidosAhora().sort(), ['00003.aac', '00006.aac']);
+});
+
 test('reproduciendo sin saltos se siguen precargando los trozos de después', async () => {
   const n = await arrancar(DIEZ(), { retener: true });
   await n.irA(10);

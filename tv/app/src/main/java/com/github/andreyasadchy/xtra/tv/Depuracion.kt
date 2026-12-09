@@ -50,6 +50,11 @@ object Depuracion {
 
     private const val SALTOS = "AudioVODsalto"
 
+    /** Con la medida de saltos activada, anota cada pulsación de salto (la tele y el móvil juntan las seguidas en un salto). */
+    fun pulsacion(deltaMs: Long) {
+        if (Log.isLoggable(SALTOS, Log.DEBUG)) Log.i(SALTOS, "$modo PULSACION ${deltaMs / 1000}s")
+    }
+
     /**
      * Medida de los saltos, activada a mano con `adb shell setprop log.tag.AudioVODsalto DEBUG` (va en la versión final:
      * anota con `Log.i`). Para cada salto: desde que se pide, cuánto tarda cada descarga (de Twitch o del servidor, con

@@ -496,24 +496,37 @@ class EstadoReproductor(
         guardar()
     }
 
-    /** Salto relativo: la primera pulsación salta ya; las que vienen seguidas se acumulan y se aplican juntas (Saltos). */
-    fun saltar(deltaMs: Long) {
-        val ahora = SystemClock.elapsedRealtime()
-        val espera = Saltos.espera(ahora, ultimaPulsacion)
-        ultimaPulsacion = ahora
-        irA((objetivo ?: player.currentPosition) + deltaMs, espera)
+    private val juntador = Saltos.Juntador({ SystemClock.elapsedRealtime() }) { ms, accion ->
+        val trabajo = scope.launch { delay(ms); accion() }
+        ({ trabajo.cancel() })
     }
 
-    private var ultimaPulsacion: Long? = null
+    /** Salto relativo: la primera pulsación salta ya; las que vienen seguidas se juntan en un solo salto (Saltos). */
+    fun saltar(deltaMs: Long) {
+        Depuracion.pulsacion(deltaMs)
+        juntador.saltar(deltaMs, objetivo ?: player.currentPosition, alPedir = ::mostrar, aplicar = ::ir)
+    }
 
-    fun irA(ms: Long, espera: Long = 0) {
-        val destino = ms.coerceIn(0, (duracion - 2000).coerceAtLeast(0))
-        objetivo = destino
-        posicion = destino
+    /** Salto directo a [ms] (los tramos silenciados): deja sin efecto las pulsaciones pendientes. */
+    fun irA(ms: Long) {
+        juntador.anular()
+        ir(ms)
+    }
+
+    private fun limitado(ms: Long) = ms.coerceIn(0, (duracion - 2000).coerceAtLeast(0))
+
+    /** Enseña ya el destino, aunque el salto aún espere a juntarse con otras pulsaciones. */
+    private fun mostrar(ms: Long) {
+        objetivo = limitado(ms)
+        posicion = objetivo!!
         buscando = true
+    }
+
+    private fun ir(ms: Long) {
+        val destino = limitado(ms)
+        mostrar(destino)
         trabajoSalto?.cancel()
         trabajoSalto = scope.launch {
-            if (espera > 0) delay(espera)
             player.seekTo(destino)
             objetivo = null
             delay(700)

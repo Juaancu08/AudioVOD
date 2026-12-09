@@ -18,4 +18,47 @@ object Saltos {
     /** Cuánto esperar antes de aplicar un salto pedido en [ahoraMs], si el anterior se pidió en [anteriorMs]. */
     fun espera(ahoraMs: Long, anteriorMs: Long?): Long =
         if (anteriorMs == null || ahoraMs - anteriorMs >= JUNTAR_MS) 0L else JUNTAR_MS
+
+    /**
+     * Junta las pulsaciones seguidas en un solo salto: las flechas de la tele y los botones de 10 s del móvil. Medido el
+     * 2026-12-09: seis toques atrás seguidos en el móvil, saltando con cada uno, reempezaban cada vez las descargas y
+     * tardaban 2,05 s en volver a sonar; juntos, 1,5 s. [ahora] es el reloj; [programar] hace [accion] dentro de tantos
+     * ms y devuelve cómo anularlo.
+     */
+    class Juntador(private val ahora: () -> Long, private val programar: (Long, () -> Unit) -> () -> Unit) {
+        private var objetivo: Long? = null
+        private var anterior: Long? = null
+        private var cancelar: (() -> Unit)? = null
+
+        /**
+         * Salta [deltaMs] desde [posicion] (o desde el salto aún pendiente) con [aplicar]. [alPedir] recibe el destino al
+         * momento, aunque el salto espere a juntarse (para enseñarlo ya en pantalla).
+         */
+        fun saltar(deltaMs: Long, posicion: Long, alPedir: (Long) -> Unit = {}, aplicar: (Long) -> Unit) {
+            val t = ahora()
+            val esperar = espera(t, anterior)
+            anterior = t
+            val destino = (objetivo ?: posicion) + deltaMs
+            anular()
+            alPedir(destino)
+            if (esperar == 0L) {
+                objetivo = null
+                aplicar(destino)
+            } else {
+                objetivo = destino
+                cancelar = programar(esperar) {
+                    objetivo = null
+                    cancelar = null
+                    aplicar(destino)
+                }
+            }
+        }
+
+        /** Olvida el salto pendiente (otro salto directo, u otro vídeo). */
+        fun anular() {
+            cancelar?.invoke()
+            cancelar = null
+            objetivo = null
+        }
+    }
 }

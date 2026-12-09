@@ -15,9 +15,17 @@ la instala.
   virtual, de 0,40 a 0,57 s en el móvil). La tele ya no espera 0,3 s antes de cada salto: salta con la primera
   pulsación y solo junta las seguidas.
 - La extensión, tras saltar lejos, pide primero solo el trozo de ese segundo (antes, tres a la vez) y suena en cuanto
-  llega, sin esperar a su reloj.
+  llega, sin esperar a su reloj; con muchas pulsaciones seguidas no encola los trozos de por medio (antes se oía Twitch
+  unos 0,8 s al saltar varios minutos con las flechas).
+- El móvil junta los toques seguidos de sus botones de 10 s en un solo salto, como la tele: seis atrás seguidos, de
+  2,05 s a 1,5 s hasta volver a sonar.
+- Medido por casos (una pulsación, seis seguidas y varios minutos, adelante y atrás) en la tele, el móvil y Chrome con
+  las flechas del teclado: el audio de Twitch ya no se oye en ningún caso, solo un silencio corto mientras carga el
+  vídeo. Lo que más tarda en los saltos largos de la tele y el móvil es el vídeo de Twitch en 1440p (11 MB cada 10 s,
+  1,2 s cada trozo); el audio del servidor llega antes.
 - El servidor, tras unos segundos sin pedir nada, volvía a empezar cada conexión despacio (un trozo, 0,52 s en vez de
-  0,12-0,2 s): `actualizar.sh --red` lo quita, sin reiniciar nada, e `instalar.sh` ya lo pone.
+  0,12-0,2 s): `actualizar.sh --red` lo quita, sin reiniciar nada, e `instalar.sh` ya lo pone. Puesto en el servidor
+  el mismo día, durante un directo y con el sí del usuario: un trozo tras una pausa, de 0,52 s a 0,11 s.
 - La distancia a us-east1 (100 ms de ida y vuelta) pesa sobre todo en el primer salto tras abrir un vídeo: un trozo en
   frío tarda 0,73 s, y en Madrid serían unos 0,2-0,3 s (Servidor 5).
 - Capturas de la tele y el móvil contra el servidor de verdad: Ajustes y «Servidor y aparatos», sin la pantalla de la
