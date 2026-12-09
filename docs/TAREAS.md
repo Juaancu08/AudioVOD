@@ -189,8 +189,9 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
       enfriamiento (puesto en el servidor con tu sí el 2026-12-09). Qué mirar, en Servidor 6; los números de la distancia, en
       Servidor 5. Las capturas de la tele y el móvil contra el servidor de verdad, en las notas del ayudante
       (`capturas-2c2`). Cierra con «¿Publico la versión X.Y.Z?», con todo el
-      lote, y al publicarla, `--quitar-lo-viejo`. El secreto `RESWITCH_SERVIDOR` lo creaste el 2026-12-09 (lo
-      confirma el flujo de publicar: sin él, no publica).
+      lote, y al publicarla, `--quitar-lo-viejo`. Publicada la 0.4.0 con tu sí el 2026-12-09 (el secreto
+      `RESWITCH_SERVIDOR`, creado por ti, funcionó) y quitado lo viejo del servidor el mismo día: falta que borres tu
+      cuenta de DuckDNS.
 
 **Espera por ti.**
 

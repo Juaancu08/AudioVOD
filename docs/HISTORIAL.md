@@ -55,6 +55,9 @@ la instala.
   frío tarda 0,73 s, y en Madrid serían unos 0,2-0,3 s (Servidor 5).
 - Capturas de la tele y el móvil contra el servidor de verdad: Ajustes y «Servidor y aparatos», sin la pantalla de la
   dirección.
+- Publicada la 0.4.0 con el sí del usuario y, en cuanto la release tuvo su APK, quitado lo viejo del servidor
+  (`--quitar-lo-viejo`, sin directo): la dirección vieja con la clave da 404, el dominio de DuckDNS ya no responde y
+  `/audio/` sin permiso sigue dando 401; el grabador, en marcha.
 
 ## 2026-12-09 · Extensión y seguir por donde ibas, parte 2c-1: el servidor y la dirección dentro
 
