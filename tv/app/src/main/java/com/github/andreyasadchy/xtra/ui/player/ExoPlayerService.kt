@@ -162,7 +162,54 @@ class ExoPlayerService : BasePlaybackService() {
         xtraModule = (application as XtraApp).xtraModule
     }
 
-    private fun create(restorePauseState: Boolean) {
+    // AudioVOD: el reproductor lo maneja nuestro motor (EstadoReproductor, MotorServicio.kt), sin la lógica de Xtra.
+    private var motor = false
+    private var escuchaXtra: Player.Listener? = null
+
+    /** AudioVOD: se llama si Xtra vuelve a coger el servicio mientras lo tenía el motor, que deja el reproductor. */
+    var alQuitarMotor: (() -> Unit)? = null
+
+    /** AudioVOD: el reproductor para nuestro motor, sin la carga, las calidades ni la notificación de Xtra. */
+    fun reproductorDelMotor(): ExoPlayer? {
+        if (!created) create(restorePauseState = false, paraMotor = true)
+        else if (!motor) {
+            // Xtra lo estaba usando (la interfaz de móvil abierta en la tele): se para del todo lo suyo.
+            motor = true
+            type = null
+            escuchaXtra?.let { player?.removeListener(it) }
+            listOf(sleepTimer, savePositionTimer, stopServiceTimer).forEach { it?.cancel() }
+            sleepTimer = null
+            savePositionTimer = null
+            stopServiceTimer = null
+            secondaryPlayer?.release()
+            secondaryPlayer = null
+            session?.isActive = false
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            notificationManager?.cancel(NOTIFICATION_ID)
+            player?.stop()
+            player?.clearMediaItems()
+        }
+        return player
+    }
+
+    /** AudioVOD: el motor ha soltado el reproductor; si Xtra había arrancado el servicio, se cierra igualmente. */
+    fun soltarMotor() {
+        if (!motor) return
+        alQuitarMotor = null
+        stopSelf()
+    }
+
+    private fun create(restorePauseState: Boolean, paraMotor: Boolean = false) {
+        if (motor && !paraMotor) {
+            // AudioVOD: Xtra vuelve a usar el servicio que tenía nuestro motor.
+            alQuitarMotor?.invoke()
+            alQuitarMotor = null
+            motor = false
+            escuchaXtra?.let { player?.addListener(it) }
+            session?.isActive = true
+            start(restorePauseState)
+            return
+        }
         if (!created) {
             created = true
             showStreamNotificationSeekbar = prefs().getBoolean(C.PLAYER_SHOW_STREAM_NOTIFICATION_SEEKBAR, true)
@@ -702,25 +749,13 @@ class ExoPlayerService : BasePlaybackService() {
                         com.github.andreyasadchy.xtra.tv.AvodMovil.fabrica(DefaultDataSource.Factory(this@ExoPlayerService))
                     )
                 )
-                setLoadControl(
-                    DefaultLoadControl.Builder().apply {
-                        setBufferDurationsMs(
-                            prefs().getString(C.PLAYER_BUFFER_MIN, "15000")?.toIntOrNull() ?: 15000,
-                            prefs().getString(C.PLAYER_BUFFER_MAX, "50000")?.toIntOrNull() ?: 50000,
-                            prefs().getString(C.PLAYER_BUFFER_PLAYBACK, "2000")?.toIntOrNull() ?: 2000,
-                            prefs().getString(C.PLAYER_BUFFER_REBUFFER, "2000")?.toIntOrNull() ?: 2000
-                        )
-                        // AudioVOD: lo último visto se guarda para volver atrás sin bajarlo otra vez (Saltos.kt).
-                        setBackBuffer(com.github.andreyasadchy.xtra.tv.Saltos.ATRAS_MS, true)
-                    }.build()
-                )
-                setAudioAttributes(AudioAttributes.DEFAULT, prefs().getBoolean(C.PLAYER_AUDIO_FOCUS, false))
-                setHandleAudioBecomingNoisy(prefs().getBoolean(C.PLAYER_HANDLE_AUDIO_BECOMING_NOISY, true))
-                setSeekBackIncrementMs((prefs().getString(C.PLAYER_REWIND, "10")?.toLongOrNull() ?: 10) * 1000)
-                setSeekForwardIncrementMs((prefs().getString(C.PLAYER_FORWARD, "10")?.toLongOrNull() ?: 10) * 1000)
+                // AudioVOD: la carga, pausar solo y los saltos, de los Ajustes del reproductor (los mismos en la tele y el móvil).
+                com.github.andreyasadchy.xtra.tv.MotorServicio.configurar(this@ExoPlayerService, this)
             }.build().let(com.github.andreyasadchy.xtra.tv.Depuracion::vigilar)
             this.player = player
-            player.addListener(playerListener)
+            escuchaXtra = playerListener
+            motor = paraMotor
+            if (!paraMotor) player.addListener(playerListener)
             val session = MediaSession(this, "ExoPlayerService")
             this.session = session
             session.setCallback(sessionCallback)
@@ -736,7 +771,7 @@ class ExoPlayerService : BasePlaybackService() {
                     PendingIntent.getBroadcast(this, 0, Intent(Intent.ACTION_MEDIA_BUTTON).setClass(this, MediaButtonReceiver::class.java), PendingIntent.FLAG_MUTABLE)
                 )
             }
-            session.isActive = true
+            session.isActive = !paraMotor
             notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
             val channelId = getString(R.string.notification_playback_channel_id)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && notificationManager?.getNotificationChannel(channelId) == null) {
@@ -752,7 +787,7 @@ class ExoPlayerService : BasePlaybackService() {
                     }
                 )
             }
-            start(restorePauseState)
+            if (!paraMotor) start(restorePauseState)
         }
     }
 
@@ -1254,12 +1289,10 @@ class ExoPlayerService : BasePlaybackService() {
 
     private suspend fun loadVideo(restorePauseState: Boolean = false) {
         videoId?.let { videoId ->
-            val playbackPosition = if (prefs().getBoolean(C.PLAYER_USE_VIDEO_POSITIONS, true)) {
-                // AudioVOD: donde lo dejaste en tu cuenta de Twitch (web, tele o móvil) y, si no, lo de este aparato.
-                com.github.andreyasadchy.xtra.tv.Repositorio(this).posicion(videoId).takeIf { it > 0 }
-            } else {
-                null
-            } ?: savedPosition ?: 0
+            // AudioVOD: donde lo dejaste en tu cuenta de Twitch (web, tele o móvil) y, si no, lo de este aparato; lo
+            // decide lo mismo que en la tele (Repositorio.inicio).
+            val playbackPosition = com.github.andreyasadchy.xtra.tv.Repositorio(this).let { it.inicio(videoId, it.ajustesReproductor()) }
+                .takeIf { it > 0 } ?: savedPosition ?: 0
             // AudioVOD: al restaurar tras cerrarse la app, la lista o las calidades guardadas pueden ser
             // nuestras, que ya no están en memoria: se carga como al abrir el vídeo.
             val avodPerdida = !skipAccessToken && com.github.andreyasadchy.xtra.tv.AvodMovil.perdida(
@@ -2811,7 +2844,7 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        savePosition()
+        if (!motor) savePosition()
         player?.playWhenReady = false
         secondaryPlayer?.playWhenReady = false
         stopSelf()

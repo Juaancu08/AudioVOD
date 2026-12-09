@@ -7,6 +7,14 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-09 · Motor único (reproductor único, lote 1)
+
+- La tele reproduce con el reproductor del servicio de Xtra, el mismo que el móvil; al salir del vídeo se cierra sin
+  dejar aviso ni nada en marcha. El reproductor se construye con los Ajustes del reproductor en la tele y el móvil.
+- Qué audio suena en cada momento (huecos, interruptor, caída del servidor), cómo se prepara la grabación y dónde
+  empieza un vídeo se deciden en un solo sitio para la tele y el móvil. Nada cambia a la vista; sincronía y saltos,
+  medidos antes y después, iguales.
+
 ## 0.4.1 · 2026-12-09 · La tele nueva y actualizaciones que llegan solas
 
 - **La tele, nueva:** los colores, la letra y las formas del móvil. Cabecera con pestañas en píldora, Inicio, Siguiendo,

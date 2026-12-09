@@ -63,8 +63,8 @@ object AvodMovil {
     /** Una lista entera (imagen y sonido) y su variante de solo audio, si la hay. */
     private class Listas(val completa: String, val soloAudio: String?)
 
-    /** Lo preparado para el VOD que suena: sus huecos y las listas con nuestro audio y con el de Twitch. */
-    private class Preparado(val videoId: String, val huecos: List<Tramo>, val servidor: Listas, val twitch: Listas)
+    /** Lo preparado para el VOD que suena: qué toca en cada momento y las listas con nuestro audio y con el de Twitch. */
+    private class Preparado(val videoId: String, val eleccion: EleccionAudio, val servidor: Listas, val twitch: Listas)
 
     /** Un cambio de lista: [cargar] es la que se carga ahora y [completa], la lista entera del mismo audio. */
     class Cambio(val cargar: String, val completa: String)
@@ -202,16 +202,12 @@ object AvodMovil {
         if (repo.servidor.isBlank()) return null
         val grabacion = grabaciones(context).firstOrNull { it.vodId == videoId } ?: return null
         val analisis = repo.analizarVod(urlTwitch)
+        // El reproductor de Xtra solo admite nuestra pista dentro de la lista de Twitch (sin el modo combinado de la tele).
         if (analisis.discontinuidades) return null
-        val lista = repo.listaHls(grabacion, repo.info(grabacion), analisis.duracion) ?: return null
-        val maestra = ListasHls.maestraConAudio(analisis.maestra, FuenteAvod.URI_AUDIO, conSoloAudio = true) ?: return null
-        actual = FuenteAvod.Contenido(
-            mapOf("maestra.m3u8" to maestra.toByteArray(), "audio.m3u8" to lista.texto.toByteArray()),
-            repo.servidor,
-            lista.marcas,
-            repo.llave(),
-        )
-        return lista.huecos to ListasHls.soloAudio(analisis.maestra)
+        val audio = AudioServidor.preparar(repo, grabacion, analisis.duracion) ?: return null
+        val maestra = audio.maestra(analisis, conSoloAudio = true) ?: return null
+        actual = audio.contenido(maestra)
+        return audio.huecos to ListasHls.soloAudio(analisis.maestra)
     }
 
     /**
@@ -222,7 +218,7 @@ object AvodMovil {
         videoId: String, huecos: List<Tramo>, urlServidor: String, soloAudioServidor: String?,
         urlTwitch: String, soloAudioTwitch: String?,
     ): String {
-        preparado = Preparado(videoId, huecos, Listas(urlServidor, soloAudioServidor), Listas(urlTwitch, soloAudioTwitch))
+        preparado = Preparado(videoId, EleccionAudio(huecos), Listas(urlServidor, soloAudioServidor), Listas(urlTwitch, soloAudioTwitch))
         cambiarSuena(videoId to Suena.SERVIDOR)
         return urlServidor
     }
@@ -235,9 +231,10 @@ object AvodMovil {
     fun alAvanzar(videoId: String?, posicionMs: Long, cargada: String?): Cambio? {
         val p = preparado ?: return null
         val (video, suena) = _suena.value ?: return null
-        if (p.huecos.isEmpty() || video != videoId || p.videoId != videoId) return null
-        val toca = if (ListasHls.enHueco(p.huecos, posicionMs / 1000.0)) Suena.TWITCH else Suena.SERVIDOR
-        if (toca == suena) return null
+        if (video != videoId || p.videoId != videoId) return null
+        // Lo decide lo mismo que en la tele (`EleccionAudio`).
+        if (!p.eleccion.hayQueCambiar(posicionMs, suena == Suena.SERVIDOR)) return null
+        val toca = if (suena == Suena.SERVIDOR) Suena.TWITCH else Suena.SERVIDOR
         Log.i("AudioVOD", "${if (toca == Suena.SERVIDOR) "fin del hueco" else "hueco"} en el segundo ${posicionMs / 1000}: suena ${if (toca == Suena.SERVIDOR) "la grabación" else "Twitch"}")
         cambiarSuena(video to toca)
         val destino = if (toca == Suena.SERVIDOR) p.servidor else p.twitch
@@ -253,7 +250,7 @@ object AvodMovil {
         alcance: CoroutineScope, videoId: String?, sigue: () -> Boolean, listo: () -> Boolean,
         posicion: () -> Long?, cargada: () -> String?, cambiar: (Cambio) -> Unit,
     ): Job? {
-        val p = preparado?.takeIf { it.videoId == videoId && it.huecos.isNotEmpty() } ?: return null
+        val p = preparado?.takeIf { it.videoId == videoId && it.eleccion.conHuecos } ?: return null
         return alcance.launch {
             while (sigue() && preparado === p) {
                 delay(500)
@@ -272,8 +269,9 @@ object AvodMovil {
         val (video, suena) = _suena.value ?: return null
         // Solo si lo preparado es el vídeo que suena ahora: si no, la lista de Twitch sería la de otro vídeo.
         val p = preparado?.takeIf { it.videoId == videoId } ?: return null
-        if (suena != Suena.SERVIDOR || video != videoId) return null
+        if (video != videoId || !p.eleccion.caer(suena == Suena.SERVIDOR)) return null
         Log.w("AudioVOD", "el audio del servidor ha fallado en el vídeo $video: se sigue con el de Twitch")
+        // Sin nada preparado, si Xtra restaura nuestras listas se vuelve a preparar (`perdida`) y deja de vigilar huecos.
         preparado = null
         cambiarSuena(video to Suena.TWITCH)
         return p.twitch.completa

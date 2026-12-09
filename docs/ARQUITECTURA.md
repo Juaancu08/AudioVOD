@@ -94,20 +94,27 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    `info.json`, y `listaHls()` arma la lista de audio con los huecos donde no hay grabación (`ListasHls.audio`).
 3. `ListasHls.maestraConAudio()` añade esa pista a la lista maestra de Twitch y `FuenteAvod` sirve las listas
    `avod://` y los trozos con su etiqueta ID3.
-4. El reproductor de la tele va en tres piezas, para que luego sirvan de cara de la tele del reproductor único:
-   el motor, `EstadoReproductor` (`Reproductor.kt`, sin nada de pantalla), lleva calidades, velocidad, saltos,
+4. **Un solo reproductor:** el del servicio de Xtra (`ExoPlayerService`), en la tele y en el móvil. Lo construye
+   `MotorServicio.configurar` con los Ajustes del reproductor (carga, lo ya visto para volver atrás, pausar solo, saltos).
+   La grabación como pista (`AudioServidor.preparar`) y qué suena en cada segundo (`EleccionAudio`: huecos, interruptor
+   y caída del servidor) se deciden en un solo sitio para los dos, y dónde empieza un vídeo, en `Repositorio.inicio`.
+   El reproductor de la tele va en tres piezas, para que luego sirvan de cara de la tele del reproductor único:
+   el motor, `EstadoReproductor` (`Reproductor.kt`, sin nada de pantalla), toma el reproductor del servicio al
+   conectarse (`MotorServicio.Conexion`; el servicio, en modo motor, no carga nada por su cuenta ni enseña aviso, y se
+   cierra al salir del vídeo) y lleva calidades, velocidad, saltos,
    tramos (con su color, `tramosBarra`), avisos y la posición guardada, y lee al abrir cada vídeo los Ajustes del
    reproductor (`AjustesReproductor`, sin Android y probado en el PC, para que el móvil lo reutilice); `CaraReproductor` (sin Android, probado en el PC)
    decide cómo se cuenta (los tramos recuperados o sin grabación, la leyenda, los avisos y su duración); y
    `PantallaReproductor.kt` solo lo pinta.
-5. En el móvil, `AvodMovil.preparar()` hace lo mismo dentro del reproductor de Xtra (`ExoPlayerService.kt`). Las
+5. En el móvil, mientras su pantalla siga siendo la de Xtra, Xtra carga el vídeo y `AvodMovil.preparar()` le da la
+   lista con nuestra pista (de `AudioServidor`), dentro de `ExoPlayerService.kt`. Las
    listas de Twitch (VOD y directo) se piden con `Repositorio.listaVod()` y `urlDirecto()`, igual que en la tele: así
    sale el 1440p, que Twitch solo da con la sesión y pidiendo HEVC/AV1. Los proxies de anuncios de Xtra quedan
    apagados y escondidos (decisión del usuario en `docs/PLAN.md`).
 6. **Huecos de la grabación:** en ellos suena el audio de Twitch y al salir vuelve la grabación, cargando la otra
    lista en el mismo punto (hay un salto corto en cada cambio). La regla, con sus márgenes (3 s antes del hueco,
-   0,5 s después), es `ListasHls.enHueco`; la aplican la tele (`EstadoReproductor.tic`) y el móvil
-   (`AvodMovil.vigilar`, cada medio segundo, también en «solo audio»). La extensión lo decide en cada momento por su
+   0,5 s después), es `ListasHls.enHueco`, y cuándo cambiar lo decide `EleccionAudio` para la tele (`EstadoReproductor.tic`)
+   y el móvil (`AvodMovil.vigilar`, cada medio segundo, también en «solo audio»). La extensión lo decide en cada momento por su
    cuenta: sin trozo para ese segundo, devuelve el sonido del vídeo.
 7. Si el servidor cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y avisa con `AVISO_SIN_SERVIDOR`
    (`CaraReproductor.kt`): en la tele, `Reproductor.kt`; en el móvil, `AvodMovil.sinServidor()` desde `ExoPlayerService`.
@@ -124,7 +131,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 | Una pantalla o pieza de la tele | Su archivo en la carpeta propia de `tv/`; piezas comunes en `Componentes.kt`, colores, letras y formatos en `Tema.kt`, iconos en `Iconos.kt`. Pantalla grande nueva, archivo nuevo (no más líneas en `Pantallas.kt`). |
 | Datos de Twitch o del servidor para la app | Un método de `Repositorio` (`Datos.kt`); lo de Twitch, a través de los repositorios de Xtra. |
 | Estado que comparten las pantallas de la tele | `Modelo` (`TvActivity.kt`). |
-| Algo del reproductor | Lo que pasa, en `EstadoReproductor` (`Reproductor.kt`); cómo se cuenta (textos, colores de los tramos, avisos), en `CaraReproductor.kt` con su prueba; lo que se ve, en `PantallaReproductor.kt`. |
+| Algo del reproductor | Lo que decide el audio del servidor (tele y móvil), en `AudioServidor.kt` con su prueba; cómo se construye el reproductor, en `MotorServicio`; lo que pasa, en `EstadoReproductor` (`Reproductor.kt`); cómo se cuenta (textos, colores de los tramos, avisos), en `CaraReproductor.kt` con su prueba; lo que se ve, en `PantallaReproductor.kt`. |
 | Algo de la interfaz de móvil | Pantalla nueva o rediseñada: nuestra, en la carpeta propia, con el aspecto de `docs/DISENO.md`, y sustituye a la de Xtra. Un añadido a una pantalla de Xtra que aún no se ha sustituido: el enganche mínimo en su archivo, llamando a código propio (como `AvodMovil`), apuntado en `tv/AUDIOVOD.md`. |
 | Algo de la extensión | En la página del VOD, `content.js`; en su ventana, `popup.js` y `popup.html`. |
 | Algo del grabador | `grabador.py`, y si cambia la instalación, `instalar.sh` (que debe poder repetirse sin perder nada). |
@@ -164,6 +171,11 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   reutilizará. Lo que el reproductor de la tele no puede hacer va con `Requisito.MOVIL` en el catálogo (no sale en la
   tele), y las opciones de una elección que allí no sirven, en `Eleccion.soloMovil`. Cuánto salta cada pulsación al
   mantener la tecla: `Saltos.paso`.
+- **Reproductor único:** un solo reproductor, el del servicio de Xtra, construido por `MotorServicio.configurar`; la
+  tele lo pide con `MotorServicio.Conexion` (si Xtra lo vuelve a coger, la tele sale del vídeo). El audio del servidor
+  de un VOD, `AudioServidor` (la grabación una vez; la maestra con nuestra pista y lo que sirve `FuenteAvod`, en cada
+  carga), y qué suena en cada momento, `EleccionAudio` (huecos, interruptor y caída del servidor), para la tele y el
+  móvil.
 - **Audio en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos), dice qué suena (`suena`, «Audio
   completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` y marca las tarjetas con `etiquetar()`.
 - **Actualizaciones de la extensión:** `actualizar.ps1` (dentro de la extensión) y la tarea de Windows que crea
@@ -181,7 +193,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   más, el permiso de instalar y `UPDATE_PACKAGES_WITHOUT_USER_ACTION` en el manifiesto), la descarga
   (`Actualizador.preparar()`, una sesión de `PackageInstaller` sin confirmar, que sobrevive a cerrar la app) y la
   instala al salir de la app (`confirmar()`), nunca con un vídeo abierto (la tele lo dice con `teleViendo`; en el móvil,
-  el servicio del reproductor de Xtra en marcha): espera a que se cierre. Girar la pantalla no cuenta como salir. Si
+  el servicio del reproductor en marcha, que desde el motor único también usa la tele): espera a que se cierre. Girar la pantalla no cuenta como salir. Si
   no deja, avisa (la cabecera de la tele y, en el móvil, un aviso una vez por versión). `Actualizador.enCurso`: las
   descargas en marcha, que la limpieza de sesiones no toca. A mano, `VersionNueva` (Ajustes de la tele y del móvil: buscar, preguntar, descargar; con la descarga ya
   lista, la instala sin bajarla otra vez). `puedeInstalar()`, `pedirPermiso()` y `ReceptorInstalacion` (la pregunta de
@@ -189,7 +201,8 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   app se vuelva a abrir sola tras actualizarse.
 - **Tramos silenciados:** `Repositorio.analizarVod()`, `tramos()`, con caché `tramosEnCache()` / `guardarTramos()`;
   resumen en texto `resumenTramos()` (`Tema.kt`).
-- **Seguir viendo y posición:** `Repositorio.posicion()` da dónde empezar un VOD: lo de tu cuenta de Twitch (como mucho
+- **Seguir viendo y posición:** `Repositorio.inicio()` decide dónde empieza un VOD en la tele y el móvil (por el
+  principio con «Recordar dónde te quedaste» apagado); `Repositorio.posicion()` da por dónde ibas: lo de tu cuenta de Twitch (como mucho
   3 s de espera) salvo que lo del aparato sea más nuevo, y sin sesión o si no responde, lo del aparato; `guardarPosicion()` lo guarda en el aparato y `avisarTwitch()` lo manda a
   Twitch (cada 30 s, al pausar y al cerrar; nunca el principio ni al acabar), en la tele (`Reproductor.guardar`) y en
   el móvil (`ExoPlayerService`). Las consultas a Twitch y sus reglas, en `PosicionTwitch` (con su prueba).

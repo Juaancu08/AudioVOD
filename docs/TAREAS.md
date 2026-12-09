@@ -227,6 +227,10 @@ decidido sin ti, pregunta 10.
 ajustes, conectados al reproductor de la tele». En los aparatos con la 0.4.0 se pone una vez a mano; las siguientes llegan
 solas.
 
+**Lote «Motor único» (2026-12-09, reproductor único, lote 1), solo por dentro:** la tele reproduce con el reproductor
+del servicio de Xtra y la tele y el móvil deciden el audio del servidor en un solo sitio. Nada cambia a la vista; la
+sincronía y los saltos, medidos igual que en la 0.4.1. Sin publicar.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -333,9 +337,9 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > una sola vez por arranque (el Chromecast deja la app abierta horas), callaba si GitHub fallaba y a la app le
   > faltaba `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, así que Android preguntaba. El permiso de instalar sí lo tenía.
   > Ahora mira cada 6 horas, la descarga y la instala sola al salir de la app (en la tele virtual, de la 0.4.0 a una
-  > 0.4.1 de prueba, sin preguntar nada; con un directo abierto esperó, y al cerrarlo y salir se instaló). Para ti: el Chromecast tiene la 0.4.0, que aún es de las de antes; la
-  > primera versión con esto hay que ponérsela una vez («Actualizar» en Ajustes o por adb). Desde la siguiente, al
-  > salir de Reswitch la cabecera dice «X se instala al salir» y la versión llega sola (cuando puedas).
+  > 0.4.1 de prueba, sin preguntar nada; con un directo abierto esperó, y al cerrarlo y salir se instaló). El Chromecast
+  > ya tiene la 0.4.1, la primera con esto (puesta por adb el 2026-12-09). Falta ver que la versión siguiente llega
+  > sola: al salir de Reswitch la cabecera dice «X se instala al salir» y se instala sin tocar nada (cuando puedas).
 - [~] Chrome · El instalador de la extensión da por hecho que está en Chrome si existe su carpeta
   > Visto el 2026-12-09: dijo «Ya la tenías en Chrome» porque existía `%LOCALAPPDATA%\AudioVOD\extension`, pero en tu
   > Chrome no estaba cargada (no salía en `chrome://extensions`) y tuviste que hacer «Cargar descomprimida» a mano.
@@ -743,6 +747,15 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   >   Hecho cuando la tele reproduce igual que hoy (sincronía medida con `Depuracion`, capturas) y el reproductor de
   >   Xtra del móvil va sobre el motor sin cambiar lo que se ve. Si la detección de anuncios del servicio vale en la
   >   tele, entra Móvil nuevo 41.
+  >   **Lo que hizo el lote 1 (2026-12-09):** la tele usa el reproductor del servicio de Xtra (`MotorServicio`), que se cierra al salir
+  >   del vídeo sin dejar aviso ni servicio; el servicio construye su reproductor con `AjustesReproductor` para la tele y
+  >   el móvil; la grabación, los huecos y la caída del servidor se deciden en `AudioServidor` y `EleccionAudio` (con su
+  >   prueba), que usan la tele y `AvodMovil`; y dónde empieza un vídeo, en `Repositorio.inicio`. El móvil sigue cargando
+  >   con Xtra (su menú de calidades y «solo audio» dependen de eso): usará `EstadoReproductor` entero con su cara nueva
+  >   (lote 2). Medido en la tele y el móvil virtuales, antes (0.4.1) y después, sin cambios: desfase −0,1 a −0,4 ms en
+  >   los dos (−0,24 ms exacto en el móvil) y saltos que vuelven a sonar en 0,3–0,7 s (tele) y 0,5–1 s (móvil, calidad
+  >   original). La detección de anuncios del servicio es de la lógica de Xtra, que la tele no usa: Móvil nuevo 41 sigue
+  >   aparte.
   > - Lote 2, «El móvil de pie»: el fragmento con el vídeo, los botones de «Botones del reproductor», los tramos, la
   >   insignia, la hoja «Calidad y opciones», el menú ⋮, el temporizador, el chat debajo, los gestos y el reproductor
   >   pequeño. Hecho cuando el móvil virtual, de pie, se ve y se maneja como `MovilReproductor` (capturas en claro y

@@ -686,9 +686,17 @@ class Repositorio(private val context: Context) {
     // ---------- Posiciones y vistos recientemente ----------
 
     /**
-     * Dónde empezar un VOD: lo que diga tu cuenta de Twitch (lo que dejaste en la web, la tele o el móvil) y, sin
+     * Dónde empieza el VOD [id] al abrirlo, en la tele y en el móvil: por donde ibas ([posicion]) o por el principio si
+     * se pide [desdeInicio] o «Recordar dónde te quedaste» está apagado ([ajustes]).
+     */
+    suspend fun inicio(id: String, ajustes: AjustesReproductor, desdeInicio: Boolean = false): Long =
+        if (desdeInicio || !ajustes.recordarPosicion) 0L else posicion(id)
+
+    /**
+     * Por dónde ibas en un VOD: lo que diga tu cuenta de Twitch (lo que dejaste en la web, la tele o el móvil) y, sin
      * sesión o si Twitch no responde, lo guardado en este aparato. Ver [PosicionTwitch].
      */
+
     suspend fun posicion(id: String): Long {
         // Como mucho 3 s esperando a Twitch: si va lento o no hay red, el vídeo no se queda en negro.
         val enTwitch = withTimeoutOrNull(3_000) { posicionTwitch(id) }

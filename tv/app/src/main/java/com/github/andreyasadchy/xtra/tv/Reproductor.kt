@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -20,7 +19,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import android.os.SystemClock
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
@@ -51,6 +49,10 @@ data class Calidad(val grupo: TrackGroup, val indice: Int, val alto: Int, val fp
  *  - PISTA: nuestra grabación va como pista de audio de la propia lista de Twitch y comparte su reloj (lo normal).
  *  - COMBINADA: dos fuentes unidas, cada una con su reloj; respaldo si la lista de Twitch no admite el modo anterior.
  *  - TWITCH: solo Twitch (sin grabación, por elección del usuario, o mientras se cruza un hueco de la grabación).
+ *
+ * Es el motor del reproductor único: el reproductor es el del servicio de Xtra ([MotorServicio]), que llega al
+ * conectarse ([player] es null hasta entonces); la grabación y qué suena en cada momento, de [AudioServidor], lo mismo
+ * que en el móvil.
  */
 @OptIn(UnstableApi::class)
 class EstadoReproductor(
@@ -120,6 +122,10 @@ class EstadoReproductor(
         private set
     var terminado by mutableStateOf(false)
 
+    /** Xtra ha vuelto a coger el reproductor del servicio (la interfaz de móvil abierta en la tele): hay que salir. */
+    var cerrado by mutableStateOf(false)
+        private set
+
     /** Hay grabación del servidor utilizable para este vídeo. */
     var hayServidor by mutableStateOf(grabacion != null)
 
@@ -141,15 +147,16 @@ class EstadoReproductor(
     private var negadasTwitch: List<Negada> = emptyList()
 
     private var modo = Modo.TWITCH
-    private var huecos: List<Tramo> = emptyList()
-    private var lista: ListaAudio? = null
+    private var audio: AudioServidor? = null
+    private var eleccion: EleccionAudio? = null
     private var grupoServidor: TrackGroup? = null
     private var grupoTwitch: TrackGroup? = null
     private var objetivo: Long? = null
     private var trabajoSalto: Job? = null
     private var trabajoCarga: Job? = null
     private var ultimoGuardado = 0L
-    private var falloServidor = false
+    /** No se pudo pedir la grabación al abrir el vídeo (el servidor no respondía): no se vuelve a pedir. */
+    private var sinGrabacion = false
     private var liberado = false
 
     private val http = DefaultDataSource.Factory(
@@ -161,34 +168,19 @@ class EstadoReproductor(
             .setReadTimeoutMs(20000),
     )
 
-    val player: ExoPlayer = Depuracion.preparar(context, ExoPlayer.Builder(context))
-        // Lo último visto se guarda: volver atrás con las flechas no baja otra vez vídeo ni audio (Saltos).
-        .setLoadControl(
-            DefaultLoadControl.Builder()
-                // «Carga del vídeo» (Ajustes → Reproductor → Avanzado).
-                .setBufferDurationsMs(ajustes.carga.minimoMs, ajustes.carga.maximoMs, ajustes.carga.empezarMs, ajustes.carga.trasParonMs)
-                .setBackBuffer(Saltos.ATRAS_MS, true)
-                .build()
-        )
-        // «Pausar solo»: cuando otra app pone sonido y al quitar los auriculares.
-        .setAudioAttributes(
-            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
-            ajustes.pausarConOtraApp,
-        )
-        .setHandleAudioBecomingNoisy(ajustes.pausarSinAuriculares)
-        .setTrackSelector(
-            DefaultTrackSelector(context).apply {
-                setParameters(
-                    buildUponParameters()
-                        // El 1440p va en HEVC y el resto en H.264: se permite pasar de uno a otro según la conexión.
-                        .setAllowVideoMixedMimeTypeAdaptiveness(true)
-                        // La interfaz de la tele es de 1080p aunque el panel sea 4K: no limitar el vídeo a ese tamaño.
-                        .clearViewportSizeConstraints()
-                )
-            }
-        )
-        .build()
-        .let(Depuracion::vigilar)
+    /** El reproductor del servicio de Xtra; null hasta que se conecta (unos milisegundos al abrir). */
+    var player by mutableStateOf<ExoPlayer?>(null)
+        private set
+
+    private val conexion = MotorServicio.Conexion(
+        context,
+        alConectar = ::enganchar,
+        alFallar = {
+            error = "No se ha podido reproducir el vídeo"
+            cargando = false
+        },
+        alPerder = ::perder,
+    )
 
     private val escucha = object : Player.Listener {
         override fun onTracksChanged(tracks: Tracks) {
@@ -241,16 +233,17 @@ class EstadoReproductor(
             cargando = playbackState == Player.STATE_BUFFERING || playbackState == Player.STATE_IDLE
             if (playbackState == Player.STATE_READY) {
                 reintentosVivo = 0
-                if (!enVivo && player.duration > 0) duracion = player.duration
+                val p = player
+                if (!enVivo && p != null && p.duration > 0) duracion = p.duration
             }
             terminado = playbackState == Player.STATE_ENDED
         }
 
         override fun onPlayerError(e: PlaybackException) {
             Log.w("AudioVOD", "error de reproducción en modo $modo: ${e.errorCodeName}", e)
-            if (modo != Modo.TWITCH) {
+            if (eleccion?.caer(modo != Modo.TWITCH) == true) {
                 // Si falla con nuestro audio, se sigue solo con Twitch para no dejar al usuario sin vídeo.
-                falloServidor = true
+                hayServidor = false
                 aviso = CaraReproductor.avisoSinServidor()
                 recargar()
             } else if (enVivo && reintentosVivo < 4) {
@@ -263,24 +256,41 @@ class EstadoReproductor(
         }
     }
 
-    init {
-        player.addListener(escucha)
+    /** Con el reproductor del servicio ya conectado: se prepara como lo quiere la tele y se abre el vídeo. */
+    private fun enganchar(p: ExoPlayer) {
+        if (liberado) return
+        (p.trackSelector as? DefaultTrackSelector)?.let { ts ->
+            ts.setParameters(
+                ts.buildUponParameters()
+                    // El 1440p va en HEVC y el resto en H.264: se permite pasar de uno a otro según la conexión.
+                    .setAllowVideoMixedMimeTypeAdaptiveness(true)
+                    // La interfaz de la tele es de 1080p aunque el panel sea 4K: no limitar el vídeo a ese tamaño.
+                    .clearViewportSizeConstraints()
+            )
+        }
+        // Por si Xtra lo dejó en «solo audio»: la tele siempre enseña el vídeo.
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false).build()
+        p.volume = 1f
+        p.setPlaybackSpeed(velocidad)
+        p.addListener(escucha)
+        player = p
         trabajoCarga = scope.launch { cargar(null) }
     }
 
     private fun pintarTramos() {
-        tramosBarra = CaraReproductor.tramos(tramos, hayGrabacion, huecos)
+        tramosBarra = CaraReproductor.tramos(tramos, hayGrabacion, audio?.huecos.orEmpty())
     }
 
-    private fun enHueco(pos: Long): Boolean = ListasHls.enHueco(huecos, pos / 1000.0)
-
     private fun recargar() {
+        val player = player ?: return
         val pos = objetivo ?: player.currentPosition
         trabajoCarga?.cancel()
         trabajoCarga = scope.launch { cargar(pos) }
     }
 
     private suspend fun cargar(reanudarEn: Long?) {
+        val player = player ?: return
         error = null
         cargando = true
         try {
@@ -332,38 +342,32 @@ class EstadoReproductor(
             Log.i("AudioVOD", "permiso de Twitch: sesión en la app=$sesionEnApp, sesión reconocida=${analisis.conSesion}, negadas=${negadasTwitch.size}")
             repo.guardarTramos(video.id, analisis.tramos)
 
-            if (grabacion != null && lista == null && !falloServidor) {
+            if (grabacion != null && audio == null && !sinGrabacion) {
                 try {
-                    lista = repo.listaHls(grabacion, repo.info(grabacion), video.duracion.toDouble())
-                    huecos = lista?.huecos.orEmpty()
+                    audio = AudioServidor.preparar(repo, grabacion, video.duracion.toDouble())
+                    eleccion = audio?.let { EleccionAudio(it.huecos) }
                     pintarTramos()
                 } catch (e: Exception) {
-                    falloServidor = true
+                    sinGrabacion = true
                     aviso = CaraReproductor.avisoSinServidor()
                 }
             }
-            hayServidor = lista != null && !falloServidor
-            // «Recordar dónde te quedaste» apagado: siempre por el principio.
-            val inicio = reanudarEn ?: if (desdeInicio || !ajustes.recordarPosicion) 0L else repo.posicion(video.id)
+            hayServidor = audio != null && eleccion?.caido != true
+            val inicio = reanudarEn ?: repo.inicio(video.id, ajustes, desdeInicio)
             if (liberado) return
             // Al abrirlo por donde ibas, se dice (si no hay ya un aviso más importante, como la caída del servidor).
             if (reanudarEn == null && aviso == null) aviso = CaraReproductor.avisoSeguir(inicio)
 
-            val audio = lista
-            val conServidor = hayServidor && usarServidor && audio != null && !enHueco(inicio)
-            val maestra = if (conServidor && !analisis.discontinuidades) ListasHls.maestraConAudio(analisis.maestra, FuenteAvod.URI_AUDIO) else null
+            val audio = audio
+            val conServidor = hayServidor && audio != null && eleccion?.servidor(inicio, usarServidor) == true
+            val maestra = if (conServidor) audio!!.maestra(analisis, conSoloAudio = false) else null
             val parametros = player.trackSelectionParameters.buildUpon()
                 .clearOverridesOfType(C.TRACK_TYPE_AUDIO).clearOverridesOfType(C.TRACK_TYPE_VIDEO)
             when {
                 conServidor && maestra != null -> {
                     modo = Modo.PISTA
-                    val fabrica = FuenteAvod.Fabrica(
-                        http,
-                        mapOf("maestra.m3u8" to maestra.toByteArray(), "audio.m3u8" to audio!!.texto.toByteArray()),
-                        repo.servidor,
-                        audio.marcas,
-                        repo.llave(),
-                    )
+                    val contenido = audio!!.contenido(maestra)
+                    val fabrica = FuenteAvod.Fabrica(http) { contenido }
                     player.trackSelectionParameters = parametros.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false).build()
                     player.setMediaSource(
                         HlsMediaSource.Factory(fabrica).createMediaSource(
@@ -377,7 +381,7 @@ class EstadoReproductor(
                     // Los trozos, con el permiso del aparato (sin marcas: aquí no hace falta la etiqueta).
                     val conPermiso = FuenteAvod.Fabrica(http, emptyMap(), repo.servidor, emptyMap(), repo.llave())
                     val propio = HlsMediaSource.Factory(conPermiso).createMediaSource(
-                        MediaItem.Builder().setUri(audio!!.uriDatos).setMimeType(MimeTypes.APPLICATION_M3U8).build()
+                        MediaItem.Builder().setUri(audio!!.lista.uriDatos).setMimeType(MimeTypes.APPLICATION_M3U8).build()
                     )
                     // El audio se activa en cuanto se conocen las pistas, ya con la del servidor elegida.
                     player.trackSelectionParameters = parametros.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
@@ -391,7 +395,7 @@ class EstadoReproductor(
             }
             suenaServidor = modo != Modo.TWITCH
             Depuracion.modo = modo.name
-            Log.d("AudioVOD", "carga: modo=$modo inicio=${inicio / 1000}s tramos=${tramos.size} huecos=${huecos.size}")
+            Log.d("AudioVOD", "carga: modo=$modo inicio=${inicio / 1000}s tramos=${tramos.size} huecos=${audio?.huecos?.size ?: 0}")
             player.prepare()
             if (inicio > 0 && (duracion <= 0 || inicio < duracion - 15_000)) player.seekTo(inicio)
             player.playWhenReady = true
@@ -409,6 +413,7 @@ class EstadoReproductor(
     }
 
     private fun aplicarPistas() {
+        val player = player ?: return
         val actual = player.trackSelectionParameters
         val b = actual.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
@@ -436,7 +441,7 @@ class EstadoReproductor(
 
     fun elegirVelocidad(v: Float) {
         velocidad = v
-        player.setPlaybackSpeed(v)
+        player?.setPlaybackSpeed(v)
         alCambiarVelocidad?.invoke(v)
     }
 
@@ -448,16 +453,17 @@ class EstadoReproductor(
 
     /** Se llama varias veces por segundo desde la pantalla. */
     fun tic() {
-        if (liberado) return
+        val player = player
+        if (liberado || player == null) return
         if (objetivo == null) posicion = player.currentPosition
         posicionChat = posicion
         player.videoFormat?.let { f ->
             calidadActual = "${f.height}p" + (if (f.frameRate > 31f) f.frameRate.roundToInt().toString() else "")
         }
-        // Si la grabación tiene un hueco, se cruza con el audio de Twitch y se vuelve al nuestro al salir.
-        if (hayServidor && usarServidor && huecos.isNotEmpty() && trabajoCarga?.isActive != true && objetivo == null) {
-            val deberia = !enHueco(posicion)
-            if (deberia != suenaServidor) {
+        // Si la grabación tiene un hueco, se cruza con el audio de Twitch y se vuelve al nuestro al salir (`EleccionAudio`).
+        if (hayServidor && trabajoCarga?.isActive != true && objetivo == null) {
+            if (eleccion?.hayQueCambiar(posicion, suenaServidor, usarServidor) == true) {
+                val deberia = !suenaServidor
                 Log.i("AudioVOD", "${if (deberia) "fin del hueco" else "hueco"} en el segundo ${posicion / 1000}: suena ${if (deberia) "la grabación" else "Twitch"}")
                 recargar()
             }
@@ -473,7 +479,7 @@ class EstadoReproductor(
         if (!ajustes.recordarPosicion) return
         // Al acabar el vídeo se guarda el principio, para que la próxima vez no «continúe» desde el final.
         val video = vod?.video ?: return
-        val pos = if (terminado) 0L else player.currentPosition
+        val pos = if (terminado) 0L else player?.currentPosition ?: return
         if (pos <= 0 && !desdeInicio && !terminado) return
         scope.launch { repo.guardarPosicion(video, pos) }
         // Al acabar no se le manda nada a Twitch: así no se borra lo visto (la próxima vez empieza de nuevo igual).
@@ -481,6 +487,7 @@ class EstadoReproductor(
     }
 
     fun alternar() {
+        val player = player ?: return
         if (error != null) {
             recargar()
             return
@@ -489,7 +496,7 @@ class EstadoReproductor(
     }
 
     fun pausar() {
-        player.pause()
+        player?.pause()
         guardar()
     }
 
@@ -501,7 +508,8 @@ class EstadoReproductor(
     /** Salto relativo: la primera pulsación salta ya; las que vienen seguidas se juntan en un solo salto (Saltos). */
     fun saltar(deltaMs: Long) {
         Depuracion.pulsacion(deltaMs)
-        juntador.saltar(deltaMs, objetivo ?: player.currentPosition, alPedir = ::mostrar, aplicar = ::ir)
+        val desde = objetivo ?: player?.currentPosition ?: return
+        juntador.saltar(deltaMs, desde, alPedir = ::mostrar, aplicar = ::ir)
     }
 
     /** Salto directo a [ms] (los tramos silenciados): deja sin efecto las pulsaciones pendientes. */
@@ -524,7 +532,7 @@ class EstadoReproductor(
         mostrar(destino)
         trabajoSalto?.cancel()
         trabajoSalto = scope.launch {
-            player.seekTo(destino)
+            player?.seekTo(destino)
             objetivo = null
             delay(700)
             buscando = false
@@ -546,13 +554,27 @@ class EstadoReproductor(
         tramos.lastOrNull { it.inicio < s - 5 }?.let { irA((it.inicio * 1000).toLong()) }
     }
 
+    /** Xtra se ha quedado el reproductor: se guarda por dónde iba y se sale, sin tocar lo que ahora suena en Xtra. */
+    private fun perder() {
+        guardar()
+        player?.removeListener(escucha)
+        player = null
+        cerrado = true
+    }
+
     fun liberar() {
         if (liberado) return
         guardar()
         liberado = true
         trabajoCarga?.cancel()
-        player.removeListener(escucha)
-        player.release()
+        // El reproductor es del servicio: se para y se suelta, y el servicio se cierra con él (`MotorServicio.Conexion`).
+        player?.let { p ->
+            p.removeListener(escucha)
+            p.stop()
+            p.clearMediaItems()
+        }
+        player = null
+        conexion.soltar()
     }
 }
 

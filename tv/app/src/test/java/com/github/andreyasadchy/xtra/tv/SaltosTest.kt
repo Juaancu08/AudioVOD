@@ -88,13 +88,18 @@ class SaltosTest {
         }
     }
 
-    /** Si un reproductor deja de guardar lo visto, cada salto atrás vuelve a bajar vídeo y audio (de 0,8 a 2,5 s). */
+    /**
+     * Si el reproductor deja de guardar lo visto, cada salto atrás vuelve a bajar vídeo y audio (de 0,8 a 2,5 s). Hay
+     * uno solo para la tele y el móvil, el del servicio de Xtra, y lo construye `MotorServicio.configurar`.
+     */
     @Test
-    fun losDosReproductoresGuardanLoVisto() {
+    fun elReproductorUnicoGuardaLoVisto() {
         val carpeta = "src/main/java/com/github/andreyasadchy/xtra"
-        for (archivo in listOf("$carpeta/tv/Reproductor.kt", "$carpeta/ui/player/ExoPlayerService.kt")) {
-            val codigo = File(archivo).readText()
-            assertTrue("$archivo no guarda lo ya visto (setBackBuffer con Saltos.ATRAS_MS)", codigo.contains("setBackBuffer(") && codigo.contains("Saltos.ATRAS_MS"))
-        }
+        val motor = File("$carpeta/tv/MotorServicio.kt").readText()
+        assertTrue("MotorServicio no guarda lo ya visto (setBackBuffer con Saltos.ATRAS_MS)", motor.contains("setBackBuffer(Saltos.ATRAS_MS"))
+        val servicio = File("$carpeta/ui/player/ExoPlayerService.kt").readText()
+        assertTrue("el servicio no construye su reproductor con MotorServicio.configurar", servicio.contains("MotorServicio.configurar("))
+        val tele = File("$carpeta/tv/Reproductor.kt").readText()
+        assertTrue("la tele vuelve a crear su propio reproductor en vez de usar el del servicio", !tele.contains("ExoPlayer.Builder("))
     }
 }

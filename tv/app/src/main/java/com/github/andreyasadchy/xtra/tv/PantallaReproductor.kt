@@ -219,8 +219,8 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
             miniVisible = false
         }
     }
-    LaunchedEffect(e.terminado) {
-        if (e.terminado) m.volver()
+    LaunchedEffect(e.terminado, e.cerrado) {
+        if (e.terminado || e.cerrado) m.volver()
     }
     // Cada aviso dura lo suyo: «Sigues donde lo dejaste», 4 s; la caída del servidor, 8 s (`CaraReproductor`). Se
     // cuenta desde que el vídeo ya se ve, no mientras carga detrás de la rueda.
@@ -244,8 +244,8 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
         val repeticion = ev.nativeKeyEvent.repeatCount
         when (ev.key) {
             Key.MediaPlayPause -> { if (abajo && repeticion == 0) e.alternar(); return true }
-            Key.MediaPlay -> { if (abajo) e.player.play(); return true }
-            Key.MediaPause -> { if (abajo) e.player.pause(); return true }
+            Key.MediaPlay -> { if (abajo) e.player?.play(); return true }
+            Key.MediaPause -> { if (abajo) e.player?.pause(); return true }
             Key.MediaFastForward -> { if (abajo && !e.enVivo) { e.saltar(Saltos.paso(repeticion, 30_000)); mini++ }; return true }
             Key.MediaRewind -> { if (abajo && !e.enVivo) { e.saltar(-Saltos.paso(repeticion, 30_000)); mini++ }; return true }
         }
@@ -319,8 +319,11 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                     }
                 },
                 // La pantalla solo se mantiene encendida mientras hay vídeo en marcha; en pausa puede saltar el salvapantallas,
-                // salvo con «Pantalla encendida en pausa».
-                update = { it.keepScreenOn = e.ajustes.pantallaEncendida(e.reproduciendo, e.cargando) },
+                // salvo con «Pantalla encendida en pausa». El reproductor llega del servicio al conectarse (`EstadoReproductor`).
+                update = {
+                    if (it.player !== e.player) it.player = e.player
+                    it.keepScreenOn = e.ajustes.pantallaEncendida(e.reproduciendo, e.cargando)
+                },
                 modifier = Modifier.fillMaxSize(),
             )
 
