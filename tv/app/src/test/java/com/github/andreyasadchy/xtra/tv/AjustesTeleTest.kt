@@ -36,7 +36,8 @@ class AjustesTeleTest {
             listOf(
                 "Pausar solo" to listOf("Cuando otra app pone sonido", "Al quitar los auriculares", "Pantalla encendida en pausa"),
                 "Saltos y velocidad" to listOf("Retroceder", "Avanzar", "Velocidades que se ofrecen"),
-                "Directos" to listOf("1440p cuando lo haya", "Tapar la imagen durante los anuncios"),
+                // Tapar los anuncios, escondido: el reproductor de la tele aún no los reconoce (`AjustesReproductor`).
+                "Directos" to listOf("1440p cuando lo haya"),
                 "Dónde te quedaste" to listOf("Recordar dónde te quedaste", "Olvidarlo en todos los vídeos"),
                 "Avanzado" to listOf("Carga del vídeo"),
             ),

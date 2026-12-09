@@ -106,15 +106,6 @@ import kotlinx.coroutines.launch
 
 private val Cristal = Color(0x29FFFFFF)
 
-/** Cuánto salta cada pulsación al moverse por el vídeo: al mantener la tecla, cada vez más. */
-private fun pasoSalto(repeticion: Int, primero: Long): Long = when {
-    repeticion == 0 -> primero
-    repeticion <= 10 -> 10_000
-    repeticion <= 30 -> 30_000
-    repeticion <= 60 -> 60_000
-    else -> 120_000
-}
-
 @OptIn(UnstableApi::class)
 @Composable
 fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
@@ -127,7 +118,9 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
 
     var visibles by remember { mutableStateOf(true) }
     var panel by remember { mutableStateOf(false) }
-    var chat by remember { mutableStateOf(if (directo != null) true else vod != null && m.repo.chatEnVod) }
+    // «Quitar el chat» (Ajustes → Chat): sin chat ni su botón.
+    val conChat = e.ajustes.conChat
+    var chat by remember { mutableStateOf(conChat && (directo != null || (vod != null && m.repo.chatEnVod))) }
     var actividad by remember { mutableIntStateOf(0) }
     var mini by remember { mutableIntStateOf(0) }
     var miniVisible by remember { mutableStateOf(false) }
@@ -253,8 +246,8 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
             Key.MediaPlayPause -> { if (abajo && repeticion == 0) e.alternar(); return true }
             Key.MediaPlay -> { if (abajo) e.player.play(); return true }
             Key.MediaPause -> { if (abajo) e.player.pause(); return true }
-            Key.MediaFastForward -> { if (abajo && !e.enVivo) { e.saltar(pasoSalto(repeticion, 30_000)); mini++ }; return true }
-            Key.MediaRewind -> { if (abajo && !e.enVivo) { e.saltar(-pasoSalto(repeticion, 30_000)); mini++ }; return true }
+            Key.MediaFastForward -> { if (abajo && !e.enVivo) { e.saltar(Saltos.paso(repeticion, 30_000)); mini++ }; return true }
+            Key.MediaRewind -> { if (abajo && !e.enVivo) { e.saltar(-Saltos.paso(repeticion, 30_000)); mini++ }; return true }
         }
         if (!visibles) {
             when (ev.key) {
@@ -262,7 +255,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                     if (abajo) {
                         if (e.enVivo) visibles = true
                         else {
-                            val paso = pasoSalto(repeticion, 10_000)
+                            val paso = Saltos.paso(repeticion, e.ajustes.retrocederMs)
                             e.saltar(-paso); mini++
                             destello = Salto(mini, false, (paso / 1000).toInt())
                         }
@@ -273,7 +266,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                     if (abajo) {
                         if (e.enVivo) visibles = true
                         else {
-                            val paso = pasoSalto(repeticion, 10_000)
+                            val paso = Saltos.paso(repeticion, e.ajustes.avanzarMs)
                             e.saltar(paso); mini++
                             destello = Salto(mini, true, (paso / 1000).toInt())
                         }
@@ -325,8 +318,9 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                         player = e.player
                     }
                 },
-                // La pantalla solo se mantiene encendida mientras hay vídeo en marcha; en pausa puede saltar el salvapantallas.
-                update = { it.keepScreenOn = e.reproduciendo || e.cargando },
+                // La pantalla solo se mantiene encendida mientras hay vídeo en marcha; en pausa puede saltar el salvapantallas,
+                // salvo con «Pantalla encendida en pausa».
+                update = { it.keepScreenOn = e.ajustes.pantallaEncendida(e.reproduciendo, e.cargando) },
                 modifier = Modifier.fillMaxSize(),
             )
 
@@ -398,19 +392,19 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             if (e.tramos.isNotEmpty()) BotonCristal(Ico.TramoAnterior, "Tramo silenciado anterior", { e.tramoAnterior() })
-                            if (!e.enVivo) BotonCristal(Ico.Atrasar, "Atrás 10 s", { e.saltar(-10_000) })
+                            if (!e.enVivo) BotonCristal(Ico.Atrasar, "Atrás ${e.ajustes.retrocederMs / 1000} s", { e.saltar(-e.ajustes.retrocederMs) })
                             BotonCristal(
                                 if (e.reproduciendo) Ico.Pausa else Ico.Play, if (e.reproduciendo) "Pausa" else "Reproducir",
                                 { e.alternar() }, foco = focoPausa, tam = 64,
                             )
-                            if (!e.enVivo) BotonCristal(Ico.Adelantar, "Adelante 10 s", { e.saltar(10_000) })
+                            if (!e.enVivo) BotonCristal(Ico.Adelantar, "Adelante ${e.ajustes.avanzarMs / 1000} s", { e.saltar(e.ajustes.avanzarMs) })
                             if (e.tramos.isNotEmpty()) BotonCristal(Ico.TramoSiguiente, "Tramo silenciado siguiente", { e.tramoSiguiente() })
                         }
                         Row(
                             Modifier.align(Alignment.CenterEnd),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            if (directo != null || vod != null) {
+                            if (conChat && (directo != null || vod != null)) {
                                 BotonCristal(Ico.Chat, if (chat) "Ocultar chat" else "Mostrar chat", {
                                     chat = !chat
                                     if (vod != null) m.repo.chatEnVod = chat
@@ -655,7 +649,7 @@ private fun ZonaBarra(
                     .onKeyEvent { ev ->
                         if (ev.type != KeyEventType.KeyDown) return@onKeyEvent false
                         // Una pulsación salta 30 s; manteniendo la tecla, el salto crece hasta ir por minutos.
-                        val paso = pasoSalto(ev.nativeKeyEvent.repeatCount, 30_000)
+                        val paso = Saltos.paso(ev.nativeKeyEvent.repeatCount, 30_000)
                         when (ev.key) {
                             Key.DirectionLeft -> { e.saltar(-paso); alTocar(); true }
                             Key.DirectionRight -> { e.saltar(paso); alTocar(); true }
@@ -728,8 +722,6 @@ private fun Miniaturita(v: VistaPrevia, hojas: Map<Int, ImageBitmap>, posMs: Lon
     }
 }
 
-private val velocidades = listOf(1f to "1×", 1.25f to "1,25×", 1.5f to "1,5×", 2f to "2×")
-
 /** Calidad, audio y velocidad en un panel flotante sobre la tuerca (`TeleReproOpciones`). */
 @Composable
 private fun TarjetaOpciones(e: EstadoReproductor, foco: FocusRequester, cerrar: () -> Unit) {
@@ -777,15 +769,22 @@ private fun TarjetaOpciones(e: EstadoReproductor, foco: FocusRequester, cerrar: 
         }
         if (!e.enVivo) {
             TituloOpciones("Velocidad")
-            // Al bajar a la fila, el foco cae en la velocidad elegida (`TeleReproOpciones`), no en la que pille debajo.
+            // Las que se ofrecen en Ajustes, de cuatro en cuatro. Al bajar a ellas, el foco cae en la elegida
+            // (`TeleReproOpciones`), no en la que pille debajo.
+            val velocidades = e.ajustes.velocidades
             val focos = remember { velocidades.map { FocusRequester() } }
-            val elegida = velocidades.indexOfFirst { it.first == e.velocidad }.coerceAtLeast(0)
-            Row(Modifier.focusRestorer(focos[elegida]).focusGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for ((i, par) in velocidades.withIndex()) {
-                    val (v, nombre) = par
-                    Velocidad(nombre, e.velocidad == v, Modifier.weight(1f).focusRequester(focos[i])) {
-                        e.elegirVelocidad(v)
-                        cerrar()
+            val elegida = velocidades.indexOf(e.velocidad).takeIf { it >= 0 } ?: velocidades.indexOf(1f).coerceAtLeast(0)
+            Column(Modifier.focusRestorer(focos[elegida]).focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (fila in velocidades.withIndex().chunked(4)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for ((i, v) in fila) {
+                            Velocidad(AjustesReproductor.nombreVelocidad(v), e.velocidad == v, Modifier.weight(1f).focusRequester(focos[i])) {
+                                e.elegirVelocidad(v)
+                                cerrar()
+                            }
+                        }
+                        // La última fila, con huecos: cada velocidad, del mismo ancho que las de arriba.
+                        repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }

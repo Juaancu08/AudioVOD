@@ -7,6 +7,15 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-09 · Los ajustes, conectados al reproductor de la tele (Móvil nuevo 39)
+
+- En la tele, los ajustes del reproductor hacen ya lo que dicen: los saltos de atrás y adelante, las velocidades del
+  engranaje, la calidad con la que empieza cada vídeo (y la última que eliges se recuerda), pausar cuando otra app pone
+  sonido o al quitar los auriculares, la pantalla encendida en pausa, recordar dónde te quedaste, la carga del vídeo y
+  de los directos, y quitar el chat.
+- En los Ajustes de la tele ya no salen tapar los anuncios, el ancho del chat con el móvil tumbado ni seguir en el chat
+  en segundo plano, que allí no hacían nada; ni «Solo audio» y «Solo el chat» en la calidad al empezar.
+
 ## 2026-12-09 · Actualizaciones que llegan solas (Actualizaciones solas 10 a 13)
 
 - La tele, el Chromecast y el móvil miran cada 6 horas si hay versión nueva, la descargan y la instalan solos al salir

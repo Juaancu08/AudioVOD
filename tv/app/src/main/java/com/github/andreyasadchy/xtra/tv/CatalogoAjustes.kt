@@ -97,6 +97,8 @@ object CatalogoAjustes {
         requisito: Requisito? = null,
         /** Lo que se cambie se ve en toda la app: la pantalla de debajo se vuelve a crear. */
         val rehaceLaDeDebajo: Boolean = false,
+        /** Las opciones que en la tele no se ofrecen (valores guardados), porque allí no sirven. */
+        val soloMovil: Set<String> = emptySet(),
     ) : Ajuste(clave, titulo, explicacion, ico, requisito) {
         override val deFabrica get() = valor
     }
@@ -113,7 +115,8 @@ object CatalogoAjustes {
         /** Si se puede dejar vacío, lo que se enseña entonces. */
         val vacio: String? = null,
         val efecto: Efecto? = null,
-    ) : Ajuste(clave, titulo, explicacion, ico, null) {
+        requisito: Requisito? = null,
+    ) : Ajuste(clave, titulo, explicacion, ico, requisito) {
         override val deFabrica get() = valor
     }
 
@@ -255,7 +258,8 @@ object CatalogoAjustes {
                 "Directos",
                 listOf(
                     Propio(Propia.CALIDAD_2K, "1440p cuando lo haya", "Apágalo si el móvil se traba con esa calidad", C.TOKEN_SUPPORTED_CODECS),
-                    Interruptor(C.PLAYER_HIDE_ADS, "Tapar la imagen durante los anuncios", false, "El sonido del anuncio sigue", Ico.VideoTachado),
+                    // En la tele no: su reproductor no reconoce aún los anuncios (apuntado en `docs/TAREAS.md`).
+                    Interruptor(C.PLAYER_HIDE_ADS, "Tapar la imagen durante los anuncios", false, "El sonido del anuncio sigue", Ico.VideoTachado, Requisito.MOVIL),
                     Interruptor(C.PLAYER_SHOW_STREAM_NOTIFICATION_SEEKBAR, "Barra de avance en la notificación", true, null, Ico.Campana, Requisito.MOVIL),
                 ),
             ),
@@ -397,7 +401,7 @@ object CatalogoAjustes {
                 "Al ver un vídeo",
                 listOf(
                     Interruptor("chat_disable", "Quitar el chat", false, "No se conecta ni se ve"),
-                    Interruptor("player_keep_chat_open", "Seguir conectado con la app en segundo plano", false),
+                    Interruptor("player_keep_chat_open", "Seguir conectado con la app en segundo plano", false, requisito = Requisito.MOVIL),
                     Interruptor("chat_recent", "Cargar los mensajes de antes de entrar", true),
                     Numero("chat_recent_limit", "Cuántos mensajes de antes", "100", "", entero = true, minimo = 1.0, maximo = 800.0),
                     Numero("chat_limit", "Mensajes que se guardan a la vez", "600", "", "Los más viejos se van quitando", entero = true, minimo = 1.0, maximo = 1000.0),
@@ -411,7 +415,7 @@ object CatalogoAjustes {
                     Numero("chat_emote_size", "Emotes", "29.5", "", decimales = true, minimo = 1.0),
                     Numero("chat_badge_size", "Insignias", "18.5", "", decimales = true, minimo = 1.0),
                     Numero("chat_gif_size", "GIF", "79.5", "", decimales = true, minimo = 1.0),
-                    Numero("chatWidth", "Ancho con el móvil tumbado", "30", "%", "Lo que ocupa de la pantalla", entero = true, minimo = 0.0, maximo = 100.0, efecto = Efecto.ANCHO_DEL_CHAT),
+                    Numero("chatWidth", "Ancho con el móvil tumbado", "30", "%", "Lo que ocupa de la pantalla", entero = true, minimo = 0.0, maximo = 100.0, efecto = Efecto.ANCHO_DEL_CHAT, requisito = Requisito.MOVIL),
                 ),
             ),
             Bloque(
@@ -549,7 +553,8 @@ object CatalogoAjustes {
             Bloque(
                 "Reproducción",
                 listOf(
-                    Eleccion(C.PLAYER_DEFAULT_QUALITY, "Calidad al empezar", "saved", calidades, Ico.Video),
+                    // Solo audio y solo el chat, en la tele no: su reproductor siempre enseña el vídeo (`AjustesReproductor`).
+                    Eleccion(C.PLAYER_DEFAULT_QUALITY, "Calidad al empezar", "saved", calidades, Ico.Video, soloMovil = AjustesReproductor.SOLO_MOVIL),
                     Eleccion(C.PLAYER_DEFAULT_CELLULAR_QUALITY, "Calidad con datos móviles", "saved", calidades, Ico.Senal, requisito = Requisito.MOVIL),
                     Interruptor(C.PLAYER_BACKGROUND_AUDIO, "Seguir sonando al salir de la app", true, null, Ico.Auriculares, Requisito.MOVIL),
                     Interruptor(C.PLAYER_BACKGROUND_AUDIO_LOCKED, "Seguir sonando con la pantalla apagada", true, null, Ico.Candado, Requisito.MOVIL),

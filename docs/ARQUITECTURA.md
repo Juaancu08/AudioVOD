@@ -95,8 +95,9 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 3. `ListasHls.maestraConAudio()` añade esa pista a la lista maestra de Twitch y `FuenteAvod` sirve las listas
    `avod://` y los trozos con su etiqueta ID3.
 4. El reproductor de la tele va en tres piezas, para que luego sirvan de cara de la tele del reproductor único:
-   el motor, `EstadoReproductor` (`Reproductor.kt`, sin nada de pantalla), lleva calidades, velocidad, saltos, tramos
-   (con su color, `tramosBarra`), avisos y la posición guardada; `CaraReproductor` (sin Android, probado en el PC)
+   el motor, `EstadoReproductor` (`Reproductor.kt`, sin nada de pantalla), lleva calidades, velocidad, saltos,
+   tramos (con su color, `tramosBarra`), avisos y la posición guardada, y lee al abrir cada vídeo los Ajustes del
+   reproductor (`AjustesReproductor`, sin Android y probado en el PC, para que el móvil lo reutilice); `CaraReproductor` (sin Android, probado en el PC)
    decide cómo se cuenta (los tramos recuperados o sin grabación, la leyenda, los avisos y su duración); y
    `PantallaReproductor.kt` solo lo pinta.
 5. En el móvil, `AvodMovil.preparar()` hace lo mismo dentro del reproductor de Xtra (`ExoPlayerService.kt`). Las
@@ -156,6 +157,13 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   mira `cumple`; `AjustesTeleTest` vigila con él que salga lo de las láminas de Design). Los ajustes de Xtra ya no
   se abren nunca: sus menús llevan a estos. Un ajuste nuevo va en el catálogo; la prueba `CatalogoAjustesTest` avisa si
   Xtra trae uno que no está.
+- **Ajustes del reproductor, en el reproductor:** `AjustesReproductor` (lo pide `Repositorio.ajustesReproductor()`) lee
+  del catálogo y de lo guardado los saltos, las velocidades, la calidad al empezar (y guarda la última que se usa), el
+  1440p (`codecs`, el único sitio de lo nuestro que lo lee; Xtra lo lee por su cuenta), pausar solo, la pantalla encendida, dónde te quedaste, la carga del vídeo
+  y de los directos, y quitar el chat. Hoy lo usa el reproductor de la tele; el reproductor único del móvil lo
+  reutilizará. Lo que el reproductor de la tele no puede hacer va con `Requisito.MOVIL` en el catálogo (no sale en la
+  tele), y las opciones de una elección que allí no sirven, en `Eleccion.soloMovil`. Cuánto salta cada pulsación al
+  mantener la tecla: `Saltos.paso`.
 - **Audio en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos), dice qué suena (`suena`, «Audio
   completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` y marca las tarjetas con `etiquetar()`.
 - **Actualizaciones de la extensión:** `actualizar.ps1` (dentro de la extensión) y la tarea de Windows que crea

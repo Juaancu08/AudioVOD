@@ -212,6 +212,12 @@ app le faltaba el permiso de Android para actualizarse sin preguntar. Ahora la t
 descargan la versión nueva y la instalan solas al salir de la app; si GitHub no deja mirar, van por su página (sin
 cupo), y la extensión igual. El instalador de la extensión ya no da por hecho que está en Chrome. Sin publicar.
 
+**Lote «Los ajustes, conectados al reproductor de la tele» (2026-12-09, Móvil nuevo 39):** cada ajuste del reproductor
+que sale en los Ajustes de la tele cambia ya lo que hace su reproductor (saltos, velocidades, calidad al empezar, 1440p,
+pausar solo, pantalla encendida, dónde te quedaste, carga del vídeo, directos y quitar el chat); los tres que allí no se
+pueden conectar bien, escondidos (pregunta 9). La lectura de los ajustes vive en el motor, lista para el reproductor
+único. Sin publicar. Qué mirar, en la nota de Móvil nuevo 39.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -240,6 +246,18 @@ cupo), y la extensión igual. El instalador de la extensión ya no da por hecho 
    (aunque esté en pausa o sonando en segundo plano): entonces espera a que se cierre. La cabecera de la tele dice
    «0.4.1 se instala al salir». Si el aparato no deja instalar sin preguntar, el móvil avisa una vez por versión. La
    extensión, si no puede mirar, lo dice en su ventana («No se pudo mirar si hay versión nueva» y el motivo).
+9. Decidido provisionalmente en el lote «Los ajustes, conectados al reproductor de la tele» (dormías; cámbialo si no te
+   gusta): en los Ajustes de la tele ya no salen «Tapar la imagen durante los anuncios» (el reproductor de la tele aún
+   no reconoce los anuncios: queda apuntado, Móvil nuevo 41), «Ancho con el móvil tumbado» y «Seguir conectado con la
+   app en segundo plano» del chat (en la tele no hay móvil tumbado ni segundo plano); y en «Calidad al empezar» no se
+   ofrecen «Solo audio» ni «Solo el chat». Con «La última que usaste» y ninguna usada aún, empieza en automática (el
+   móvil empezaría en 720p60). Los saltos de Ajustes son los de las flechas con los controles ocultos y los botones de
+   atrás y adelante; moverse por la barra y las teclas de avance rápido siguen saltando 30 s. La carga del vídeo de
+   fábrica (como poco 15 s por adelantado, como en el móvil) ahora vale también en la tele, que antes cargaba siempre 50 s.
+   Con lo de fábrica, como en el móvil, la tele ya no se pausa cuando otra app pone sonido (antes sí) y en los directos
+   va 2 s por detrás (antes, lo que pedía Twitch). Mantener una flecha en la barra ya no baja a saltos de 10 s tras el
+   primero de 30. El engranaje enseña todas las velocidades de Ajustes en filas de cuatro (antes, cuatro fijas) y los
+   botones dicen los segundos elegidos: un retoque de lo aprobado en Design, sin lámina nueva.
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -682,14 +700,28 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > desviado, sin borrarlo, como los Ajustes, y se quitan los enganches de `AvodMovil`. Va después de los lotes de la
   > tele (aprovecha su reproductor ya rediseñado), con propuesta en Design. Unos 1 o 2 lotes. Hecho cuando la tele y el
   > móvil reproducen con el mismo motor y las dos pantallas aprobadas, sin perder nada de lo de hoy.
-- [ ] Tele · Los ajustes del reproductor, conectados al reproductor de la tele
+- [~] Tele · Los ajustes del reproductor, conectados al reproductor de la tele
   > Decidido por ti el 2026-12-08 (`docs/PLAN.md`, «Los ajustes del reproductor, de verdad en la tele»); antes estaba
   > dentro de «La tele con los mismos colores y formas». Hecho cuando los ajustes del reproductor que salen en los
   > Ajustes de la tele (saltos, velocidades, calidad al empezar…) cambian de verdad lo que hace su reproductor.
+  > Conectados, cada uno con su prueba (`AjustesReproductorTest`): Retroceder y Avanzar, Velocidades que se ofrecen,
+  > Calidad al empezar (y la última que usaste se recuerda), los tres de «Pausar solo», Recordar dónde te quedaste,
+  > Carga del vídeo (también la de los directos) y Quitar el chat; el 1440p y lo demás del chat ya funcionaban (el
+  > 1440p ahora se lee en el mismo sitio). Falta ver con un directo de verdad que ir 2 s por detrás no da parones
+  > (cuando puedas). Escondidos en la tele los que no se pueden conectar bien (pregunta 9 de «Espera por ti»). Para ti, con la
+  > versión nueva, en la tele: en Ajustes → Reproductor pon Retroceder en 5 y abre un VOD: el botón dice «Atrás 5 s» y la
+  > flecha izquierda con los controles ocultos salta 5 s; el engranaje enseña todas las velocidades de Ajustes (once, en
+  > tres filas); elige 480p en el engranaje, sal y abre otro vídeo: empieza en 480p; con «Recordar dónde te quedaste»
+  > apagado, un vídeo empezado vuelve a empezar por el principio; con Chat → «Quitar el chat», no hay chat ni su botón.
 - [ ] Tele · En la portada del Inicio, «N min recuperados en N tramos» cuenta también lo que no tiene grabación
   > Visto en el lote B (2026-12-09) con una grabación de prueba de los primeros 10 minutos: la portada decía «17 min
   > recuperados en 4 tramos», y el reproductor, bien, «1 recuperado y 3 sin grabación». Hecho cuando la portada cuenta
   > como el reproductor (`CaraReproductor`), con lo que la grabación cubre de verdad.
+- [ ] Tele · «Tapar la imagen durante los anuncios», también en la tele
+  > Visto en el lote «Los ajustes, conectados al reproductor de la tele» (2026-12-09): el reproductor de la tele no
+  > reconoce los anuncios de un directo, así que la fila está escondida allí. Hecho cuando la tele reconoce los
+  > anuncios como el móvil (la lista del directo los marca), tapa la imagen mientras duran y la fila vuelve a salir.
+  > Necesita un directo con anuncios para probarlo. Mejor dentro del reproductor único.
 
 ## Servidor
 

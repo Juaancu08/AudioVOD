@@ -15,6 +15,21 @@ object Saltos {
     /** Las pulsaciones que llegan con menos de esto entre sí se juntan en un solo salto. */
     const val JUNTAR_MS = 300L
 
+    /**
+     * Cuánto salta una pulsación en la tele: la primera, [primero] (el salto de Ajustes, o el de la barra); al mantener
+     * la tecla ([repeticion] es la cuenta de Android), cada vez más, sin bajar nunca de [primero].
+     */
+    fun paso(repeticion: Int, primero: Long): Long = maxOf(
+        primero,
+        when {
+            repeticion == 0 -> primero
+            repeticion <= 10 -> 10_000
+            repeticion <= 30 -> 30_000
+            repeticion <= 60 -> 60_000
+            else -> 120_000
+        },
+    )
+
     /** Cuánto esperar antes de aplicar un salto pedido en [ahoraMs], si el anterior se pidió en [anteriorMs]. */
     fun espera(ahoraMs: Long, anteriorMs: Long?): Long =
         if (anteriorMs == null || ahoraMs - anteriorMs >= JUNTAR_MS) 0L else JUNTAR_MS

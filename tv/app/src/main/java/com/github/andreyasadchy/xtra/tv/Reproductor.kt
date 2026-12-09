@@ -61,6 +61,12 @@ class EstadoReproductor(
 ) {
     private enum class Modo { PISTA, COMBINADA, TWITCH }
 
+    /** Los Ajustes del reproductor, leídos al abrir el vídeo: lo que hace aquí cada uno, en [AjustesReproductor]. */
+    val ajustes: AjustesReproductor = repo.ajustesReproductor()
+
+    /** La calidad al empezar ya se ha puesto (solo la primera vez que llegan las calidades). */
+    private var calidadPuesta = false
+
     var posicion by mutableLongStateOf(0L)
     private val vod = medio as? Medio.Vod
     private val grabacion: Grabacion? = vod?.grabacion
@@ -157,11 +163,19 @@ class EstadoReproductor(
 
     val player: ExoPlayer = Depuracion.preparar(context, ExoPlayer.Builder(context))
         // Lo último visto se guarda: volver atrás con las flechas no baja otra vez vídeo ni audio (Saltos).
-        .setLoadControl(DefaultLoadControl.Builder().setBackBuffer(Saltos.ATRAS_MS, true).build())
+        .setLoadControl(
+            DefaultLoadControl.Builder()
+                // «Carga del vídeo» (Ajustes → Reproductor → Avanzado).
+                .setBufferDurationsMs(ajustes.carga.minimoMs, ajustes.carga.maximoMs, ajustes.carga.empezarMs, ajustes.carga.trasParonMs)
+                .setBackBuffer(Saltos.ATRAS_MS, true)
+                .build()
+        )
+        // «Pausar solo»: cuando otra app pone sonido y al quitar los auriculares.
         .setAudioAttributes(
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
-            true,
+            ajustes.pausarConOtraApp,
         )
+        .setHandleAudioBecomingNoisy(ajustes.pausarSinAuriculares)
         .setTrackSelector(
             DefaultTrackSelector(context).apply {
                 setParameters(
@@ -200,6 +214,11 @@ class EstadoReproductor(
             grupoServidor = servidor
             grupoTwitch = twitch
             calidades = vistas.sortedWith(compareByDescending<Calidad> { it.alto }.thenByDescending { it.fps }.thenByDescending { it.bitrate })
+            // «Calidad al empezar», la primera vez que se conocen las calidades.
+            if (!calidadPuesta && calidades.isNotEmpty()) {
+                calidadPuesta = true
+                ajustes.calidadInicial(calidades.map { it.alto to it.fps })?.let { calidadFija = calidades[it] }
+            }
             negadas = (negadasTwitch + noTele).distinctBy { it.nombre }.filter { n -> vistas.none { it.nombre == n.nombre } }
             Log.i(
                 "AudioVOD",
@@ -273,7 +292,16 @@ class EstadoReproductor(
                     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                         .clearOverridesOfType(C.TRACK_TYPE_AUDIO).clearOverridesOfType(C.TRACK_TYPE_VIDEO)
                         .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false).build()
-                    player.setMediaSource(HlsMediaSource.Factory(http).createMediaSource(MediaItem.fromUri(url)))
+                    // «Carga del vídeo» → En directo: cuánto ir por detrás y entre qué velocidades corregir.
+                    val d = ajustes.directo
+                    val vivo = MediaItem.LiveConfiguration.Builder().apply {
+                        d.retrasoMs?.let { setTargetOffsetMs(it) }
+                        d.velocidadMinima?.let { setMinPlaybackSpeed(it) }
+                        d.velocidadMaxima?.let { setMaxPlaybackSpeed(it) }
+                    }.build()
+                    player.setMediaSource(
+                        HlsMediaSource.Factory(http).createMediaSource(MediaItem.Builder().setUri(url).setLiveConfiguration(vivo).build())
+                    )
                     player.prepare()
                     player.playWhenReady = true
                     return
@@ -315,7 +343,8 @@ class EstadoReproductor(
                 }
             }
             hayServidor = lista != null && !falloServidor
-            val inicio = reanudarEn ?: if (desdeInicio) 0L else repo.posicion(video.id)
+            // «Recordar dónde te quedaste» apagado: siempre por el principio.
+            val inicio = reanudarEn ?: if (desdeInicio || !ajustes.recordarPosicion) 0L else repo.posicion(video.id)
             if (liberado) return
             // Al abrirlo por donde ibas, se dice (si no hay ya un aviso más importante, como la caída del servidor).
             if (reanudarEn == null && aviso == null) aviso = CaraReproductor.avisoSeguir(inicio)
@@ -401,6 +430,8 @@ class EstadoReproductor(
     fun elegirCalidad(c: Calidad?) {
         calidadFija = c
         aplicarPistas()
+        // «Calidad al empezar: la última que usaste».
+        ajustes.calidadQueGuardar(c?.nombre)?.let(repo::guardarCalidad)
     }
 
     fun elegirVelocidad(v: Float) {
@@ -438,6 +469,8 @@ class EstadoReproductor(
     /** Guarda la posición en el aparato y la manda a tu cuenta de Twitch ([forzar]: al pausar o cerrar, ya). */
     fun guardar(forzar: Boolean = true) {
         ultimoGuardado = System.currentTimeMillis()
+        // «Recordar dónde te quedaste» apagado: no se guarda ni en el aparato ni en Twitch (como el móvil).
+        if (!ajustes.recordarPosicion) return
         // Al acabar el vídeo se guarda el principio, para que la próxima vez no «continúe» desde el final.
         val video = vod?.video ?: return
         val pos = if (terminado) 0L else player.currentPosition

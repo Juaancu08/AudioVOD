@@ -312,9 +312,16 @@ class Repositorio(private val context: Context) {
         get() = propias.getBoolean("chat_vod", true)
         set(v) = propias.edit { putBoolean("chat_vod", v) }
 
+    /** Los ajustes del reproductor, leídos ahora (`AjustesReproductor`): el motor los toma al abrir cada vídeo. */
+    fun ajustesReproductor(): AjustesReproductor = AjustesReproductor.de(context.prefs().all)
+
+    /** La calidad elegida en el reproductor, para «Calidad al empezar: la última que usaste» (`AjustesReproductor`). */
+    fun guardarCalidad(nombre: String) = context.prefs().edit { putString(C.PLAYER_QUALITY, nombre) }
+
+    /** «1440p cuando lo haya» (la fila de Ajustes): los formatos que se piden a Twitch. */
     var permitirHevc: Boolean
-        get() = context.prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264") != "h264"
-        set(v) = context.prefs().edit { putString(C.TOKEN_SUPPORTED_CODECS, if (v) "av1,h265,h264" else "h264") }
+        get() = ajustesReproductor().con1440
+        set(v) = context.prefs().edit { putString(C.TOKEN_SUPPORTED_CODECS, if (v) AjustesReproductor.CODECS_CON_1440 else AjustesReproductor.SOLO_H264) }
 
     private fun miniatura(url: String?, ancho: Int = 640, alto: Int = 360): String? = url
         ?.replace("%{width}", ancho.toString())?.replace("%{height}", alto.toString())
@@ -510,7 +517,7 @@ class Repositorio(private val context: Context) {
     /** Dirección del archivo de un clip, en la mejor calidad que haya. */
     suspend fun urlClip(slug: String): String? =
         xtra.playerRepository.loadClipQualities(
-            C.OKHTTP, cabeceras(), slug, context.prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264"), false
+            C.OKHTTP, cabeceras(), slug, ajustesReproductor().codecs, false
         )?.filter { !it.url.isNullOrBlank() }?.maxByOrNull { it.resolution ?: 0 }?.url
 
     /*
@@ -523,13 +530,13 @@ class Repositorio(private val context: Context) {
     suspend fun urlDirecto(login: String): String = xtra.playerRepository.loadStreamPlaylistUrl(
         context, C.OKHTTP, cabeceras(), login,
         context.prefs().getString(C.TOKEN_PLATFORM, "web"), context.prefs().getString(C.TOKEN_PLAYER_TYPE, "site"),
-        context.prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264"),
+        ajustesReproductor().codecs,
         false, null, null, null, null, 3000, false,
     )
 
     /** Lista maestra del VOD en Twitch y las calidades de reserva que trae su permiso (las usa el móvil). */
     suspend fun listaVod(videoId: String): Pair<String, List<String>> = xtra.playerRepository.loadVideoPlaylistUrl(
-        C.OKHTTP, cabeceras(), videoId, context.prefs().getString(C.TOKEN_SUPPORTED_CODECS, "av1,h265,h264"), false
+        C.OKHTTP, cabeceras(), videoId, ajustesReproductor().codecs, false
     )
 
     /** Dirección de la lista maestra del VOD en Twitch. */

@@ -307,6 +307,7 @@ fun FilaEleccion(a: Eleccion, forma: ListItemShapes, alCambiar: () -> Unit = {})
     val deFabrica = remember { a.recurso?.let(context::getString) ?: a.valor }
     var valor by remember { mutableStateOf(prefs.getString(a.clave, deFabrica) ?: deFabrica) }
     var abierto by rememberSaveable { mutableStateOf(false) }
+    val tele = LocalAjustesTele.current
     Fila(
         a.ico, a.titulo, listOfNotNull(a.opciones.firstOrNull { it.first == valor }?.second ?: valor, a.explicacion).joinToString(" · "), forma,
         pulsar = Pulsar.Tocar { abierto = true },
@@ -317,7 +318,7 @@ fun FilaEleccion(a: Eleccion, forma: ListItemShapes, alCambiar: () -> Unit = {})
             title = { Text(a.titulo) },
             text = {
                 Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
-                    a.opciones.forEach { (v, nombre) ->
+                    a.opciones.filter { !tele || it.first !in a.soloMovil }.forEach { (v, nombre) ->
                         Row(
                             Modifier
                                 .fillMaxWidth()
