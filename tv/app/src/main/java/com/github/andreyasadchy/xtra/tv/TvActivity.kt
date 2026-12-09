@@ -69,7 +69,8 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         app, viewModelScope,
         "Para actualizarse, Reswitch necesita permiso para instalar apps. Dáselo en los ajustes de la tele (Apps → Acceso especial).",
     )
-    val actualizacion get() = version.nueva
+    /** El número de la versión nueva que se sabe, buscada a mano (Ajustes) o sola (`ActualizacionSola`). */
+    val actualizacion get() = version.nueva?.numero ?: ActualizacionSola.nueva
     /**
      * Lo último que Twitch dijo que has visto con tu cuenta (en la web, la tele o el móvil). Va antes que todo lo que
      * se inicia al crear el modelo, porque `refrescar()` ya lo usa.
@@ -103,7 +104,6 @@ class Modelo(app: Application) : AndroidViewModel(app) {
 
     init {
         refrescar()
-        buscarActualizacion()
     }
 
     fun abrir(p: Pantalla) {
@@ -129,9 +129,6 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     fun reproducir(clip: Clip) {
         abrir(Pantalla.Reproductor(Medio.Recorte(clip)))
     }
-
-    fun buscarActualizacion() = version.buscar()
-
 
     /** Lo llama la actividad al volver a primer plano. */
     fun alVolver() = version.alVolver()
@@ -312,6 +309,8 @@ class TvActivity : AppCompatActivity(), AnfitrionChat {
     override fun onCreate(savedInstanceState: Bundle?) {
         // No se restaura el estado: el chat incrustado es un fragmento de Xtra que se vuelve a crear al entrar.
         super.onCreate(null)
+        ActualizacionSola.arrancar(this)
+        ActualizacionSola.teleViendo = { modelo.pila.lastOrNull() is Pantalla.Reproductor }
         setContent {
             Lienzo {
                 BackHandler(enabled = modelo.pila.size > 1) { modelo.volver() }

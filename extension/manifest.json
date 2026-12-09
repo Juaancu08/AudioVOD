@@ -9,7 +9,8 @@
     "cookies"
   ],
   "host_permissions": [
-    "https://*.twitch.tv/*"
+    "https://*.twitch.tv/*",
+    "https://github.com/Mvrex/Reswitch/*"
   ],
   "optional_host_permissions": [
     "https://*/*",

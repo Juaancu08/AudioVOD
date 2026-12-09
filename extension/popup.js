@@ -213,45 +213,47 @@ $('copiar').addEventListener('click', () => {
 
 // ------------------------------------------------------------ versión nueva
 
-// Las versiones se publican en las «releases» del repositorio público.
-const REPOSITORIO = 'Mvrex/Reswitch';
-
-function masNueva(a, b) {
-  const x = a.replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
-  const y = b.replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) {
-    if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
-  }
-  return false;
-}
+// Lo que tiene lógica (comparar y mirar la última, también sin el cupo de GitHub), en version.js.
+const V = ReswitchVersion;
 
 async function buscarVersion() {
   try {
     // Ya descargada en la carpeta (por la tarea de Windows): Chrome la usa al reiniciarse.
     const enCarpeta = (await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).json()).version;
-    if (enCarpeta && masNueva(enCarpeta, chrome.runtime.getManifest().version)) {
+    if (enCarpeta && V.masNueva(enCarpeta, chrome.runtime.getManifest().version)) {
       $('nuevaTitulo').textContent = 'Versión ' + enCarpeta + ' lista';
       $('nuevaTexto').textContent = 'Cierra Chrome del todo y vuelve a abrirlo para usarla.';
       $('nueva').removeAttribute('href');
       $('nueva').hidden = false;
       return;
     }
-    // Se consulta como mucho una vez cada 6 horas; entre medias se usa lo último que se supo.
-    const { ultimaVersion } = await chrome.storage.local.get('ultimaVersion');
-    let info = ultimaVersion;
-    if (!info || Date.now() - info.hora > 6 * 3600 * 1000) {
-      const r = await fetch('https://api.github.com/repos/' + REPOSITORIO + '/releases/latest', { cache: 'no-store' });
-      if (!r.ok) return;
-      const j = await r.json();
-      info = { numero: String(j.tag_name || '').replace(/^v/, ''), url: j.html_url, hora: Date.now() };
-      chrome.storage.local.set({ ultimaVersion: info });
+  } catch (e) { /* sin el manifiesto de la carpeta: se mira en GitHub */ }
+  // Se mira como mucho una vez cada 6 horas; entre medias se usa lo último que se supo. Si no se pudo mirar, se vuelve a
+  // probar al abrir la ventana otra vez.
+  const { ultimaVersion } = await chrome.storage.local.get('ultimaVersion');
+  let info = ultimaVersion;
+  if (!info || Date.now() - info.hora > 6 * 3600 * 1000) {
+    const r = await V.buscar(fetch);
+    if (r.motivo) {
+      if (info && info.numero && V.masNueva(info.numero, chrome.runtime.getManifest().version)) avisarNueva(info);
+      else {
+        $('nuevaTitulo').textContent = 'No se pudo mirar si hay versión nueva';
+        $('nuevaTexto').textContent = r.motivo + '.';
+        $('nueva').removeAttribute('href');
+        $('nueva').hidden = false;
+      }
+      return;
     }
-    if (info.numero && masNueva(info.numero, chrome.runtime.getManifest().version)) {
-      $('nuevaTitulo').textContent = 'Versión ' + info.numero + ' disponible';
-      $('nueva').href = info.url;
-      $('nueva').hidden = false;
-    }
-  } catch (e) { /* sin conexión: no se avisa */ }
+    info = { numero: r.numero, url: r.url, hora: Date.now() };
+    chrome.storage.local.set({ ultimaVersion: info });
+  }
+  if (info.numero && V.masNueva(info.numero, chrome.runtime.getManifest().version)) avisarNueva(info);
+}
+
+function avisarNueva(info) {
+  $('nuevaTitulo').textContent = 'Versión ' + info.numero + ' disponible';
+  $('nueva').href = info.url;
+  $('nueva').hidden = false;
 }
 
 // ------------------------------------------------------------ arranque

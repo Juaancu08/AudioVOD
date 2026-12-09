@@ -168,7 +168,11 @@ fun PantallaPrincipal(m: Modelo) {
                 Box(
                     Modifier.padding(end = 12.dp).height(36.dp).background(Col.AcentoFondo, CircleShape).padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
-                ) { Texto("Versión ${m.actualizacion!!.numero} en Ajustes", tam = 15, peso = 600, color = Col.AcentoTexto, lineas = 1) }
+                ) {
+                    val numero = m.actualizacion!!
+                    val texto = if (ActualizacionSola.seInstalaAlSalir() == numero) "$numero se instala al salir" else "Versión $numero en Ajustes"
+                    Texto(texto, tam = 15, peso = 600, color = Col.AcentoTexto, lineas = 1)
+                }
             }
             when {
                 !m.servidorConfigurado -> Estado("Sin servidor", Col.Rojo)

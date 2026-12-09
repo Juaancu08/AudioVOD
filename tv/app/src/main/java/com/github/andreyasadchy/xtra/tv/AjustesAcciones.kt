@@ -215,7 +215,9 @@ fun BuscadorDeVersion(version: VersionNueva): () -> Unit {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     LinearWavyProgressIndicator(progress = { progreso }, modifier = Modifier.fillMaxWidth())
-                    Text("${Formatter.formatFileSize(context, (progreso * v.tamano).toLong())} de ${Formatter.formatFileSize(context, v.tamano)}")
+                    // Sin el tamaño (se supo la versión por la página de GitHub, no por su consulta), solo el porcentaje.
+                    if (v.tamano > 0) Text("${Formatter.formatFileSize(context, (progreso * v.tamano).toLong())} de ${Formatter.formatFileSize(context, v.tamano)}")
+                    else Text("${(progreso * 100).toInt()} %")
                 }
             },
             confirmButton = { TextButton(shapes = formasBoton(), onClick = version::cancelar) { Text("Cancelar") } },
@@ -236,9 +238,9 @@ fun BuscadorDeVersion(version: VersionNueva): () -> Unit {
     }
     return {
         Toast.makeText(context, "Buscando…", Toast.LENGTH_SHORT).show()
-        version.buscar { nueva, comprobado ->
+        version.buscar { nueva, motivo ->
             when {
-                !comprobado -> Toast.makeText(context, "No se pudo comprobar: mira la conexión", Toast.LENGTH_LONG).show()
+                motivo != null -> Toast.makeText(context, motivo, Toast.LENGTH_LONG).show()
                 nueva != null -> preguntar = true
                 else -> Toast.makeText(context, "Tienes la última versión (${Actualizador.actual})", Toast.LENGTH_LONG).show()
             }

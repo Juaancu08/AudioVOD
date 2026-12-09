@@ -40,7 +40,8 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Las piezas de la tele: botones, tarjetas (con `focoDeRetorno`, que devuelve el foco a la que se abrió), el icono redondo de Reswitch (`IconoReswitch`, el dibujo real del icono de la app), el anillo de foco, iconos, los colores (`Col`, sacados de `Reswitch.oscuro`), tipografías y formatos |
 | `Depuracion.kt` | Medición de sincronía (sonido y fotogramas) y de los saltos (descargas y cuándo vuelve a sonar) en la tele y el móvil, desactivadas salvo que se pidan por adb |
 | `Saltos.kt` | Sin Android, probado en el PC: lo ya visto que guardan los reproductores para volver atrás sin bajarlo otra vez y cuándo se juntan las pulsaciones seguidas (`Juntador`, el del móvil) |
-| `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub (solo `Reswitch.apk`, `ARCHIVO_APK`) y las instala |
+| `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub (solo `Reswitch.apk`, `ARCHIVO_APK`), también con el cupo de su consulta gastado (por la página `releases/latest`, probado en el PC), las descarga (`preparar`) y las instala (`confirmar`) |
+| `ActualizacionSola.kt` | La única forma de actualizarse sola, en la tele y el móvil: mira cada 6 horas con la app abierta, descarga y la instala al salir de la app sin preguntar |
 | `VersionNueva.kt` | Buscar e instalar a mano una versión nueva con su estado (en la tele y en Ajustes del móvil), dentro del ViewModel de cada uno |
 | `GuardarServidorActivity.kt` | El modo escondido de pruebas: otra dirección del servidor con el enlace `audiovod://servidor?url=…` (por adb), que pregunta antes; sin `url`, vuelve a la que trae la app |
 | `Puerta.kt` | Entrar en el servidor con la sesión de Twitch de la app y guardar el permiso del aparato; pedir con él (y volver a entrar una vez con 401) |
@@ -58,7 +59,8 @@ Archivos de Xtra tocados, a propósito pocos:
   sus secretos; sin ella no se empaqueta), versión leída del archivo `VERSION` de la raíz y lo de las pruebas del PC
   (JUnit, `org.json` y `isReturnDefaultValues`). La depuración sigue firmada con `debug-keystore.jks`, la de Xtra.
 - `app/src/main/AndroidManifest.xml`: `TvActivity` como entrada desde el inicio de Android TV, el nombre de la app
-  («Reswitch», el que enseña Android al instalar y en el inicio del móvil) y las actividades y receptores propios.
+  («Reswitch», el que enseña Android al instalar y en el inicio del móvil), las actividades y receptores propios y el
+  permiso `UPDATE_PACKAGES_WITHOUT_USER_ACTION` (actualizarse sin preguntar).
 - `ui/player/ExoPlayerService.kt`: carga del VOD con la pista de audio del servidor y, si falla, sigue con la de
   Twitch en el mismo punto (`avodCambiar`). Si al restaurar el reproductor la lista o las calidades guardadas son las
   nuestras y ya no están en memoria (`AvodMovil.perdida`), `loadVideo` lo prepara otra vez, como al abrir el vídeo.
@@ -78,7 +80,8 @@ Archivos de Xtra tocados, a propósito pocos:
 - `ui/settings/SettingsActivity.kt`: al abrirse desde un menú de Xtra, cambia siempre sus ajustes por los nuestros
   (`AjustesActivity.desviar`, que le pasa el encargo de devolver el resultado). Sus pantallas ya no se ven nunca.
 - `ui/main/MainActivity.kt`: tras `migrateSettings`, `AjustesMovil.forzar` devuelve los ajustes quitados a su valor
-  seguro.
+  seguro y `ActualizacionSola.arrancar` se encarga de las versiones nuevas; la llamada a `checkUpdates` de Xtra se quitó
+  (su código se queda, sin usar).
 - `ui/chat/ChatFragment.kt`: el chat de un VOD puede pedir la posición a la actividad de tele.
 - `util/ContextExtensions.kt`: `applyTheme` toma su tema (su «Oscuro» o su «Claro») de `TemaMovil.temaXtra` en vez de
   sus ajustes de tema, que ya no se ven. Así las pantallas de Xtra siguen la fila «Tema» de Reswitch.
@@ -87,11 +90,10 @@ Archivos de Xtra tocados, a propósito pocos:
   (el de las notificaciones), `res/mipmap-*/ic_launcher.png` (Android 7), el color `ic_launcher_background` y
   `res/mipmap-anydpi-v26/ic_launcher.xml`, que toma el primer plano de `drawable`. Los PNG de Xtra
   `ic_launcher_foreground` y `notification_icon` se borraron: al traer novedades de Xtra, si vuelven, se borran.
-- `ui/main/MainActivity.kt`, `ui/settings/SettingsActivity.kt` y `res/xml/update_preferences.xml`:
-  el actualizador de Xtra busca en las releases de Reswitch (`Actualizador.REPOSITORIO`; en el XML, escrita y vigilada
-  por el check, que no deja ninguna dirección de versiones de otro repositorio, así que la de `SettingsActivity`, que
-  ya no se abre, se queda), viene activado y mira cada día (Xtra, cada siete).
-  `ui/main/MainViewModel.kt`: solo toma el APK llamado `Actualizador.ARCHIVO_APK` (una condición más en la búsqueda).
+- `ui/settings/SettingsActivity.kt` y `res/xml/update_preferences.xml`: la dirección de versiones de Xtra apunta a las
+  releases de Reswitch (`Actualizador.REPOSITORIO`; en el XML, escrita y vigilada por el check, que no deja ninguna
+  dirección de versiones de otro repositorio). Ya no se usan: esas pantallas no se abren y el actualizador de Xtra no
+  se llama.
 
 ## Compilar
 

@@ -137,6 +137,7 @@ class MainActivity : AppCompatActivity() {
         prefs = prefs()
         migrateSettings()
         com.github.andreyasadchy.xtra.tv.AjustesMovil.forzar(this) // AudioVOD: los ajustes quitados, a su valor seguro
+        com.github.andreyasadchy.xtra.tv.ActualizacionSola.arrancar(this) // AudioVOD: versiones nuevas, solas
         if (tokenPrefs().getLong(C.UPDATE_LAST_CHECKED, 0) <= 0L) {
             tokenPrefs().edit {
                 putLong(C.UPDATE_LAST_CHECKED, System.currentTimeMillis())
@@ -228,16 +229,7 @@ class MainActivity : AppCompatActivity() {
                                         this@MainActivity
                                     )
                                 }
-                                if (!TwitchApiHelper.checkedUpdates &&
-                                    prefs.getBoolean(C.UPDATE_CHECK_ENABLED, true) &&
-                                    (prefs.getString(C.UPDATE_CHECK_FREQUENCY, "1")?.toIntOrNull() ?: 1) * 86400000 + tokenPrefs().getLong(C.UPDATE_LAST_CHECKED, 0) < System.currentTimeMillis()
-                                ) {
-                                    viewModel.checkUpdates(
-                                        prefs.getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                                        prefs.getString(C.UPDATE_URL, null) ?: "https://api.github.com/repos/${com.github.andreyasadchy.xtra.tv.Actualizador.REPOSITORIO}/releases/latest", // AudioVOD
-                                        tokenPrefs().getLong(C.UPDATE_LAST_CHECKED, 0)
-                                    )
-                                }
+                                // AudioVOD: las versiones nuevas las busca e instala ActualizacionSola, no el actualizador de Xtra
                             }
                         }
                         viewModel.checkNetworkStatus.value = false

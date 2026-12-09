@@ -7,6 +7,16 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-09 · Actualizaciones que llegan solas (Actualizaciones solas 10 a 13)
+
+- La tele, el Chromecast y el móvil miran cada 6 horas si hay versión nueva, la descargan y la instalan solos al salir
+  de la app (nunca con un vídeo abierto), sin preguntar (Android 12 o más). Antes la tele solo avisaba en Ajustes y el Chromecast se quedó en la
+  0.3.2.
+- Si GitHub no deja mirar (su cupo, que es de toda la conexión de casa), la app y la extensión miran la página de la
+  última versión, que no tiene cupo; si tampoco, dicen por qué.
+- El móvil ya no usa el actualizador de Xtra: uno solo para la tele y el móvil.
+- El instalador de la extensión ya no da por hecho que está en Chrome: enseña siempre cómo comprobarlo y cargarla.
+
 ## 2026-12-09 · La tele, lote B (Móvil nuevo 4)
 
 - Siguiendo, Explorar, la página de una categoría, Buscar (caja redonda y teclado más grande) y la página de un canal,

@@ -114,7 +114,7 @@ if (-not (Invoke-Paso 'Direcciones: el repositorio de siempre, sin la cuenta vie
     # (tv/README.md es el de Xtra, con sus propias versiones)
     $otras = @(git grep -h -o -E 'github\.com/(repos/)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases' -- . ':!docs/HISTORIAL.md' ':!tv/README.md') |
         ForEach-Object { $_ -replace '^github\.com/(repos/)?', '' -replace '/releases$', '' }
-    $otras += [regex]::Match((Get-Content -Raw extension\popup.js), "const REPOSITORIO = '([^']+)'").Groups[1].Value
+    $otras += [regex]::Match((Get-Content -Raw extension\version.js), "const REPOSITORIO = '([^']+)'").Groups[1].Value
     $otras = $otras | Where-Object { $_ -ne $repo } | Sort-Object -Unique
     if (-not $repo -or $otras) {
         Write-Host ("   Direcciones de versiones que no son $($repo): " + ($otras -join ', ')) -ForegroundColor Red

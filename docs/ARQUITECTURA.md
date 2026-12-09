@@ -160,13 +160,25 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` y marca las tarjetas con `etiquetar()`.
 - **Actualizaciones de la extensión:** `actualizar.ps1` (dentro de la extensión) y la tarea de Windows que crea
   `instalar-extension.cmd`, que también pone la primera copia con él (`-Desde`); la ventana avisa con «Versión X lista»
-  cuando la carpeta ya tiene una nueva. Sin Chrome Web Store (`docs/PLAN.md`).
-- **Actualizaciones:** `Actualizador.ultima()` (solo el APK `ARCHIVO_APK` de la release, con `version()`), `esMasNueva()`, `puedeInstalar()` y `pedirPermiso()` (el permiso de
-  instalar, antes de descargar), `instalar()` con `PackageInstaller` y `ReceptorInstalacion`; `VersionNueva` lo lleva
-  en pantalla (buscar, preguntar, descargar) y la usan la tele (al abrir la app y en Ajustes) y el móvil («Buscar versión
-  nueva ahora»). Sola, en el móvil, sigue el actualizador de Xtra (`MainActivity`, compara la fecha del APK, cada día). En la extensión,
-  `buscarVersion()` y `masNueva()` (`popup.js`, cada 6 horas). Android no deja que la app se vuelva a abrir sola tras
-  actualizarse.
+  cuando la carpeta ya tiene una nueva. Sin Chrome Web Store (`docs/PLAN.md`). El instalador no da por hecho que la
+  extensión está en Chrome por existir la carpeta: siempre enseña cómo comprobarlo y cargarla.
+- **Buscar versión (sin depender del cupo de GitHub):** `Actualizador.buscar()` en la app y `ReswitchVersion.buscar()`
+  (`extension/version.js`, con `masNueva()`) en la extensión, y `Ultima` en `actualizar.ps1`: primero la consulta de
+  GitHub (`api.github.com/…/releases/latest`); si falla (su cupo sin sesión, 60 por hora, es de toda la conexión de
+  casa), la página `github.com/…/releases/latest`, que lleva a `/releases/tag/vX.Y.Z` (el APK y el zip tienen nombre
+  fijo, así que basta el número); si tampoco, el motivo (`MOTIVO_CUPO`, `MOTIVO_CONEXION`). Pruebas: `BuscarVersionTest`
+  y `extension-version.test.js`.
+- **Actualizaciones de la app:** una sola forma sola, `ActualizacionSola` (tele y móvil, la arrancan `TvActivity` y
+  `MainActivity`): con la app abierta mira cada 6 horas; si hay una nueva y Android deja instalar sin preguntar (12 o
+  más, el permiso de instalar y `UPDATE_PACKAGES_WITHOUT_USER_ACTION` en el manifiesto), la descarga
+  (`Actualizador.preparar()`, una sesión de `PackageInstaller` sin confirmar, que sobrevive a cerrar la app) y la
+  instala al salir de la app (`confirmar()`), nunca con un vídeo abierto (la tele lo dice con `teleViendo`; en el móvil,
+  el servicio del reproductor de Xtra en marcha): espera a que se cierre. Girar la pantalla no cuenta como salir. Si
+  no deja, avisa (la cabecera de la tele y, en el móvil, un aviso una vez por versión). `Actualizador.enCurso`: las
+  descargas en marcha, que la limpieza de sesiones no toca. A mano, `VersionNueva` (Ajustes de la tele y del móvil: buscar, preguntar, descargar; con la descarga ya
+  lista, la instala sin bajarla otra vez). `puedeInstalar()`, `pedirPermiso()` y `ReceptorInstalacion` (la pregunta de
+  Android que llega en segundo plano se enseña al volver). El actualizador de Xtra ya no se usa. Android no deja que la
+  app se vuelva a abrir sola tras actualizarse.
 - **Tramos silenciados:** `Repositorio.analizarVod()`, `tramos()`, con caché `tramosEnCache()` / `guardarTramos()`;
   resumen en texto `resumenTramos()` (`Tema.kt`).
 - **Seguir viendo y posición:** `Repositorio.posicion()` da dónde empezar un VOD: lo de tu cuenta de Twitch (como mucho
@@ -247,8 +259,8 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 - **Nombres fijos en la release:** `Reswitch.apk` (`Actualizador.ARCHIVO_APK`; el check vigila que el flujo lo use),
   `AudioVOD-extension.zip`, `instalar-extension.cmd`, sin número, para que `latest/download/…` funcione. Hasta la 0.2.3
   la app era `AudioVOD-tv.apk`: la app vieja toma cualquier APK, así que avisará de la 0.3.0 y, si se acepta, Android
-  instala Reswitch aparte (es otro paquete); la vieja se desinstala a mano (`docs/MUDANZA.md`). La app, la interfaz de móvil (`UPDATE_URL` de Xtra) y la extensión buscan
-  versiones en `api.github.com/repos/Mvrex/Reswitch/releases/latest`: si el repositorio cambia de nombre o de dueño,
+  instala Reswitch aparte (es otro paquete); la vieja se desinstala a mano (`docs/MUDANZA.md`). La app y la extensión buscan
+  versiones en `api.github.com/repos/Mvrex/Reswitch/releases/latest` y en `github.com/Mvrex/Reswitch/releases/latest`: si el repositorio cambia de nombre o de dueño,
   hay que cambiarlo en todas (el check vigila que no quede la dirección vieja).
 - **Compose:** BOM `2026.09.00` con material3 `1.5.0` fijado encima (Material 3 Expressive estable). Las BOM más nuevas exigen compileSdk 37.1 y Xtra usa 37. Java 21 para compilar.
 - **Xtra:** directos populares con `StreamSort.VIEWER_COUNT`; con orden nulo vuelven vacíos.

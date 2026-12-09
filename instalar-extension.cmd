@@ -4,7 +4,7 @@ rem - Baja la ultima version publicada en GitHub a una carpeta fija (asi Chrome 
 rem   conserva su configuracion).
 rem - Crea la tarea de Windows "Reswitch\Actualizar la extension", que cada hora lanza actualizar.ps1 (va dentro de la
 rem   extension): si hay version nueva, la deja en la misma carpeta y Chrome la usa.
-rem - La primera vez guia la carga en Chrome (la extension no esta en la Chrome Web Store: se carga en modo desarrollador).
+rem - Siempre guia la carga en Chrome (la extension no esta en la Chrome Web Store: se carga en modo desarrollador).
 setlocal
 set "DESTINO=%LOCALAPPDATA%\AudioVOD\extension"
 set "URL=https://github.com/Mvrex/Reswitch/releases/latest/download/AudioVOD-extension.zip"
@@ -44,23 +44,21 @@ if errorlevel 1 (
 )
 
 echo.
-if "%PRIMERA%"=="0" (
-  echo  Ya la tenias en Chrome: no hace falta hacer nada mas.
-  echo  Si Chrome estaba abierto, cierralo y vuelve a abrirlo para usar la version nueva.
-  echo.
-  pause
-  exit /b 0
-)
-
-echo  Ahora, en Chrome (se abre solo en la pagina de extensiones), una sola vez:
+rem No se da por hecho que esta en Chrome porque exista la carpeta: se pudo quitar de Chrome y dejar la carpeta.
+if "%PRIMERA%"=="0" echo  Ya estaba descargada en este equipo, pero puede que no este cargada en Chrome.
+echo  En Chrome se abre ahora la pagina de extensiones. Mira si sale la tarjeta
+echo  "Reswitch - audio recuperado para Twitch" con su interruptor activado:
 echo.
-echo   1. Arriba a la derecha, activa "Modo de desarrollador".
-echo   2. Arriba a la izquierda, pulsa "Cargar descomprimida".
-echo   3. En la ventana que se abre, pega la ruta (ya esta copiada: Ctrl+V) en la barra de arriba,
-echo      pulsa Intro y despues "Seleccionar carpeta".
-echo   4. Aparece la tarjeta de Reswitch. Pulsa el icono de la pieza de puzle de la barra de Chrome
-echo      y fija Reswitch con la chincheta.
-echo   5. Pulsa el icono de Reswitch: te da la bienvenida: entra con tu cuenta de Twitch.
+echo   - Si sale, ya esta. Si Chrome estaba abierto, cierralo del todo y vuelve a abrirlo
+echo     para usar la version nueva.
+echo   - Si no sale, cargala una sola vez:
+echo      1. Arriba a la derecha, activa "Modo de desarrollador".
+echo      2. Arriba a la izquierda, pulsa "Cargar descomprimida".
+echo      3. En la ventana que se abre, pega la ruta (ya esta copiada: Ctrl+V) en la barra de arriba,
+echo         pulsa Intro y despues "Seleccionar carpeta".
+echo      4. Aparece la tarjeta de Reswitch. Pulsa el icono de la pieza de puzle de la barra de Chrome
+echo         y fija Reswitch con la chincheta.
+echo      5. Pulsa el icono de Reswitch: te da la bienvenida: entra con tu cuenta de Twitch.
 echo.
 echo  La ruta es: %DESTINO%
 echo.

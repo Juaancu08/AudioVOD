@@ -275,7 +275,9 @@ internal fun PantallaAjustes(
             },
         ) { Interruptor(calidad2k) }
         Propia.ACTUALIZAR_SOLA -> Fila(
-            Ico.Actualizar, "Actualizar sola", "Versión ${Actualizador.actual}", forma,
+            Ico.Actualizar, "Actualizar sola",
+            ActualizacionSola.lista?.takeIf { actualizarSola }?.let { "Versión ${Actualizador.actual} · la $it se instala al salir" } ?: "Versión ${Actualizador.actual}",
+            forma,
             pulsar = Pulsar.Alternar(actualizarSola) {
                 prefs.edit { putBoolean(C.UPDATE_CHECK_ENABLED, it) }
                 actualizarSola = it

@@ -206,6 +206,12 @@ Design, y el reproductor de la tele entero (tramos en dos colores con su leyenda
 Calidad, Audio y Velocidad, avisos y destello), partido en motor, `CaraReproductor` y pantalla para el reproductor único.
 Con A y B, la tele nueva está lista para publicar cuando digas. Qué mirar, en la nota de Móvil nuevo 4.
 
+**Lote «Actualizaciones que llegan solas» (2026-12-09, Actualizaciones solas 10 a 13):** el Chromecast no se
+actualizaba porque la tele solo avisaba «Versión X en Ajustes» (nadie lo pulsaba), miraba una vez por arranque y a la
+app le faltaba el permiso de Android para actualizarse sin preguntar. Ahora la tele y el móvil miran cada 6 horas,
+descargan la versión nueva y la instalan solas al salir de la app; si GitHub no deja mirar, van por su página (sin
+cupo), y la extensión igual. El instalador de la extensión ya no da por hecho que está en Chrome. Sin publicar.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -228,6 +234,12 @@ Con A y B, la tele nueva está lista para publicar cuando digas. Qué mirar, en 
    controles ocultos, OK sigue pausando (o reanudando) además de enseñar los controles, como hasta ahora; el prototipo
    solo los enseñaba. El apartado «Audio» del engranaje no sale si tu servidor se ha caído (elegirlo no haría nada; el
    prototipo lo enseñaba). Y «Sigues donde lo dejaste» sale solo si ibas por el segundo 10 o más.
+8. Decidido provisionalmente en el lote «Actualizaciones que llegan solas» (dormías; cámbialo si no te gusta): con
+   «Actualizar sola» encendido, la tele y el móvil instalan la versión nueva sin preguntar **al salir de la app** (al
+   inicio de la tele o del móvil, o si salta el salvapantallas o se apaga la pantalla), nunca con un vídeo abierto
+   (aunque esté en pausa o sonando en segundo plano): entonces espera a que se cierre. La cabecera de la tele dice
+   «0.4.1 se instala al salir». Si el aparato no deja instalar sin preguntar, el móvil avisa una vez por versión. La
+   extensión, si no puede mirar, lo dice en su ventana («No se pudo mirar si hay versión nueva» y el motivo).
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -257,27 +269,40 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Volver a abrirse sola no se puede: Android no deja que una app se abra desde segundo plano (probado en la tele
   > virtual de dos formas). Para ti: al pulsar «Actualizar», debajo sale «Al instalarse, AudioVOD se cerrará: vuelve a
   > abrirla desde el inicio de la tele».
-- [~] Móvil · La interfaz de móvil busca versión nueva cada día, no cada siete (cuando puedas)
-  > Para ti: en un móvil con la app, una versión publicada ayer se ofrece hoy al abrirla.
-- [ ] Interno · El móvil busca versión sola con el actualizador de Xtra y a mano con el de la tele: dejar solo el de la tele
-  > Hecho cuando al abrir la app del móvil busca con `VersionNueva` (como la tele, comparando el número de versión) y el
-  > de Xtra ya no se usa. Visto en la revisión del lote «Todos los ajustes» 2.
-- [ ] Tele · Buscar versión nueva funciona aunque GitHub no deje mirar (tele, móvil y extensión)
+- [-] Móvil · La interfaz de móvil busca versión nueva cada día, no cada siete (cuando puedas)
+  > Sustituida por la 10: el actualizador de Xtra ya no se usa; el móvil mira cada 6 horas con `ActualizacionSola`.
+- [x] Interno · El móvil busca versión sola con el actualizador de Xtra y a mano con el de la tele: dejar solo el de la tele
+  > Hecho cuando al abrir la app del móvil busca como la tele (comparando el número de versión) y el de Xtra ya no se
+  > usa. Hecho con `ActualizacionSola`, la misma en la tele y el móvil. Visto en la revisión del lote «Todos los ajustes» 2.
+- [~] Tele · Buscar versión nueva funciona aunque GitHub no deje mirar (tele, móvil y extensión)
   > Visto el 2026-12-09 en el móvil con la 0.3.5: «no se pudo mirar», porque el cupo de GitHub sin sesión (60 consultas
   > por hora por conexión) se gastó vigilando la publicación desde este PC, y es la misma conexión de casa para todos los
   > aparatos. Hecho cuando, si la consulta de GitHub falla (403, 429 o sin respuesta), `Actualizador.kt` y la extensión
   > miran la versión por un camino sin cupo (`github.com/Mvrex/Reswitch/releases/latest`, que lleva a `/tag/vX.Y.Z`), y
   > si aun así falla el aviso dice por qué («GitHub no deja mirar ahora, prueba en un rato»); con su prueba.
-- [ ] Tele · El Chromecast no se actualiza solo
+  > Probado con un GitHub de mentira con el cupo gastado: la tele y el móvil virtuales encontraron y descargaron la
+  > versión nueva, y `actualizar.ps1` la bajó a una carpeta de pruebas. Para ti: con el cupo gastado, «Buscar versión
+  > nueva ahora» (Ajustes) encuentra la versión o dice el motivo, y la ventana de la extensión igual (cuando puedas).
+- [~] Tele · El Chromecast no se actualiza solo
   > Visto el 2026-12-09: seguía en la 0.3.2 aunque se publicaron la 0.3.3, la 0.3.4, la 0.3.5 y la 0.4.0; el ayudante le
   > instaló la 0.4.0 a mano (`adb install -r`). Antes de arreglar, averiguar con datos por qué: si solo mira al abrir
   > Ajustes, si la app no llega a abrirse, si es el cupo de GitHub (tarea anterior) o el permiso de instalar. Hecho
   > cuando una versión nueva llega sola al Chromecast.
-- [ ] Chrome · El instalador de la extensión da por hecho que está en Chrome si existe su carpeta
+  > Causa, con datos del Chromecast (solo lectura): la app se abrió con la 0.3.2 cuando ya estaba la 0.3.5 y no pasó
+  > nada, porque la tele solo avisaba «Versión X en Ajustes» y había que entrar y pulsar «Actualizar»; además miraba
+  > una sola vez por arranque (el Chromecast deja la app abierta horas), callaba si GitHub fallaba y a la app le
+  > faltaba `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, así que Android preguntaba. El permiso de instalar sí lo tenía.
+  > Ahora mira cada 6 horas, la descarga y la instala sola al salir de la app (en la tele virtual, de la 0.4.0 a una
+  > 0.4.1 de prueba, sin preguntar nada; con un directo abierto esperó, y al cerrarlo y salir se instaló). Para ti: el Chromecast tiene la 0.4.0, que aún es de las de antes; la
+  > primera versión con esto hay que ponérsela una vez («Actualizar» en Ajustes o por adb). Desde la siguiente, al
+  > salir de Reswitch la cabecera dice «X se instala al salir» y la versión llega sola (cuando puedas).
+- [~] Chrome · El instalador de la extensión da por hecho que está en Chrome si existe su carpeta
   > Visto el 2026-12-09: dijo «Ya la tenías en Chrome» porque existía `%LOCALAPPDATA%\AudioVOD\extension`, pero en tu
   > Chrome no estaba cargada (no salía en `chrome://extensions`) y tuviste que hacer «Cargar descomprimida» a mano.
   > Hecho cuando el instalador no lo da por hecho por la carpeta: enseña siempre los pasos de «Cargar descomprimida» y
   > cómo comprobar en `chrome://extensions` que sale Reswitch.
+  > Para ti: al abrir `instalar-extension.cmd` con la carpeta ya puesta, dice que mires si sale la tarjeta de Reswitch y,
+  > si no, los pasos de «Cargar descomprimida» (cuando puedas).
 
 ## Conectar fácil
 

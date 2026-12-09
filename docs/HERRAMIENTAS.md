@@ -105,11 +105,12 @@ página de la release, de vez en cuando.
 
 Después:
 
-- **App de tele:** al abrirse, avisa en Ajustes y en la barra de arriba; «Actualizar» la descarga e instala. La primera
-  vez en cada aparato pide el permiso de instalar apps. Al instalarse se cierra y hay que volver a abrirla (Android no
-  deja que se abra sola).
-- **Interfaz de móvil (Xtra):** busca versiones nuevas en la misma release, una vez al día; compara la fecha del APK,
-  no el número.
+- **App (tele, Chromecast y móvil):** con la app abierta, mira cada 6 horas; la versión nueva se descarga sola y se
+  instala al salir de la app, nunca con un vídeo abierto, sin preguntar (Android 12 o más, con el permiso de instalar
+  apps; la cabecera de la tele dice «X se instala al salir»). Sin ese permiso o en Android 11, avisa y se actualiza
+  desde Ajustes («Buscar versión nueva ahora»).
+  Tras instalarse, se vuelve a abrir a mano (Android no deja que se abra sola). La 0.4.0 y anteriores aún no lo hacen:
+  la primera versión con esto se pone desde Ajustes o por adb.
 - **Extensión:** avisa en su ventana; se actualiza abriendo `instalar-extension.cmd` y pulsando recargar en
   `chrome://extensions`.
 
@@ -185,10 +186,13 @@ viejas. Nada de esto va a git: se compila, se copia el APK fuera y se deja todo 
   `http://10.0.2.2:<puerto>/…`). La copia vieja se compila apuntando `Actualizador.ULTIMA` a ese `latest.json` y con
   `cleartextTrafficPermitted="true"` en `network_security_config.xml`. El servidor de Python (`http.server`) corta las
   descargas grandes hacia el emulador; uno de Node con `createReadStream(...).pipe(res)` va bien.
-- **Interfaz de móvil:** compara la fecha del APK con la de su última comprobación. Para que ofrezca una release ya
-  publicada: con `adb shell settings put global auto_time 0` y `adb shell cmd alarm set-time <ms>`, atrasar el reloj de
-  la tele virtual a antes de la release (y más de un día), instalar la copia y abrir «Xtra clásico» una vez; devolver la
-  hora (`auto_time 1`) y abrirla otra vez.
+- **Con el cupo de GitHub gastado:** en la copia vieja, `ULTIMA` a una dirección que da 403 y `ULTIMA_WEB` a una que
+  responde 302 con `Location: …/releases/tag/v0.4.1`; el APK se pide junto a ella (`…/releases/download/v0.4.1/
+  Reswitch.apk`, que debe responder también a HEAD).
+  Abrir la app (tele o móvil, el mismo APK), esperar en `logcat -s AudioVOD` a «está descargada» y pulsar Inicio:
+  `dumpsys package com.mvrex.reswitch` debe dar la versión nueva, sin pregunta de Android.
+- **Instalador de la extensión sin cupo:** `actualizar.ps1 -Destino <carpeta de pruebas> -Api <da 403> -Web <da 302 a
+  …/tag/vX.Y.Z> -Paquete <zip de prueba>`.
 - **Extensión:** en un Chrome sin ventana y con perfil propio (`--headless=new --remote-debugging-pipe
   --enable-unsafe-extension-debugging --user-data-dir=<carpeta>`), cargar una copia de `extension/` con la versión
   bajada (`Extensions.loadUnpacked` por el protocolo de depuración), abrir su `popup.html` y leer `#nueva`. Chrome ya no

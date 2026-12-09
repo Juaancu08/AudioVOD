@@ -581,7 +581,7 @@ object CatalogoAjustes {
             Bloque(
                 "Aplicación",
                 listOf(
-                    Propio(Propia.ACTUALIZAR_SOLA, "Actualizar sola", "Mira cada día si hay versión nueva", C.UPDATE_CHECK_ENABLED),
+                    Propio(Propia.ACTUALIZAR_SOLA, "Actualizar sola", "Busca versión nueva y la instala al salir de la app", C.UPDATE_CHECK_ENABLED),
                     Hacer(Accion.BUSCAR_VERSION, "check_updates", "Buscar versión nueva ahora", null, Ico.Buscar),
                     Propio(Propia.XTRA_CLASICO, "Xtra clásico", "La interfaz original de Xtra: descargas, marcadores y escribir en el chat", requisito = Requisito.TELE),
                     Propio(Propia.ACERCA_DE, "Acerca de Reswitch", "Versión, licencia y código"),
@@ -636,7 +636,7 @@ object CatalogoAjustes {
     private const val SESION = "Es tu sesión de Twitch: la escribe la app al entrar y al salir de la cuenta."
     private const val TEMA = "El tema lo elige «Tema» (Aspecto), con los colores de Reswitch y en toda la app (`TemaMovil`): sin los del fondo de pantalla, AMOLED ni azul."
     private const val CHAT_TECNICO = "Cómo se conecta el chat: cambiarlo solo puede romperlo."
-    private const val ACTUALIZAR = "Reswitch lo deja fijo: mira cada día en sus propias versiones."
+    private const val ACTUALIZAR = "Reswitch lo deja fijo: busca en sus propias versiones y se instala sola al salir."
 
     val DESCARTADOS: Map<String, Quitado> = mapOf(
         // Intermediarios y cambio de vídeo en los anuncios (los directos se piden sin ellos, `Repositorio.urlDirecto`).

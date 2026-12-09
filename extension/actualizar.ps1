@@ -5,9 +5,14 @@
 # instalador lo usa también para la primera copia, con -Desde (la carpeta que ya bajó y descomprimió): es la única forma
 # de poner los archivos en la carpeta. -Forzar baja la última aunque la carpeta esté al día.
 # Chrome usa la versión nueva al reiniciarse (no se recarga sola: ver fondo.js).
-param([switch]$Forzar, [string]$Desde, [string]$Destino = (Join-Path $env:LOCALAPPDATA 'AudioVOD\extension'))
+# La última versión se mira con la consulta de GitHub y, si falla (su cupo sin sesión, 60 por hora, es de toda la
+# conexión de casa), con la página releases/latest, que lleva a /releases/tag/vX.Y.Z (lo mismo que version.js).
+# -Api, -Web y -Paquete solo cambian en las pruebas (un GitHub de mentira en el PC).
+param([switch]$Forzar, [string]$Desde, [string]$Destino = (Join-Path $env:LOCALAPPDATA 'AudioVOD\extension'),
+    [string]$Api = 'https://api.github.com/repos/Mvrex/Reswitch/releases/latest',
+    [string]$Web = 'https://github.com/Mvrex/Reswitch/releases/latest',
+    [string]$Paquete = 'https://github.com/Mvrex/Reswitch/releases/latest/download/AudioVOD-extension.zip')
 $ErrorActionPreference = 'Stop'
-$repo = 'Mvrex/Reswitch'
 
 function Comparar([string]$a, [string]$b) {
     $x = $a.TrimStart('v').Split('.') | ForEach-Object { [int]$_ }
@@ -42,19 +47,45 @@ function Poner([string]$nueva) {
     Write-Host "  Versión $v guardada en $Destino"
 }
 
+# El número de la última versión publicada: con la consulta de GitHub o, si falla, con adónde lleva la página de la
+# última. Si tampoco, se para diciendo por qué.
+function Ultima {
+    try {
+        $u = Invoke-RestMethod -UseBasicParsing -Uri $Api -Headers @{ 'User-Agent' = 'Reswitch' }
+        return ([string]$u.tag_name).TrimStart('v')
+    } catch {
+        Write-Host "  La consulta de GitHub ha fallado ($($_.Exception.Message)): se mira la página de la última versión"
+    }
+    $p = [Net.HttpWebRequest]::Create($Web)
+    $p.Method = 'HEAD'
+    $p.AllowAutoRedirect = $false
+    $p.UserAgent = 'Reswitch'
+    try {
+        $r = $p.GetResponse()
+    } catch [Net.WebException] {
+        if (-not $_.Exception.Response) { throw 'No se pudo llegar a GitHub: mira la conexión' }
+        $r = $_.Exception.Response
+    }
+    try {
+        $enlace = [string]$r.Headers['Location']
+        if ([int]$r.StatusCode -lt 300 -or [int]$r.StatusCode -ge 400) { throw 'GitHub no deja mirar ahora: prueba en un rato' }
+        if ($enlace -match '/releases/tag/v(\d+(\.\d+)*)/?$') { return $Matches[1] }
+        throw 'No hay ninguna versión publicada'
+    } finally { $r.Close() }
+}
+
 if ($Desde) { Poner $Desde; exit 0 }
 
 $manifiesto = Join-Path $Destino 'manifest.json'
 $actual = if (Test-Path $manifiesto) { (Get-Content $manifiesto -Raw | ConvertFrom-Json).version } else { '0.0.0' }
-$ultima = Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'Reswitch' }
-$numero = ([string]$ultima.tag_name).TrimStart('v')
+$numero = Ultima
 if (-not $Forzar -and (Comparar $numero $actual) -le 0) { Write-Host "  Al día: versión $actual"; exit 0 }
 
 $trabajo = Join-Path $env:TEMP ('reswitch-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Force $trabajo | Out-Null
 try {
     $zip = Join-Path $trabajo 'extension.zip'
-    Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$repo/releases/latest/download/AudioVOD-extension.zip" -OutFile $zip
+    Invoke-WebRequest -UseBasicParsing -Uri $Paquete -OutFile $zip
     $nueva = Join-Path $trabajo 'nueva'
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $nueva)

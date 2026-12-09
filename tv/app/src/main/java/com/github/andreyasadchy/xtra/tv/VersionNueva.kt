@@ -33,18 +33,27 @@ class VersionNueva(private val app: Application, private val alcance: CoroutineS
     /** Se ha abierto el ajuste de Android para dejar instalar; al volver ([alVolver]), la instalación sigue sola. */
     private var esperandoPermiso = false
 
-    /** Mira la última versión publicada. `alAcabar` recibe la nueva (null si no hay) y si se pudo comprobar. */
-    fun buscar(alAcabar: (Version?, Boolean) -> Unit = { _, _ -> }) {
+    /**
+     * Mira la última versión publicada. `alAcabar` recibe la nueva (null si no hay) o, si no se pudo mirar, el motivo
+     * (`Actualizador.MOTIVO_CUPO`…).
+     */
+    fun buscar(alAcabar: (Version?, String?) -> Unit = { _, _ -> }) {
         alcance.launch {
-            val v = Actualizador.ultima()
-            nueva = v?.takeIf { Actualizador.esMasNueva(it.numero, Actualizador.actual) }
-            alAcabar(nueva, v != null)
+            when (val b = Actualizador.buscar()) {
+                is Actualizador.Busqueda.Fallida -> alAcabar(null, b.motivo)
+                is Actualizador.Busqueda.Hecha -> {
+                    nueva = b.ultima?.takeIf { Actualizador.esMasNueva(it.numero, Actualizador.actual) }
+                    alAcabar(nueva, null)
+                }
+            }
         }
     }
 
     fun instalar() {
         val v = nueva ?: return
         if (progreso != null) return
+        // Ya descargada por `ActualizacionSola`: se instala sin bajarla otra vez.
+        if (ActualizacionSola.lista == v.numero && ActualizacionSola.instalarYa()) return
         if (!Actualizador.puedeInstalar(app)) {
             esperandoPermiso = Actualizador.pedirPermiso(app)
             val aviso = if (esperandoPermiso) "Para actualizarse, Reswitch necesita permiso para instalar apps: actívalo y vuelve atrás."
