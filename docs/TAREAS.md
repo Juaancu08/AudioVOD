@@ -80,7 +80,7 @@ guardar. Publicado en la 0.3.4 (2026-12-08). Para probar: Móvil nuevo 22 a 28 y
 grande se encoge al bajar y la lupa abre el buscador de Material a pantalla completa, como en la propuesta aprobada en
 Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
 
-**Lote «Extensión y seguir por donde ibas» (2026-12-08, en curso), en dos partes y una sola versión al final**
+**Lote «Extensión y seguir por donde ibas» (2026-12-08), publicado en la 0.4.0 (2026-12-09), en dos partes y una sola versión al final**
 (decidido por ti, `docs/PLAN.md`). Va antes de las propuestas de la tele (Móvil nuevo 35), que se retrasan un lote.
 - **Parte 1:** seguir por donde ibas (Seguir donde lo dejé 1 y 2), la extensión rediseñada (Móvil nuevo 36) y su
   instalador nuevo (Móvil nuevo 37). Se cierra con check, revisión y commit, sin publicar.

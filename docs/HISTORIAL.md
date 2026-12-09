@@ -7,6 +7,31 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 0.4.0 · 2026-12-09 · Entrar con Twitch, seguir por donde ibas y saltos al momento
+
+- **Se entra con tu cuenta de Twitch:** la tele, el móvil y la extensión ya no necesitan ninguna dirección ni clave.
+  Cada aparato entra solo con la sesión de Twitch que ya tiene abierta (en Chrome, la de twitch.tv), y solo pueden
+  entrar las cuentas de los dos hermanos. Si un aparato no tiene sesión de Twitch, suena el audio de Twitch hasta que
+  la inicies.
+- **Seguir por donde ibas en todas partes:** el punto donde te quedas en un VOD se guarda en tu cuenta de Twitch; lo
+  dejado en la web empieza ahí en la tele y el móvil, y al revés. «Seguir viendo» de la tele trae los últimos VOD de tus
+  canales.
+- **La extensión, nueva:** el botón de Reswitch en el reproductor de Twitch, con su panel; los tramos silenciados en la
+  barra (en morado los recuperados, en rojo los que no tienen grabación); una marca en las miniaturas con grabación; y
+  una ventana solo para configurar, con «Entrar con Twitch». Se pone al día sola: el instalador deja una tarea que baja
+  cada versión nueva, y Chrome la usa al reiniciarse.
+- **«Servidor y aparatos»** en los Ajustes del móvil: si el servidor funciona y qué graba, el espacio libre, con qué
+  cuenta entraste y los aparatos con acceso, cada uno con su papelera. En la tele, el estado del servidor en Ajustes, la
+  cabecera y el Inicio.
+- **Saltos al momento:** volver atrás 10 o 20 s en la tele y el móvil ya no vuelve a cargar el vídeo; varias
+  pulsaciones seguidas se juntan en un solo salto; y en Chrome el audio recuperado vuelve en menos de un tercio de
+  segundo, también con muchas pulsaciones seguidas, sin oírse el de Twitch.
+- **El servidor, mejor:** guarda las 180 grabaciones más recientes (antes borraba por días), rellena solo los huecos de
+  una grabación con el audio del VOD que Twitch va generando, avisa de lo que va mal y se pone al día sin cortar un
+  directo.
+- La dirección vieja (DuckDNS con la clave) deja de funcionar: los aparatos que aún no se hayan actualizado suenan con
+  el audio de Twitch hasta que se actualicen.
+
 ## 2026-12-09 · Extensión y seguir por donde ibas, parte 2c-2: el salto con las flechas (Servidor 6)
 
 - Medido con la cuenta del usuario contra el servidor de verdad (la medida se queda: `Depuracion.kt`, «Medir los
