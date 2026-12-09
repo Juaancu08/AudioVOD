@@ -34,6 +34,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.slideOutHorizontally
@@ -129,16 +137,17 @@ fun PantallaPrincipal(m: Modelo) {
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    Column(Modifier.fillMaxSize().padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        // La cabecera (`TeleCabecera`): la marca, las cinco pestañas, que se abren al pasar el foco, y el servidor.
         Row(
-            Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 64.dp),
+            Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 64.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Marca()
-            Spacer(Modifier.width(26.dp))
+            Marca(28)
+            Spacer(Modifier.width(28.dp))
             Row(
                 Modifier.weight(1f).focusRestorer(focosPestana[m.pestana]).focusGroup(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val hayPortada = m.recientes.isNotEmpty() || m.elementos.any { it.video != null }
@@ -154,16 +163,16 @@ fun PantallaPrincipal(m: Modelo) {
             }
             if (m.actualizacion != null) {
                 Box(
-                    Modifier.padding(end = 18.dp).background(Col.AcentoFondo, RoundedCornerShape(50))
-                        .border(1.dp, Col.AcentoBorde, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 5.dp),
-                ) { Texto("Versión ${m.actualizacion!!.numero} en Ajustes", tam = 13, peso = 600, color = Col.AcentoTexto, lineas = 1) }
+                    Modifier.padding(end = 12.dp).height(36.dp).background(Col.AcentoFondo, CircleShape).padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Texto("Versión ${m.actualizacion!!.numero} en Ajustes", tam = 15, peso = 600, color = Col.AcentoTexto, lineas = 1) }
             }
             when {
                 !m.servidorConfigurado -> Estado("Sin servidor", Col.Rojo)
                 m.servidorOk == true && m.resumenServidor?.bien == false -> Estado(m.resumenServidor!!.linea, Col.Rojo)
                 m.servidorOk == true -> Estado("Servidor conectado", Col.Verde)
                 m.servidorOk == false -> Estado(m.resumenServidor?.linea ?: "Servidor sin conexión", Col.Rojo)
-                else -> Estado("Conectando…", Col.Texto3)
+                else -> Estado("Conectando…", Col.Texto2)
             }
         }
         CompositionLocalProvider(LocalArriba provides arriba) {
@@ -181,13 +190,17 @@ fun PantallaPrincipal(m: Modelo) {
                 1 -> Siguiendo(m)
                 2 -> Explorar(m)
                 3 -> Buscar(m)
-                else -> Ajustes(m)
+                else -> AjustesDeLaTele(m)
             }
         }
         }
     }
 }
 
+/**
+ * Una pestaña de la cabecera: píldora con icono y nombre. La abierta va sobre el gris de los bloques; con el foco, clara
+ * con el texto oscuro y un poco más grande (`TeleFoco`). Se abre al pasar el foco por ella.
+ */
 @Composable
 private fun BotonPestana(p: Pestana, activa: Boolean, foco: FocusRequester, abajo: FocusRequester?, alEnfocar: () -> Unit) {
     val fuente = remember { MutableInteractionSource() }
@@ -198,44 +211,45 @@ private fun BotonPestana(p: Pestana, activa: Boolean, foco: FocusRequester, abaj
             alEnfocar()
         }
     }
-    val fondo by animateColorAsState(if (enfocado) Col.Texto else Color.Transparent, tween(140), label = "pestaña")
-    val raya by animateFloatAsState(if (activa && !enfocado) 1f else 0f, tween(220), label = "raya")
-    val tinta by animateColorAsState(if (enfocado) Col.Fondo else if (activa) Col.Texto else Col.Texto3, tween(140), label = "tinta")
-    Column(
+    val fondo by animateColorAsState(
+        if (enfocado) Col.Texto else if (activa) Col.Bloque else Color.Transparent, tween(140), label = "pestaña",
+    )
+    val tinta by animateColorAsState(if (enfocado) Col.Fondo else if (activa) Col.Texto else Col.Texto2, tween(140), label = "tinta")
+    val escala = escalaInteractiva(enfocado, fuente, 1.04f)
+    Row(
         Modifier
             .focusRequester(foco)
             .focusProperties { if (abajo != null) down = abajo }
-            .background(fondo, RoundedCornerShape(10.dp))
+            .graphicsLayer { scaleX = escala; scaleY = escala }
+            .height(44.dp)
+            .background(fondo, CircleShape)
             .onFocusChanged { enfocado = it.isFocused }
             .focusable(interactionSource = fuente)
-            .padding(horizontal = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Spacer(Modifier.height(9.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            Icono(p.icono, tinta, 17)
-            Texto(p.nombre, tam = 16, peso = 600, lineas = 1, color = tinta)
-        }
-        Spacer(Modifier.height(5.dp))
-        Box(
-            Modifier.width((28 * raya).dp).height(3.dp)
-                .background(Col.Acento.copy(alpha = raya), RoundedCornerShape(2.dp))
-        )
+        Icono(p.icono, tinta, 20)
+        Texto(p.nombre, tam = 18, peso = 600, lineas = 1, color = tinta)
     }
 }
 
 // ---------- Piezas comunes de las pantallas ----------
 
-/** Fila horizontal con título: lo que más se repite en la interfaz. */
+/**
+ * Fila horizontal con título: lo que más se repite en la interfaz. El título en Space Grotesk 26 y las tarjetas
+ * separadas 24 (`TeleInicio`); arriba y abajo queda sitio para el anillo de foco, que sale 8 por fuera.
+ */
 @Composable
-private fun Fila(titulo: String, contenido: LazyListScope.() -> Unit) {
-    Entrada {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Texto(titulo, Modifier.padding(horizontal = 64.dp), tam = 20, peso = 600)
+private fun Fila(titulo: String, modifier: Modifier = Modifier, contenido: LazyListScope.() -> Unit) {
+    Entrada(modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Texto(titulo, Modifier.padding(horizontal = 64.dp), tam = 26, peso = 700, fuente = Grotesk, interlineado = 1.23f, lineas = 1)
             LazyRow(
                 Modifier.fillMaxWidth().focusRestorer(),
-                contentPadding = PaddingValues(horizontal = 64.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                // Arriba, sitio para el anillo y el crecimiento de la tarjeta con el foco, que no pisan el título.
+                contentPadding = PaddingValues(start = 64.dp, end = 64.dp, top = 16.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
                 content = contenido,
             )
         }
@@ -306,7 +320,8 @@ private fun TarjetaElemento(m: Modelo, e: Elemento, modifier: Modifier = Modifie
         miniatura = v?.miniatura,
         duracion = v?.duracion?.toLong() ?: 0,
         progreso = v?.let { vv -> m.posicionDe(vv.id)?.let { it / 1000f / vv.duracion.coerceAtLeast(1) } },
-        audioCompleto = false,
+        // La fila entera es de grabaciones: lleva el icono todo lo que ya es un vídeo, no el directo que se está grabando.
+        audioCompleto = v != null && !e.grabacion.enDirecto,
         onClick = { if (v != null) m.reproducir(v) },
         clave = "grabacion:" + e.grabacion.carpeta,
     )
@@ -316,14 +331,18 @@ private fun TarjetaElemento(m: Modelo, e: Elemento, modifier: Modifier = Modifie
 private fun Cabecera(titulo: String, nota: String? = null) {
     Entrada {
         Row(Modifier.padding(horizontal = 64.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Texto(titulo, tam = 28, peso = 700, fuente = Grotesk)
-            if (nota != null) Texto(nota, Modifier.padding(bottom = 4.dp), tam = 15, color = Col.Texto3)
+            Texto(titulo, tam = 40, peso = 700, fuente = Grotesk, interlineado = 1.1f, espaciado = -0.01f)
+            if (nota != null) Texto(nota, Modifier.padding(bottom = 6.dp), tam = 17, color = Col.Texto2)
         }
     }
 }
 
 // ---------- Inicio ----------
 
+/** Las filas del Inicio, en el orden en que salen (para saber cuál va encima de cuál al bajar), con la portada delante. */
+private val CLAVES_INICIO = listOf("portada", "audio", "seguidos", "videos", "populares")
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, focoHecho: () -> Unit) {
     val reciente = m.recientes.firstOrNull()
@@ -340,11 +359,36 @@ private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, foco
 
     val desplaza = desplazamiento()
     val alcance = rememberCoroutineScope()
+    // Al bajar (`TeleInicioBajar`), la fila con el foco queda la segunda: encima se ve la de antes, para no perderse. Se
+    // apunta dónde empieza cada fila en el orden en que salen; la portada es la primera y vuelve arriba del todo.
+    val arribaDe = remember { mutableStateMapOf<String, Int>() }
+    val orden = remember { mutableStateListOf("portada") }
+    fun fila(clave: String) = Modifier
+        .onGloballyPositioned { arribaDe[clave] = it.positionInParent().y.toInt() }
+        .onFocusChanged { estado ->
+            if (estado.hasFocus) {
+                val antes = orden.getOrNull(orden.indexOf(clave) - 1)
+                alcance.launch { desplaza.animateScrollTo(antes?.let { arribaDe[it] } ?: 0) }
+            }
+        }
+    @Composable
+    fun Fila(clave: String, titulo: String, contenido: LazyListScope.() -> Unit) {
+        DisposableEffect(clave) {
+            orden.add(clave)
+            orden.sortBy { CLAVES_INICIO.indexOf(it) }
+            onDispose { orden.remove(clave) }
+        }
+        Fila(titulo, fila(clave), contenido)
+    }
+    // La columna no se mueve sola al cambiar el foco (lo hace la regla de arriba); las filas, de lado, sí.
+    val deLado = LocalBringIntoViewSpec.current
+    CompositionLocalProvider(LocalBringIntoViewSpec provides SinMoverseSolo) {
     Column(
         Modifier.fillMaxSize().verticalScroll(desplaza).padding(bottom = 40.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
-        Entrada {
+      CompositionLocalProvider(LocalBringIntoViewSpec provides deLado) {
+        Entrada(Modifier.onGloballyPositioned { arribaDe["portada"] = 0 }) {
             Portada(m, video, reciente?.posicion ?: 0L, esReciente = reciente != null, foco = foco) {
                 alcance.launch { desplaza.animateScrollTo(0) }
             }
@@ -355,7 +399,7 @@ private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, foco
             // enseñar, la portada ya lo dice.
             if (video != null) Column(Modifier.padding(horizontal = 64.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Texto("Sin servidor de grabaciones", tam = 20, peso = 600)
-                Texto(AccesoServidor.SIN_CONFIGURAR, tam = 15, color = Col.Texto3)
+                Texto(AccesoServidor.SIN_CONFIGURAR, tam = 15, color = Col.Texto2)
             }
         } else if (m.servidorOk == false && m.elementos.isEmpty()) {
             // Sin vídeo que enseñar, la portada ya lo cuenta con el mismo botón.
@@ -364,12 +408,12 @@ private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, foco
                 Texto(
                     m.resumenServidor?.detalle
                         ?: "Puedes seguir viendo vídeos, pero sonarán con el audio de Twitch (con sus silencios) hasta que vuelva la conexión.",
-                    tam = 15, color = Col.Texto3,
+                    tam = 15, color = Col.Texto2,
                 )
-                Boton("Reintentar", { m.reintentar() }, alto = 46, tam = 15, icono = Ico.Reintentar)
+                Boton("Reintentar", { m.reintentar() }, icono = Ico.Reintentar)
             }
         } else if (m.elementos.isNotEmpty() || m.cargando) {
-            Fila("Con audio completo") {
+            Fila("audio", "Con audio completo") {
                 items(m.elementos, key = { it.grabacion.canal + "/" + it.grabacion.carpeta }) { e -> TarjetaElemento(m, e, Modifier.animateItem()) }
                 item(key = "proximo") {
                     TarjetaProximo(m.elementos.firstOrNull()?.video?.canalNombre ?: m.elementos.firstOrNull()?.grabacion?.canal ?: "el canal")
@@ -377,21 +421,29 @@ private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, foco
             }
         }
         if (m.directosSeguidos.isNotEmpty()) {
-            Fila("En directo ahora · canales que sigues") {
+            Fila("seguidos", "En directo ahora · canales que sigues") {
                 items(m.directosSeguidos, key = { "s" + it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem()) }
             }
         }
         if (m.videosSeguidos.isNotEmpty()) {
-            Fila("Últimos directos de tus canales") {
+            Fila("videos", "Últimos directos de tus canales") {
                 items(m.videosSeguidos, key = { "v" + it.id }) { v -> TarjetaVod(m, v, modifier = Modifier.animateItem()) }
             }
         }
         if (m.directosPopulares.isNotEmpty()) {
-            Fila("Populares ahora en Twitch") {
+            Fila("populares", "Populares ahora en Twitch") {
                 items(m.directosPopulares, key = { "p" + it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem()) }
             }
         }
+      }
     }
+    }
+}
+
+/** Un desplazamiento que no se mueve solo para enseñar lo que coge el foco: lo mueve la pantalla a su manera. */
+@OptIn(ExperimentalFoundationApi::class)
+private val SinMoverseSolo = object : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = 0f
 }
 
 @Composable
@@ -402,18 +454,18 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
                 when {
                     !m.servidorConfigurado -> {
                         Texto("Bienvenido a Reswitch", tam = 26, peso = 700, fuente = Grotesk)
-                        Texto(AccesoServidor.SIN_CONFIGURAR, tam = 17, color = Col.Texto3)
-                        Boton("Reintentar", { m.reintentar() }, foco = foco, icono = Ico.Reintentar)
+                        Texto(AccesoServidor.SIN_CONFIGURAR, tam = 17, color = Col.Texto2)
+                        Boton("Reintentar", { m.reintentar() }, foco = foco, principal = true, icono = Ico.Reintentar)
                     }
-                    m.cargando -> Texto("Cargando…", tam = 22, color = Col.Texto3)
+                    m.cargando -> Texto("Cargando…", tam = 22, color = Col.Texto2)
                     m.servidorOk == false -> {
                         Texto(m.resumenServidor?.titulo ?: "No se ha podido conectar con el servidor de grabaciones", tam = 26, peso = 700, fuente = Grotesk)
-                        Texto(m.resumenServidor?.detalle ?: "Comprueba la conexión a internet de la tele y vuelve a intentarlo.", tam = 17, color = Col.Texto3)
-                        Boton("Reintentar", { m.reintentar() }, foco = foco, icono = Ico.Reintentar)
+                        Texto(m.resumenServidor?.detalle ?: "Comprueba la conexión a internet de la tele y vuelve a intentarlo.", tam = 17, color = Col.Texto2)
+                        Boton("Reintentar", { m.reintentar() }, foco = foco, principal = true, icono = Ico.Reintentar)
                     }
                     else -> {
                         Texto("Todavía no hay grabaciones", tam = 26, peso = 700, fuente = Grotesk)
-                        Texto("El servidor grabará el próximo directo en cuanto empiece.", tam = 17, color = Col.Texto3)
+                        Texto("El servidor grabará el próximo directo en cuanto empiece.", tam = 17, color = Col.Texto2)
                     }
                 }
             }
@@ -429,9 +481,9 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Texto(
                 if (esReciente) "SEGUIR VIENDO" else "ÚLTIMA GRABACIÓN",
-                tam = 13, peso = 700, espaciado = 0.14f, color = Col.AcentoClaro,
+                tam = 13, peso = 700, espaciado = 0.14f, color = Col.Acento,
             )
-            Texto(video.titulo, tam = 40, peso = 700, fuente = Grotesk, interlineado = 1.06f, lineas = 2)
+            Texto(video.titulo, tam = 40, peso = 700, fuente = Grotesk, interlineado = 1.1f, espaciado = -0.01f, lineas = 2)
             Texto(
                 listOfNotNull(
                     video.canalNombre.takeIf { it.isNotBlank() },
@@ -439,13 +491,13 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
                     diaCorto(elemento?.grabacion?.inicio, video.creado).takeIf { it.isNotBlank() },
                     duracionLarga(video.duracion.toLong()),
                 ).joinToString(" · "),
-                tam = 17, color = Col.Texto3, lineas = 1,
+                tam = 17, color = Col.Texto2, lineas = 1,
             )
             if (elemento != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     InsigniaAudio()
                     val tramos = elemento.tramos
-                    if (!tramos.isNullOrEmpty()) Texto(resumenTramos(tramos), tam = 15, color = Col.Texto3, lineas = 1)
+                    if (!tramos.isNullOrEmpty()) Texto(resumenTramos(tramos), tam = 15, color = Col.Texto2, lineas = 1)
                 }
             }
             if (posicion > 0 && video.duracion > 0) {
@@ -453,7 +505,7 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
                     BarraProgreso(posicion / 1000f / video.duracion, Modifier.weight(1f))
                     Texto(
                         "${reloj(posicion / 1000)} de ${reloj(video.duracion.toLong())}",
-                        tam = 14, color = Col.Texto3, tabular = true, lineas = 1,
+                        tam = 14, color = Col.Texto2, tabular = true, lineas = 1,
                     )
                 }
             }
@@ -463,14 +515,14 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 if (posicion > 0) {
-                    Boton("Continuar", { m.reproducir(video) }, foco = foco, alto = 50, relleno = 28, tam = 17, radio = 10, icono = Ico.Play)
-                    Boton("Desde el principio", { m.reproducir(video, desdeInicio = true) }, alto = 50, relleno = 24, tam = 17, radio = 10, icono = Ico.Reintentar)
+                    Boton("Continuar", { m.reproducir(video) }, foco = foco, principal = true, icono = Ico.Play)
+                    Boton("Desde el principio", { m.reproducir(video, desdeInicio = true) }, icono = Ico.Reintentar)
                 } else {
-                    Boton("Reproducir", { m.reproducir(video) }, foco = foco, alto = 50, relleno = 28, tam = 17, radio = 10, icono = Ico.Play)
+                    Boton("Reproducir", { m.reproducir(video) }, foco = foco, principal = true, icono = Ico.Play)
                 }
             }
         }
-        Miniatura(video.miniatura, Modifier.width(464.dp).height(261.dp), radio = 16)
+        Miniatura(video.miniatura, Modifier.width(464.dp).height(261.dp))
     }
 }
 
@@ -488,8 +540,8 @@ private fun Siguiendo(m: Modelo) {
                 Modifier.fillMaxWidth().padding(horizontal = 64.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                Boton("Iniciar sesión en Twitch", { m.abrir(Pantalla.Sesion) }, alto = 46, tam = 15)
-                Texto("Para ver los canales que sigues, sus directos y la calidad 1440p", tam = 15, color = Col.Texto3)
+                Boton("Iniciar sesión en Twitch", { m.abrir(Pantalla.Sesion) }, principal = true)
+                Texto("Para ver los canales que sigues, sus directos y la calidad 1440p", tam = 15, color = Col.Texto2)
             }
         }
         if (m.directosSeguidos.isNotEmpty()) {
@@ -521,7 +573,7 @@ private fun Explorar(m: Modelo) {
     ) {
         Cabecera("Explorar")
         if (m.juegos.isEmpty() && m.directosPopulares.isEmpty()) {
-            Texto("Cargando lo más visto de Twitch…", Modifier.padding(horizontal = 64.dp), tam = 17, color = Col.Texto3)
+            Texto("Cargando lo más visto de Twitch…", Modifier.padding(horizontal = 64.dp), tam = 17, color = Col.Texto2)
         }
         if (m.juegos.isNotEmpty()) {
             Fila("Categorías") {
@@ -557,7 +609,7 @@ fun PantallaJuego(m: Modelo, juego: Juego) {
             Modifier.padding(horizontal = 64.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Miniatura(juego.caratula, Modifier.width(60.dp).height(80.dp), radio = 8)
+            Miniatura(juego.caratula, Modifier.width(60.dp).height(80.dp), radio = 8.dp)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Texto(juego.nombre, tam = 28, peso = 700, fuente = Grotesk, lineas = 1)
                 Texto(
@@ -566,7 +618,7 @@ fun PantallaJuego(m: Modelo, juego: Juego) {
                         directos!!.isEmpty() -> "Ahora mismo no hay directos en esta categoría"
                         else -> "${cifra(juego.espectadores)} personas viendo esta categoría"
                     },
-                    tam = 15, color = Col.Texto3,
+                    tam = 15, color = Col.Texto2,
                 )
             }
         }
@@ -609,9 +661,9 @@ private fun Buscar(m: Modelo) {
                     .border(1.dp, Col.Borde, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icono(Ico.Lupa, Col.Texto3, 18)
+                Icono(Ico.Lupa, Col.Texto2, 18)
                 Texto(texto.ifEmpty { "Escribe con el teclado de abajo" }, tam = 18, peso = if (texto.isEmpty()) 400 else 600,
-                    color = if (texto.isEmpty()) Col.Texto3 else Col.Texto, lineas = 1)
+                    color = if (texto.isEmpty()) Col.Texto2 else Col.Texto, lineas = 1)
             }
             teclas.chunked(7).forEach { fila ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -635,7 +687,7 @@ private fun Buscar(m: Modelo) {
                     resultados.isEmpty() -> "No hay canales que se llamen así"
                     else -> "${resultados.size} canales"
                 },
-                tam = 17, color = Col.Texto3,
+                tam = 17, color = Col.Texto2,
             )
             resultados.chunked(4).forEach { fila ->
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -715,7 +767,7 @@ fun PantallaCanal(m: Modelo, canal: Canal) {
                         videos == null -> "Cargando…"
                         else -> "No está emitiendo ahora"
                     },
-                    tam = 15, color = if (directo != null) Col.RojoDirecto else Col.Texto3,
+                    tam = 15, color = if (directo != null) Col.RojoDirecto else Col.Texto2,
                 )
             }
         }
@@ -731,7 +783,7 @@ fun PantallaCanal(m: Modelo, canal: Canal) {
                 }
             }
         } else if (videos != null) {
-            Texto("Este canal no tiene directos guardados", Modifier.padding(horizontal = 64.dp), tam = 15, color = Col.Texto3)
+            Texto("Este canal no tiene directos guardados", Modifier.padding(horizontal = 64.dp), tam = 15, color = Col.Texto2)
         }
         if (clips.isNotEmpty()) {
             Fila("Clips del último mes") {
@@ -749,89 +801,6 @@ fun PantallaCanal(m: Modelo, canal: Canal) {
                 }
             }
         }
-    }
-}
-
-// ---------- Ajustes ----------
-
-@Composable
-private fun Ajustes(m: Modelo) {
-    val context = LocalContext.current
-    var hevc by remember { mutableStateOf(m.repo.permitirHevc) }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 64.dp, end = 64.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Texto("Ajustes", tam = 28, peso = 700, fuente = Grotesk)
-        FilaAjuste(
-            "Cuenta de Twitch",
-            if (m.usuario != null) "Sesión iniciada como ${m.usuario}. Hace falta para ver en 1440p y tus canales seguidos."
-            else "Sin sesión. Inicia sesión para ver en 1440p y tus canales seguidos.",
-            if (m.usuario != null) "Cerrar sesión" else "Iniciar sesión",
-        ) { if (m.usuario != null) m.cerrarSesion() else m.abrir(Pantalla.Sesion) }
-        FilaAjuste(
-            "Servidor de grabaciones",
-            when {
-                !m.servidorConfigurado -> AccesoServidor.SIN_CONFIGURAR
-                m.servidorOk == null || m.resumenServidor == null -> "Comprobando…"
-                else -> m.resumenServidor!!.let { "${it.titulo}. ${it.detalle}" }
-            },
-            "Reintentar",
-        ) { m.reintentar() }
-        val v = m.actualizacion
-        val progreso = m.progresoActualizacion
-        FilaAjuste(
-            "Actualizaciones",
-            when {
-                progreso != null -> "Descargando la versión ${v?.numero}… ${(progreso * 100).toInt()} %. " +
-                    "Al instalarse, Reswitch se cerrará: vuelve a abrirla desde el inicio de la tele."
-                v != null -> "Hay una versión nueva: ${v.numero} (tienes la ${Actualizador.actual})."
-                else -> "Tienes la versión ${Actualizador.actual}, la última publicada."
-            },
-            when {
-                progreso != null -> "Descargando…"
-                v != null -> "Actualizar"
-                else -> "Comprobar"
-            },
-        ) { if (v != null) m.instalarActualizacion() else m.buscarActualizacion() }
-        FilaAjuste(
-            "Vídeo en 1440p (HEVC y AV1)",
-            if (hevc) "Activado. Desactívalo solo si el vídeo va a saltos en esta tele."
-            else "Desactivado: la calidad máxima es 1080p. Actívalo para ver en 1440p.",
-            if (hevc) "Desactivar" else "Activar",
-        ) {
-            hevc = !hevc
-            m.repo.permitirHevc = hevc
-        }
-        FilaAjuste(
-            "Todos los ajustes",
-            "Chat, emotes, reproductor, listas, descargas, copia de seguridad… Los ajustes completos de Reswitch.",
-            "Abrir ajustes",
-        ) { context.startActivity(Intent(context, AjustesActivity::class.java)) }
-        FilaAjuste(
-            "Xtra clásico",
-            "La interfaz original de Xtra, para lo que aún no está en esta: descargas, marcadores y escribir en el chat.",
-            "Abrir",
-        ) { context.startActivity(Intent(context, MainActivity::class.java)) }
-        Texto(
-            "Reswitch ${Actualizador.actual} · basada en Xtra (AGPL-3.0) · código en github.com/${Actualizador.REPOSITORIO}",
-            Modifier.padding(top = 6.dp), tam = 13, color = Col.Texto3,
-        )
-    }
-}
-
-@Composable
-private fun FilaAjuste(titulo: String, detalle: String, accion: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(Col.Superficie, RoundedCornerShape(14.dp))
-            .border(1.dp, Col.Borde, RoundedCornerShape(14.dp)).padding(horizontal = 24.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Texto(titulo, tam = 18, peso = 600)
-            Texto(detalle, tam = 14, color = Col.Texto3, interlineado = 1.35f)
-        }
-        Boton(accion, onClick, Modifier.width(190.dp), alto = 46, tam = 15)
     }
 }
 
@@ -896,7 +865,7 @@ fun PantallaSesion(m: Modelo) {
         Texto(
             if (fallo) "No se ha podido pedir el código a Twitch. Vuelve atrás e inténtalo de nuevo."
             else "La tele lo detecta sola en unos segundos. La contraseña solo la escribes en Twitch, nunca aquí.",
-            tam = 15, color = Col.Texto3, alinear = TextAlign.Center,
+            tam = 15, color = Col.Texto2, alinear = TextAlign.Center,
         )
         Boton("Cancelar", { m.volver() }, foco = foco)
     }

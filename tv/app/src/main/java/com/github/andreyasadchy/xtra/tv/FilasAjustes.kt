@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -84,6 +85,16 @@ import java.math.BigDecimal
 @Composable
 fun Bloque(titulo: String, filas: List<@Composable (ListItemShapes) -> Unit>) {
     if (filas.isEmpty()) return
+    if (LocalAjustesTele.current) {
+        TituloBloqueTele(titulo)
+        Column(verticalArrangement = Arrangement.spacedBy(Reswitch.separacionFilas)) {
+            filas.forEachIndexed { i, fila ->
+                val forma = formaEnBloque(i, filas.size)
+                fila(ListItemShapes(forma, forma, forma, forma, forma, forma))
+            }
+        }
+        return
+    }
     Text(
         titulo,
         style = MaterialTheme.typography.titleSmall,
@@ -127,6 +138,10 @@ fun Fila(
     pulsar: Pulsar,
     final: @Composable () -> Unit = {},
 ) {
+    if (LocalAjustesTele.current) {
+        FilaTele(ico, titulo, detalle, forma.shape as? CornerBasedShape ?: formaEnBloque(0, 1), punto, pulsar, final)
+        return
+    }
     val c = MaterialTheme.colorScheme
     val tacto = LocalHapticFeedback.current
     // La variante con «checked» de Material se anuncia como casilla: el interruptor se dice con `comoInterruptor`.
@@ -228,7 +243,11 @@ fun Interruptor(encendido: Boolean) {
 }
 
 @Composable
-fun Flecha() = Icono(Ico.Siguiente, MaterialTheme.colorScheme.onSurfaceVariant, 20)
+fun Flecha() = Icono(
+    Ico.Siguiente,
+    if (LocalAjustesTele.current && LocalFilaEnfocada.current) Col.Texto2Foco else MaterialTheme.colorScheme.onSurfaceVariant,
+    20,
+)
 
 /** Un diálogo de Ajustes, con el fondo de diálogo de la paleta en uso (`Paleta.dialogo`). */
 @Composable
@@ -248,14 +267,20 @@ fun DialogoAjustes(
 )
 
 /** Si este aparato tiene lo que la fila necesita (como Xtra, que esconde lo que no se puede usar). */
-fun cumple(context: Context, requisito: Requisito?) = when (requisito) {
-    null -> true
-    Requisito.VENTANA_FLOTANTE -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-        context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
-    Requisito.ANDROID_9 -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-    Requisito.ANDROID_12 -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    Requisito.ARM64 -> Build.SUPPORTED_64_BIT_ABIS.firstOrNull() == "arm64-v8a"
-    Requisito.MOVIL -> !TemaMovil.esTele(context)
+fun cumple(context: Context, requisito: Requisito?): Boolean {
+    if (requisito == null) return true
+    val tele = TemaMovil.esTele(context)
+    // En la tele no sale lo que solo sirve en el móvil: la misma regla que vigila `AjustesTeleTest` (`seVeEnLaTele`).
+    if (tele && requisito.soloMovil) return false
+    return when (requisito) {
+        Requisito.VENTANA_FLOTANTE -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+        Requisito.ANDROID_9, Requisito.MOVIL_ANDROID_9 -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+        Requisito.MOVIL_ANDROID_12 -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        Requisito.ARM64 -> Build.SUPPORTED_64_BIT_ABIS.firstOrNull() == "arm64-v8a"
+        Requisito.MOVIL -> true
+        Requisito.TELE -> tele
+    }
 }
 
 /** Un interruptor del catálogo. `alCambiar` hace lo que Xtra hacía además de guardarlo (`Efecto`). */

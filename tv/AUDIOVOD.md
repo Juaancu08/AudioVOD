@@ -18,7 +18,8 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | Archivo | Contenido |
 |---|---|
 | `TvActivity.kt` | Actividad de tele, modelo de datos en memoria y navegación entre pantallas |
-| `Pantallas.kt` | Inicio, Siguiendo, Explorar, Buscar, Ajustes, página de canal y de categoría, inicio de sesión |
+| `Pantallas.kt` | La cabecera con sus pestañas, Inicio, Siguiendo, Explorar, Buscar, página de canal y de categoría, inicio de sesión |
+| `AjustesTele.kt` | La pestaña Ajustes de la tele: los Ajustes del móvil (`PantallaAjustes`, el mismo catálogo y la misma lógica) pintados para el mando, con las filas grandes y el anillo de foco (`FilaTele`), la pantalla centrada con «‹ Ajustes» (`PantallaDeAjustesTele`) y el foco que vuelve a la fila de la que se salió |
 | `PantallaReproductor.kt` | Interfaz del reproductor: controles, barra con tramos y miniaturas, chat, opciones |
 | `Reproductor.kt` | Lógica del reproductor: modos de carga, calidades, saltos, posición |
 | `Datos.kt` | Servidor de AudioVOD (índice, info de cada grabación) y consultas a Twitch a través de Xtra |
@@ -26,16 +27,16 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `FuenteAvod.kt` | Fuente de datos que sirve las listas `avod://` y antepone la etiqueta ID3 a cada trozo |
 | `AvodMovil.kt` | Interfaz de móvil: audio del servidor en el reproductor de Xtra, el de Twitch en los huecos de la grabación (y hasta el final si el servidor se cae), señal de qué audio suena y etiqueta «Audio completo» en las listas |
 | `CatalogoAjustes.kt` | Interfaz de móvil: todos los Ajustes en un solo sitio, sin Android (lo lee la prueba en el PC): pantallas, bloques y filas, la clave de Xtra de cada una con su valor de fábrica, lo quitado con su valor seguro y el buscador (`buscar`, sin tildes ni mayúsculas) |
-| `AjustesActivity.kt` | Interfaz de móvil: los Ajustes, nuestros, pintados desde `CatalogoAjustes` (principal y subpantallas, también desde la tele), con las filas propias (servidor, cuenta, 1440p, actualizar sola, acerca de), lo que sale al buscar, la copia de seguridad y lo que hacía Xtra al cambiar cada ajuste |
+| `AjustesActivity.kt` | Los Ajustes, nuestros, pintados desde `CatalogoAjustes` (principal y subpantallas): en el móvil, su actividad; en la tele, la misma `PantallaAjustes` dentro de la pestaña Ajustes (`AjustesTele.kt`). Con las filas propias (servidor, cuenta, 1440p, actualizar sola, Xtra clásico en la tele, acerca de), lo que sale al buscar (solo el móvil), la copia de seguridad y lo que hacía Xtra al cambiar cada ajuste |
 | `AjustesAcciones.kt` | Lo que hacen algunas filas de Ajustes: ordenar las pestañas, el idioma de la traducción del chat, los idiomas descargados y «Buscar versión nueva» (con `Actualizador`) |
 | `Pestanas.kt` | Las pestañas de cada pantalla (orden, la que se abre primero, cuáles se ven), leídas y guardadas como Xtra (probado en el PC) |
-| `FilasAjustes.kt` | Las piezas de los Ajustes del móvil: bloque, fila, interruptor, las filas del catálogo con sus diálogos y `FormatoAjustes` (números y velocidades, probado en el PC) |
+| `FilasAjustes.kt` | Las piezas de los Ajustes: bloque, fila, interruptor, las filas del catálogo con sus diálogos y `FormatoAjustes` (números y velocidades, probado en el PC). En la tele (`LocalAjustesTele`), el bloque y la fila se pintan con las piezas de `AjustesTele.kt` |
 | `AjustesMovil.kt` | Al arrancar, devuelve los ajustes quitados a su valor seguro (`forzar`) |
-| `TemaReswitch.kt` | El aspecto de las pantallas nuevas del móvil (Material 3 Expressive): las dos paletas (oscura y clara), letra y formas de `docs/DISENO.md` |
-| `Navegacion.kt` | El movimiento entre pantallas del móvil (`PilaAnimada`): entrar, volver y el atrás predictivo que sigue al dedo |
+| `TemaReswitch.kt` | El aspecto de Reswitch (Material 3 Expressive en el móvil): las dos paletas (oscura y clara), letra y formas de `docs/DISENO.md`; la tele toma de aquí la oscura |
+| `Navegacion.kt` | El movimiento entre pantallas (`PilaAnimada`): entrar, volver y, en el móvil, el atrás predictivo que sigue al dedo (en la tele, la tecla Atrás vuelve sin más) |
 | `BarraAjustes.kt` | Cada pantalla de Ajustes del móvil con la barra grande de Material que encoge el título al bajar (`PantallaDeAjustes`), y la lupa con el buscador a pantalla completa (`LupaDeAjustes`, `BuscadorDeAjustes`) |
 | `TemaMovil.kt` | Claro u oscuro: la fila «Tema» (Automático, Claro, Oscuro) y la regla que siguen nuestras pantallas y las de Xtra; la tele, siempre oscura (probado en el PC) |
-| `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Botones, tarjetas, iconos, colores, tipografías y formatos |
+| `Componentes.kt`, `Iconos.kt`, `Tema.kt` | Las piezas de la tele: botones, tarjetas, el icono redondo de Reswitch (`IconoReswitch`, el dibujo real del icono de la app), el anillo de foco, iconos, los colores (`Col`, sacados de `Reswitch.oscuro`), tipografías y formatos |
 | `Depuracion.kt` | Medición de sincronía (sonido y fotogramas) y de los saltos (descargas y cuándo vuelve a sonar) en la tele y el móvil, desactivadas salvo que se pidan por adb |
 | `Saltos.kt` | Sin Android, probado en el PC: lo ya visto que guardan los reproductores para volver atrás sin bajarlo otra vez y cuándo se juntan las pulsaciones seguidas (`Juntador`, el del móvil) |
 | `Actualizador.kt` | Busca versiones nuevas en las releases de GitHub (solo `Reswitch.apk`, `ARCHIVO_APK`) y las instala |

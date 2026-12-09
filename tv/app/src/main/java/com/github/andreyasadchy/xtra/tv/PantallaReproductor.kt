@@ -100,9 +100,10 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.github.andreyasadchy.xtra.ui.chat.ChatFragment
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val Cristal = Color(0x29FFFFFF)
-private val Tarjeta = Color(0xF21A1E28)
+private val Tarjeta = Col.Dialogo.copy(alpha = 0.95f)
 
 /** Cuánto salta cada pulsación al moverse por el vídeo: al mantener la tecla, cada vez más. */
 private fun pasoSalto(repeticion: Int, primero: Long): Long = when {
@@ -199,15 +200,22 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
             visibles = false
         }
     }
+    // El foco, siempre en algo visible: al abrir y al enseñar los controles, en Pausa (Móvil nuevo 15: antes, al abrir,
+    // no se veía en ningún botón hasta pulsar OK). Se reintenta mientras la pantalla aún llega y los controles aparecen.
     LaunchedEffect(visibles, panel) {
-        delay(30)
-        try {
-            when {
-                panel -> focoPanel.requestFocus()
-                visibles -> focoPausa.requestFocus()
-                else -> focoRaiz.requestFocus()
+        val destino = when {
+            panel -> focoPanel
+            visibles -> focoPausa
+            else -> focoRaiz
+        }
+        repeat(20) {
+            delay(50)
+            val hecho = try {
+                destino.requestFocus()
+            } catch (ex: IllegalStateException) {
+                false
             }
-        } catch (ex: IllegalStateException) {
+            if (hecho) return@LaunchedEffect
         }
     }
     LaunchedEffect(mini) {
@@ -287,6 +295,18 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
     Row(
         Modifier.fillMaxSize().background(Color.Black)
             .focusRequester(focoRaiz)
+            // Al acabar de llegar desde la pantalla anterior, Android quita el foco a Pausa y se lo da al fondo (medido el
+            // 2026-12-09: Pausa lo tenía 2 ms). Con los controles a la vista, el fondo se lo devuelve a Pausa.
+            .onFocusChanged { estado ->
+                if (estado.isFocused && visibles && !panel) {
+                    scope.launch {
+                        try {
+                            focoPausa.requestFocus()
+                        } catch (ex: IllegalStateException) {
+                        }
+                    }
+                }
+            }
             .onPreviewKeyEvent { tecla(it) }
             .focusable()
     ) {
@@ -317,7 +337,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Texto(err, tam = 20, peso = 700, fuente = Grotesk)
-                    Texto("Pulsa OK para reintentar o Atrás para salir.", tam = 15, color = Col.Texto3)
+                    Texto("Pulsa OK para reintentar o Atrás para salir.", tam = 15, color = Col.Texto2)
                 }
             }
 
@@ -346,7 +366,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                         Texto(e.subtitulo, tam = 15, color = Col.Texto2, lineas = 1)
                     }
                     if (e.enVivo) InsigniaDirecto(Modifier.padding(top = 6.dp))
-                    else if (e.hayGrabacion) InsigniaAudio(if (e.suenaServidor) "Audio completo" else "Audio de Twitch")
+                    else if (e.hayGrabacion) InsigniaAudio(if (e.suenaServidor) "Audio completo" else "Audio de Twitch", conIcono = e.suenaServidor)
                 }
             }
 
@@ -506,8 +526,7 @@ private fun AvisoTramo(e: EstadoReproductor, panel: Boolean, conControles: Boole
         modifier, enter = fadeIn(tween(200)) + slideInVertically(tween(240)) { it / 2 }, exit = fadeOut(tween(200)),
     ) {
         Row(
-            Modifier.background(Color(0xE616233F), CircleShape)
-                .border(1.dp, Col.AcentoBorde, CircleShape)
+            Modifier.background(Col.Dialogo.copy(alpha = 0.95f), CircleShape)
                 .padding(horizontal = 18.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -560,7 +579,7 @@ private fun ChatXtra(clave: String, modifier: Modifier, crear: () -> ChatFragmen
     }
 }
 
-/** Botón redondo translúcido del reproductor. Con el foco se vuelve blanco, crece y enseña su nombre encima. */
+/** Botón redondo translúcido del reproductor. Con el foco se vuelve claro con anillo, crece y enseña su nombre encima. */
 @Composable
 private fun BotonCristal(
     icono: Ico,
@@ -574,7 +593,7 @@ private fun BotonCristal(
     val fuente = remember { MutableInteractionSource() }
     var enfocado by remember { mutableStateOf(false) }
     val f = animFoco(enfocado)
-    val fondo by animateColorAsState(if (enfocado) Col.Texto else if (activo) Color(0x664D8DFF) else Cristal, tween(140), label = "cristal")
+    val fondo by animateColorAsState(if (enfocado) Col.Texto else if (activo) Col.Acento.copy(alpha = 0.4f) else Cristal, tween(140), label = "cristal")
     val tinta by animateColorAsState(if (enfocado) Col.Fondo else Col.Texto, tween(140), label = "tinta")
     val escala = escalaInteractiva(enfocado, fuente, 1.12f)
     Box(Modifier.conFoco(foco), contentAlignment = Alignment.Center) {
@@ -583,6 +602,7 @@ private fun BotonCristal(
                 .graphicsLayer { scaleX = escala; scaleY = escala }
                 .height(tam.dp)
                 .then(if (texto == null) Modifier.width(tam.dp) else Modifier)
+                .anilloFoco(f, (tam / 2).dp)
                 .background(fondo, CircleShape)
                 .onFocusChanged { enfocado = it.isFocused }
                 .clickable(interactionSource = fuente, indication = null, onClick = onClick)
@@ -702,7 +722,7 @@ private fun TarjetaOpciones(e: EstadoReproductor, foco: FocusRequester, cerrar: 
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Texto("Calidad", Modifier.padding(start = 6.dp, bottom = 2.dp), tam = 15, peso = 700, color = Col.Texto3)
+        Texto("Calidad", Modifier.padding(start = 6.dp, bottom = 2.dp), tam = 15, peso = 700, color = Col.Texto2)
         Opcion("Automática", "", e.calidadFija == null, foco) {
             e.elegirCalidad(null)
             cerrar()
@@ -721,12 +741,12 @@ private fun TarjetaOpciones(e: EstadoReproductor, foco: FocusRequester, cerrar: 
                 Modifier.fillMaxWidth().border(1.dp, Col.Borde, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Texto("${n.nombre} · no disponible", tam = 14, peso = 600, color = Col.Texto3, lineas = 1)
-                Texto(n.motivo.replaceFirstChar { it.uppercase() }, tam = 13, color = Col.Texto3, interlineado = 1.3f)
+                Texto("${n.nombre} · no disponible", tam = 14, peso = 600, color = Col.Texto2, lineas = 1)
+                Texto(n.motivo.replaceFirstChar { it.uppercase() }, tam = 13, color = Col.Texto2, interlineado = 1.3f)
             }
         }
         if (e.hayServidor && !e.enVivo) {
-            Texto("Audio", Modifier.padding(start = 6.dp, top = 8.dp, bottom = 2.dp), tam = 15, peso = 700, color = Col.Texto3)
+            Texto("Audio", Modifier.padding(start = 6.dp, top = 8.dp, bottom = 2.dp), tam = 15, peso = 700, color = Col.Texto2)
             Opcion("Tu servidor", "completo", e.usarServidor, null) {
                 e.elegirAudio(true)
                 cerrar()
@@ -737,7 +757,7 @@ private fun TarjetaOpciones(e: EstadoReproductor, foco: FocusRequester, cerrar: 
             }
         }
         if (!e.enVivo) {
-            Texto("Velocidad", Modifier.padding(start = 6.dp, top = 8.dp, bottom = 2.dp), tam = 15, peso = 700, color = Col.Texto3)
+            Texto("Velocidad", Modifier.padding(start = 6.dp, top = 8.dp, bottom = 2.dp), tam = 15, peso = 700, color = Col.Texto2)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for ((v, nombre) in velocidades) {
                     Opcion(nombre, "", e.velocidad == v, null, Modifier.weight(1f), conPunto = false) {
@@ -776,7 +796,7 @@ private fun Opcion(
         Texto(titulo, tam = 16, peso = 600, color = tinta, lineas = 1)
         if (conPunto) {
             Spacer(Modifier.weight(1f))
-            Texto(detalle, tam = 13, color = if (enfocado) Col.Fondo else Col.Texto3, lineas = 1)
+            Texto(detalle, tam = 13, color = if (enfocado) Col.Fondo else Col.Texto2, lineas = 1)
         }
     }
 }

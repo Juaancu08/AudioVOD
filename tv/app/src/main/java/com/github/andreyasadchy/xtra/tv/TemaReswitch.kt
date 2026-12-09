@@ -151,6 +151,8 @@ object Reswitch {
     /** Redondeo por fuera de los bloques de Ajustes y en la unión entre filas pegadas. */
     val radioBloque = 20.dp
     val radioUnion = 4.dp
+    /** Tarjetas y miniaturas (también la imagen de portada de la tele, como en `TeleInicio`). */
+    val radioTarjeta = 16.dp
     /** Separación entre filas de un mismo bloque. */
     val separacionFilas = 2.dp
     /**

@@ -15,14 +15,31 @@ import com.github.andreyasadchy.xtra.util.C
 object CatalogoAjustes {
 
     /** Lo que necesita una fila para verse: si el aparato no lo tiene, no sale (como en Xtra). */
-    enum class Requisito {
-        VENTANA_FLOTANTE, ANDROID_9, ANDROID_12,
+    enum class Requisito(
+        /** En la tele no sirve (decidido por el usuario, `docs/PLAN.md`): allí no sale. */
+        val soloMovil: Boolean = false,
+    ) {
+        /** La ventana flotante: en la tele no se usa. */
+        VENTANA_FLOTANTE(soloMovil = true),
+        ANDROID_9,
 
         /** La traducción del chat (ML Kit) solo va en móviles de 64 bits ARM, como en Xtra. */
         ARM64,
 
-        /** Solo en el móvil: en la tele no hace nada (el tema, que allí es siempre oscuro). */
-        MOVIL,
+        /**
+         * Solo en el móvil: en la tele no hace nada (el tema, que allí es siempre oscuro; el segundo plano, los datos
+         * móviles, los botones del reproductor del móvil…).
+         */
+        MOVIL(soloMovil = true),
+
+        /** Solo en un móvil con Android 9 o más (la zona de la cámara). */
+        MOVIL_ANDROID_9(soloMovil = true),
+
+        /** Solo en un móvil con Android 12 o más (apartar de las esquinas redondeadas). */
+        MOVIL_ANDROID_12(soloMovil = true),
+
+        /** Solo en la tele (Xtra clásico: en el móvil, Xtra ya es la app). */
+        TELE,
     }
 
     /** Lo que hace Xtra al cambiar un ajuste, además de guardarlo. */
@@ -47,7 +64,7 @@ object CatalogoAjustes {
     }
 
     /** Filas hechas a mano en `AjustesActivity` (servidor, cuenta…): llevan su propia lógica. */
-    enum class Propia { SERVIDOR, APARATOS, CUENTA, CALIDAD_2K, ACTUALIZAR_SOLA, ACERCA_DE, TRADUCIR_A }
+    enum class Propia { SERVIDOR, APARATOS, CUENTA, CALIDAD_2K, ACTUALIZAR_SOLA, XTRA_CLASICO, ACERCA_DE, TRADUCIR_A }
 
     sealed class Ajuste(
         /** La clave de Xtra donde se guarda (o la de la fila de Xtra a la que sustituye); null si no tiene. */
@@ -110,8 +127,11 @@ object CatalogoAjustes {
         val accion: Accion, clave: String, titulo: String, explicacion: String?, ico: Ico? = null, requisito: Requisito? = null,
     ) : Ajuste(clave, titulo, explicacion, ico, requisito)
 
-    class Abrir(val pantalla: Pantalla, clave: String?, titulo: String, explicacion: String?, ico: Ico? = null) :
-        Ajuste(clave, titulo, explicacion, ico, null)
+    /** `enLaTele`: la explicación en la tele, si allí la pantalla tiene otras cosas (sin lo que solo sirve en el móvil). */
+    class Abrir(
+        val pantalla: Pantalla, clave: String?, titulo: String, explicacion: String?, ico: Ico? = null, requisito: Requisito? = null,
+        val enLaTele: String? = null,
+    ) : Ajuste(clave, titulo, explicacion, ico, requisito)
 
     /** Las pestañas de una pantalla de la app: abre el diálogo que las ordena (`Pestanas`). */
     class Orden(val lista: Pestanas.Lista, clave: String) :
@@ -122,6 +142,9 @@ object CatalogoAjustes {
         Ajuste(clave, titulo, explicacion, null, requisito)
 
     class Bloque(val titulo: String, val filas: List<Ajuste>)
+
+    /** Si la fila sale en los Ajustes de la tele: todas menos las que solo sirven en el móvil (sin mirar el aparato). */
+    fun seVeEnLaTele(a: Ajuste) = a.requisito?.soloMovil != true
 
     /** `rehaceLaDeDebajo`: lo que se cambie aquí se ve en las listas, así que la pantalla de debajo se vuelve a crear. */
     class Pantalla(val titulo: String, val rehaceLaDeDebajo: Boolean = false, bloques: () -> List<Bloque>) {
@@ -206,8 +229,8 @@ object CatalogoAjustes {
             Bloque(
                 "Con la app en segundo plano",
                 listOf(
-                    Interruptor(C.PLAYER_USE_BACKGROUND_AUDIO_TRACK, "Pasar a solo audio", false, "Gasta menos datos y batería", Ico.Auriculares),
-                    Interruptor(C.PLAYER_DISABLE_BACKGROUND_VIDEO, "No pintar la imagen", true, "Sigue sonando, pero sin dibujar el vídeo", Ico.OjoTachado),
+                    Interruptor(C.PLAYER_USE_BACKGROUND_AUDIO_TRACK, "Pasar a solo audio", false, "Gasta menos datos y batería", Ico.Auriculares, Requisito.MOVIL),
+                    Interruptor(C.PLAYER_DISABLE_BACKGROUND_VIDEO, "No pintar la imagen", true, "Sigue sonando, pero sin dibujar el vídeo", Ico.OjoTachado, Requisito.MOVIL),
                     Interruptor(C.PLAYER_BACKGROUND_AUDIO_PIP_CLOSED, "Seguir sonando al cerrar la ventana flotante", false, null, Ico.Flotante, Requisito.VENTANA_FLOTANTE),
                     Interruptor(C.PLAYER_BACKGROUND_AUDIO_PIP_LOCKED, "Seguir sonando con la ventana flotante y la pantalla apagada", true, null, Ico.Candado, Requisito.VENTANA_FLOTANTE),
                 ),
@@ -233,7 +256,7 @@ object CatalogoAjustes {
                 listOf(
                     Propio(Propia.CALIDAD_2K, "1440p cuando lo haya", "Apágalo si el móvil se traba con esa calidad", C.TOKEN_SUPPORTED_CODECS),
                     Interruptor(C.PLAYER_HIDE_ADS, "Tapar la imagen durante los anuncios", false, "El sonido del anuncio sigue", Ico.VideoTachado),
-                    Interruptor(C.PLAYER_SHOW_STREAM_NOTIFICATION_SEEKBAR, "Barra de avance en la notificación", true, null, Ico.Campana),
+                    Interruptor(C.PLAYER_SHOW_STREAM_NOTIFICATION_SEEKBAR, "Barra de avance en la notificación", true, null, Ico.Campana, Requisito.MOVIL),
                 ),
             ),
             Bloque(
@@ -246,8 +269,8 @@ object CatalogoAjustes {
             Bloque(
                 "Pantalla",
                 listOf(
-                    Interruptor(C.PLAYER_ROUNDED_CORNER_PADDING, "Apartar de las esquinas redondeadas", false, "Para que no se corten los botones", Ico.Movil, Requisito.ANDROID_12),
-                    Interruptor(C.PLAYER_MOVE_FREELY, "Mover el reproductor pequeño libremente", false, "Si no, se queda en una esquina", Ico.Mover),
+                    Interruptor(C.PLAYER_ROUNDED_CORNER_PADDING, "Apartar de las esquinas redondeadas", false, "Para que no se corten los botones", Ico.Movil, Requisito.MOVIL_ANDROID_12),
+                    Interruptor(C.PLAYER_MOVE_FREELY, "Mover el reproductor pequeño libremente", false, "Si no, se queda en una esquina", Ico.Mover, Requisito.MOVIL),
                 ),
             ),
             Bloque(
@@ -470,7 +493,7 @@ object CatalogoAjustes {
             Bloque(
                 "Listas",
                 listOf(
-                    Eleccion(C.PORTRAIT_COLUMN_COUNT, "Columnas con el móvil de pie", "@string/portraitColumns", columnas(4), recurso = R.string.portraitColumns),
+                    Eleccion(C.PORTRAIT_COLUMN_COUNT, "Columnas con el móvil de pie", "@string/portraitColumns", columnas(4), recurso = R.string.portraitColumns, requisito = Requisito.MOVIL),
                     Eleccion(C.LANDSCAPE_COLUMN_COUNT, "Columnas con el móvil tumbado", "@string/landscapeColumns", columnas(6), recurso = R.string.landscapeColumns),
                     Eleccion(C.COMPACT_STREAMS, "Directos sin la imagen de vista previa", "disabled", sinVistaPrevia),
                     Interruptor("ui_uptime", "Tiempo en directo", true),
@@ -499,7 +522,7 @@ object CatalogoAjustes {
             ),
             Bloque(
                 "Pantalla",
-                listOf(Interruptor(C.UI_DRAW_BEHIND_CUTOUTS, "Usar también la zona de la cámara", false, "En los móviles con la cámara dentro de la pantalla", requisito = Requisito.ANDROID_9)),
+                listOf(Interruptor(C.UI_DRAW_BEHIND_CUTOUTS, "Usar también la zona de la cámara", false, "En los móviles con la cámara dentro de la pantalla", requisito = Requisito.MOVIL_ANDROID_9)),
             ),
         )
     }
@@ -510,7 +533,7 @@ object CatalogoAjustes {
                 "Audio recuperado",
                 listOf(
                     Propio(Propia.SERVIDOR, "Audio de mi servidor", "Recupera el audio que Twitch silencia"),
-                    Propio(Propia.APARATOS, PANTALLA_APARATOS, "Estado, tu cuenta, los aparatos con acceso y la dirección"),
+                    Propio(Propia.APARATOS, PANTALLA_APARATOS, "Estado, tu cuenta, los aparatos con acceso y la dirección", requisito = Requisito.MOVIL),
                 ),
             ),
             Bloque("Cuenta", listOf(Propio(Propia.CUENTA, "Twitch", "Entrar o cerrar sesión"))),
@@ -527,17 +550,17 @@ object CatalogoAjustes {
                 "Reproducción",
                 listOf(
                     Eleccion(C.PLAYER_DEFAULT_QUALITY, "Calidad al empezar", "saved", calidades, Ico.Video),
-                    Eleccion(C.PLAYER_DEFAULT_CELLULAR_QUALITY, "Calidad con datos móviles", "saved", calidades, Ico.Senal),
-                    Interruptor(C.PLAYER_BACKGROUND_AUDIO, "Seguir sonando al salir de la app", true, null, Ico.Auriculares),
-                    Interruptor(C.PLAYER_BACKGROUND_AUDIO_LOCKED, "Seguir sonando con la pantalla apagada", true, null, Ico.Candado),
+                    Eleccion(C.PLAYER_DEFAULT_CELLULAR_QUALITY, "Calidad con datos móviles", "saved", calidades, Ico.Senal, requisito = Requisito.MOVIL),
+                    Interruptor(C.PLAYER_BACKGROUND_AUDIO, "Seguir sonando al salir de la app", true, null, Ico.Auriculares, Requisito.MOVIL),
+                    Interruptor(C.PLAYER_BACKGROUND_AUDIO_LOCKED, "Seguir sonando con la pantalla apagada", true, null, Ico.Candado, Requisito.MOVIL),
                     Interruptor(C.PLAYER_PICTURE_IN_PICTURE, "Ventana flotante al salir de la app", true, null, Ico.Flotante, Requisito.VENTANA_FLOTANTE),
-                    Abrir(REPRODUCTOR, null, "Reproductor", "Segundo plano, pausas, saltos y directos", Ico.Engranaje),
-                    Abrir(BOTONES, "player_button_settings", "Botones del reproductor", "Qué botones y qué menú se ven", Ico.Botones),
+                    Abrir(REPRODUCTOR, null, "Reproductor", "Segundo plano, pausas, saltos y directos", Ico.Engranaje, enLaTele = "Pausas, saltos, directos y carga del vídeo"),
+                    Abrir(BOTONES, "player_button_settings", "Botones del reproductor", "Qué botones y qué menú se ven", Ico.Botones, Requisito.MOVIL),
                 ),
             ),
             Bloque(
                 "Avisos",
-                listOf(Interruptor("live_notifications_enabled", "Avisar cuando empieza un directo", false, "De los canales que sigues", Ico.Campana, efecto = Efecto.AVISOS_DE_DIRECTOS)),
+                listOf(Interruptor("live_notifications_enabled", "Avisar cuando empieza un directo", false, "De los canales que sigues", Ico.Campana, Requisito.MOVIL, Efecto.AVISOS_DE_DIRECTOS)),
             ),
             Bloque(
                 "Más",
@@ -550,8 +573,9 @@ object CatalogoAjustes {
             Bloque(
                 "Copia de seguridad",
                 listOf(
-                    Hacer(Accion.GUARDAR_COPIA, "backup_settings", "Guardar una copia", "Tus ajustes, marcadores y descargas, en una carpeta", Ico.Copia),
-                    Hacer(Accion.RECUPERAR_COPIA, "restore_settings", "Recuperar una copia", "Sustituye lo de ahora por lo de la copia", Ico.Recuperar),
+                    // En la tele no hay dónde elegir la carpeta ni los archivos.
+                    Hacer(Accion.GUARDAR_COPIA, "backup_settings", "Guardar una copia", "Tus ajustes, marcadores y descargas, en una carpeta", Ico.Copia, Requisito.MOVIL),
+                    Hacer(Accion.RECUPERAR_COPIA, "restore_settings", "Recuperar una copia", "Sustituye lo de ahora por lo de la copia", Ico.Recuperar, Requisito.MOVIL),
                 ),
             ),
             Bloque(
@@ -559,6 +583,7 @@ object CatalogoAjustes {
                 listOf(
                     Propio(Propia.ACTUALIZAR_SOLA, "Actualizar sola", "Mira cada día si hay versión nueva", C.UPDATE_CHECK_ENABLED),
                     Hacer(Accion.BUSCAR_VERSION, "check_updates", "Buscar versión nueva ahora", null, Ico.Buscar),
+                    Propio(Propia.XTRA_CLASICO, "Xtra clásico", "La interfaz original de Xtra: descargas, marcadores y escribir en el chat", requisito = Requisito.TELE),
                     Propio(Propia.ACERCA_DE, "Acerca de Reswitch", "Versión, licencia y código"),
                 ),
             ),

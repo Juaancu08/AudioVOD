@@ -68,7 +68,6 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         "Para actualizarse, Reswitch necesita permiso para instalar apps. Dáselo en los ajustes de la tele (Apps → Acceso especial).",
     )
     val actualizacion get() = version.nueva
-    val progresoActualizacion get() = version.progreso
     /**
      * Lo último que Twitch dijo que has visto con tu cuenta (en la web, la tele o el móvil). Va antes que todo lo que
      * se inicia al crear el modelo, porque `refrescar()` ya lo usa.
@@ -125,7 +124,6 @@ class Modelo(app: Application) : AndroidViewModel(app) {
 
     fun buscarActualizacion() = version.buscar()
 
-    fun instalarActualizacion() = version.instalar()
 
     /** Lo llama la actividad al volver a primer plano. */
     fun alVolver() = version.alVolver()

@@ -25,25 +25,41 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Colores de la propuesta «A · Cartelera». */
+/**
+ * Los colores de la tele: los de la paleta oscura del móvil (`Reswitch.oscuro`, `docs/DISENO.md`), con el nombre que
+ * usan las pantallas de la tele. No hay ningún valor aquí: la tele es siempre oscura y sale de la misma tabla.
+ */
 object Col {
-    val Fondo = Color(0xFF0D0F14)
-    val Superficie = Color(0xFF1A1E28)
-    val Boton = Color(0xFF1C2029)
-    val Borde = Color(0xFF2A3040)
-    val BordeSuave = Color(0xFF3A4257)
-    val Texto = Color(0xFFF2F4F8)
-    val Texto2 = Color(0xFFC5CBD8)
-    val Texto3 = Color(0xFFA3ABBD)
-    val Acento = Color(0xFF4D8DFF)
-    val AcentoClaro = Color(0xFF7FB0FF)
-    val AcentoFondo = Color(0xFF16233F)
-    val AcentoBorde = Color(0xFF2B4A85)
-    val AcentoTexto = Color(0xFF9CC2FF)
-    val Verde = Color(0xFF4ADE80)
-    val Rojo = Color(0xFFF87171)
-    val RojoDirecto = Color(0xFFE5484D)
-    val Marca = Color(0xFF242A38)
+    private val p = Reswitch.oscuro
+    private val c = p.colores
+
+    /** Fondo de pantalla. */
+    val Fondo = c.background
+    /** Bloques de Ajustes y lo que va encima del fondo (la pestaña abierta, el estado del servidor). */
+    val Bloque = c.surfaceContainer
+    /** Miniaturas vacías. */
+    val Superficie = c.surfaceContainerHigh
+    /** Botón secundario y pista de las barras. */
+    val Boton = c.surfaceContainerHighest
+    /** Separaciones finas y el borde rayado de «Próximo directo». */
+    val Borde = c.outlineVariant
+    val Texto = c.onSurface
+    /** Texto 2, iconos y títulos de apartado. */
+    val Texto2 = c.onSurfaceVariant
+    /** El morado: botón principal, barras de progreso, «SEGUIR VIENDO». */
+    val Acento = c.primary
+    val SobreAcento = c.onPrimary
+    /** Fondo morado oscuro de la insignia «Audio completo» y su texto. */
+    val AcentoFondo = c.primaryContainer
+    val AcentoTexto = c.onPrimaryContainer
+    val Verde = p.conectado
+    val Rojo = c.error
+    val RojoDirecto = p.enDirecto
+    val SobreDirecto = p.sobreDirecto
+    val Dialogo = p.dialogo
+
+    /** El texto 2 de lo que tiene el foco (fondo claro): el gris de las separaciones finas, como en Design. */
+    val Texto2Foco = c.outlineVariant
 }
 
 // Pesos fijos generados a partir de las fuentes variables (los pesos variables no se aplican bien en todas las teles).

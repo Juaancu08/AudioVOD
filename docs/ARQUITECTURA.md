@@ -146,10 +146,13 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   `AccesoServidor` (con su prueba), lo mismo que la extensión. Lo enseñan la fila «Audio de mi servidor» y la pantalla
   «Servidor y aparatos» del móvil (`PantallaAparatos.kt`: estado, cuenta, aparatos con su papelera y la dirección) y,
   en la tele, la fila del servidor en Ajustes, la cabecera y el Inicio (`Modelo.resumenServidor`).
-- **Ajustes del móvil:** todos en `CatalogoAjustes` (pantallas, filas, clave de Xtra y valor de fábrica, lo quitado
-  con su valor seguro y el buscador); `AjustesActivity` los pinta con las piezas de `FilasAjustes.kt` y
-  `AjustesAcciones.kt`. Los ajustes de Xtra ya no se abren nunca: sus menús y «Todos los ajustes» de la tele llevan a
-  estos. Un ajuste nuevo va en el catálogo; la prueba `CatalogoAjustesTest` avisa si Xtra trae uno que no está.
+- **Ajustes (móvil y tele):** todos en `CatalogoAjustes` (pantallas, filas, clave de Xtra y valor de fábrica, lo quitado
+  con su valor seguro y el buscador); `PantallaAjustes` (`AjustesActivity.kt`) los pinta con las piezas de
+  `FilasAjustes.kt` y `AjustesAcciones.kt`. En el móvil, en su actividad; en la tele, la misma pantalla en la pestaña
+  Ajustes (`AjustesTele.kt`), con aspecto de tele y sin lo que solo sirve en el móvil (`Requisito.soloMovil`, que
+  mira `cumple`; `AjustesTeleTest` vigila con él que salga lo de las láminas de Design). Los ajustes de Xtra ya no
+  se abren nunca: sus menús llevan a estos. Un ajuste nuevo va en el catálogo; la prueba `CatalogoAjustesTest` avisa si
+  Xtra trae uno que no está.
 - **Audio en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos), dice qué suena (`suena`, «Audio
   completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` y marca las tarjetas con `etiquetar()`.
 - **Actualizaciones de la extensión:** `actualizar.ps1` (dentro de la extensión) y la tarea de Windows que crea
@@ -179,10 +182,12 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   (`muteInfo`, con el identificador de la web).
 - **Twitch:** canales seguidos, directos (seguidos, populares, por juego), búsqueda, clips, vídeos de un canal, inicio de
   sesión con código (`pedirCodigo()`, `comprobarCodigo()`), todo en `Repositorio`.
-- **Piezas de la tele:** `Boton`, `BotonIcono`, `TarjetaVideo`, `TarjetaCanal`, `TarjetaJuego`, `Miniatura`,
-  `InsigniaAudio`, `InsigniaDirecto`, `BarraProgreso`, `Entrada` (aparición animada), `Estado`; foco con
-  `anilloFoco`, `escalaFoco`, `focoDeRetorno` y `Retorno` (volver a la tarjeta de la que se salió); `Texto`, `Col`,
-  `Grotesk`, `Inter`, `reloj()`, `duracionLarga()`, `diaCorto()`, `cifra()`.
+- **Piezas de la tele:** `Boton` (principal en morado o secundario), `TarjetaVideo`, `TarjetaCanal`, `TarjetaJuego`,
+  `Miniatura`, `IconoReswitch` (la marca de audio completo, con el dibujo real del icono), `InsigniaAudio`,
+  `InsigniaDirecto`, `BarraProgreso`, `Entrada` (aparición animada), `Estado`; las filas de Ajustes, `FilaTele`; foco
+  con `anilloFoco` (claro y separado, también con esquinas distintas), `escalaFoco`, `focoDeRetorno` y `Retorno`
+  (volver a la tarjeta de la que se salió); `Texto`, `Col` (los colores de `Reswitch.oscuro`), `Grotesk`, `Inter`,
+  `reloj()`, `duracionLarga()`, `diaCorto()`, `cifra()`.
 - **Chat de Xtra dentro de la tele:** `ChatXtra` (`PantallaReproductor.kt`) con `AnfitrionChat` para la posición del VOD.
 - **Aspecto (móvil y tele):** las normas de Material 3 Expressive, en la skill del proyecto
   `.claude/skills/m3-expressive-compose/`, y lo propio de Reswitch encima, en `docs/DISENO.md`. Las dos paletas del móvil

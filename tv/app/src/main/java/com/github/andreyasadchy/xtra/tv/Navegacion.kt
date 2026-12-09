@@ -1,6 +1,7 @@
 package com.github.andreyasadchy.xtra.tv
 
 import androidx.activity.BackEventCompat
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
@@ -48,6 +49,9 @@ import kotlinx.coroutines.launch
  * `pila`: las claves de las pantallas abiertas encima de la principal (vacía = la principal). `atras`: quita la de
  * arriba. En la principal no se coge el gesto: sale el de Android, el de volver a la pantalla anterior de la app.
  * Con el buscador abierto, el atrás es suyo (es una ventana encima).
+ *
+ * En la tele no hay gesto (`docs/DISENO.md`): la tecla Atrás del mando quita la de arriba sin más, con la misma animación
+ * que la flecha, y así la pantalla de debajo no se monta dos veces ni pierde el foco del mando.
  */
 @Composable
 fun PilaAnimada(
@@ -66,7 +70,9 @@ fun PilaAnimada(
 
     // La pila de ahora, también dentro de un gesto que empezó antes de que cambiara.
     val pilaActual by rememberUpdatedState(pila)
-    PredictiveBackHandler(enabled = pila.isNotEmpty()) { eventos ->
+    val tele = LocalAjustesTele.current
+    BackHandler(enabled = tele && pila.isNotEmpty()) { atras() }
+    PredictiveBackHandler(enabled = !tele && pila.isNotEmpty()) { eventos ->
         val inicio = pilaActual
         conGesto = inicio
         salida.snapTo(0f)

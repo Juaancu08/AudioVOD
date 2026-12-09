@@ -195,9 +195,6 @@ class ModeloAjustes(app: Application) : AndroidViewModel(app) {
         app, viewModelScope,
         "Para actualizarse, Reswitch necesita permiso para instalar apps. Dáselo en los ajustes de Android (Apps → Acceso especial).",
     )
-
-    /** Se está preguntando si instalar la versión encontrada. */
-    var preguntar by mutableStateOf(false)
 }
 
 /**
@@ -205,9 +202,10 @@ class ModeloAjustes(app: Application) : AndroidViewModel(app) {
  * hay que llamar al pulsar la fila.
  */
 @Composable
-fun BuscadorDeVersion(modelo: ModeloAjustes): () -> Unit {
+fun BuscadorDeVersion(version: VersionNueva): () -> Unit {
     val context = LocalContext.current
-    val version = modelo.version
+    // Se está preguntando si instalar la versión encontrada.
+    var preguntar by rememberSaveable { mutableStateOf(false) }
     val v = version.nueva
     val progreso = version.progreso
     if (v != null && progreso != null) {
@@ -222,18 +220,18 @@ fun BuscadorDeVersion(modelo: ModeloAjustes): () -> Unit {
             },
             confirmButton = { TextButton(shapes = formasBoton(), onClick = version::cancelar) { Text("Cancelar") } },
         )
-    } else if (v != null && modelo.preguntar) {
+    } else if (v != null && preguntar) {
         DialogoAjustes(
-            onDismissRequest = { modelo.preguntar = false },
+            onDismissRequest = { preguntar = false },
             title = { Text("Hay una versión nueva") },
             text = { Text("La ${v.numero} (tienes la ${Actualizador.actual}). Al instalarse, Reswitch se cerrará: vuelve a abrirla.") },
             confirmButton = {
                 TextButton(shapes = formasBoton(), onClick = {
-                    modelo.preguntar = false
+                    preguntar = false
                     version.instalar()
                 }) { Text("Actualizar") }
             },
-            dismissButton = { TextButton(shapes = formasBoton(), onClick = { modelo.preguntar = false }) { Text("Ahora no") } },
+            dismissButton = { TextButton(shapes = formasBoton(), onClick = { preguntar = false }) { Text("Ahora no") } },
         )
     }
     return {
@@ -241,7 +239,7 @@ fun BuscadorDeVersion(modelo: ModeloAjustes): () -> Unit {
         version.buscar { nueva, comprobado ->
             when {
                 !comprobado -> Toast.makeText(context, "No se pudo comprobar: mira la conexión", Toast.LENGTH_LONG).show()
-                nueva != null -> modelo.preguntar = true
+                nueva != null -> preguntar = true
                 else -> Toast.makeText(context, "Tienes la última versión (${Actualizador.actual})", Toast.LENGTH_LONG).show()
             }
         }

@@ -34,9 +34,14 @@ la librería.
   lo dice el propio control.
 - **Textos en español**, cortos y sin tecnicismos; las descripciones para el lector de pantalla también.
 - **La misma carrocería en el móvil y en la tele:** mismos colores, redondeo y letra.
-- **La tele no pasa a Expressive** (`docs/PLAN.md`): sigue pensada para el mando, con el foco bien visible (fondo claro
-  o anillo claro y algo de escala) y sin componentes táctiles (menús flotantes, barras que se esconden al desplazar,
-  deslizadores). De Expressive toma solo el aspecto: colores, redondeo y letra.
+- **La tele no pasa a Expressive** (`docs/PLAN.md`): sigue pensada para el mando y sin componentes táctiles (menús
+  flotantes, barras que se esconden al desplazar, deslizadores). De Expressive toma solo el aspecto: colores (los de la
+  paleta oscura, de la misma tabla: `Col` en `Tema.kt` los lee de `Reswitch.oscuro`), redondeo y letra.
+- **El foco del mando, una sola regla** (lámina `TeleFoco`): lo que tiene el foco se vuelve claro (`onSurface`) con el
+  texto oscuro y crece un poco. Pestañas y botones, sin más (4 %); tarjetas, con un anillo claro de 4 separado 4 de la
+  miniatura y un 6 % más grandes; filas de Ajustes y botones del reproductor, la fila o el botón claros con un anillo
+  de 3 separado 4 (2 % y 12 %). Cada pantalla pone el foco en algo al abrirse (el reproductor, en Pausa) y, al volver
+  de otra, en lo que se abrió.
 - **El reproductor sigue siendo el de Xtra** con lo nuestro dentro, hasta que se decida otra cosa; lo que se le añade
   lleva ya estos colores y formas.
 - **Ajustes, por bloques:** cada apartado es un grupo de filas con icono, pegadas entre sí, redondeadas por fuera y
@@ -97,13 +102,15 @@ del tema (`TemaReswitch.kt`), nunca sueltos por las pantallas. Entre paréntesis
 | Foco en la tele (fondo o anillo) y su texto | `onSurface` / `background` | `#EFEFF1` / `#0E0E10` | (la tele no tiene claro) |
 
 **Redondeo:** 4 en la unión entre bloques pegados · 12 en las opciones de una lista dentro de un diálogo y en lo que se
-está pulsando (uniones de filas, botones) · 16 en las tarjetas y miniaturas · 20 por fuera de los bloques de Ajustes ·
-28 en la imagen de portada de la tele · entero (píldora) en botones, interruptores, pestañas e insignias. Bloques de
-Ajustes separados por 2. Todos, en `TemaReswitch.kt`.
+está pulsando (uniones de filas, botones) · 16 en las tarjetas, las miniaturas y la imagen de portada de la tele (como
+en `TeleInicio`, aprobada el 2026-12-09) · 20 por fuera de los bloques de Ajustes · entero (píldora) en botones,
+interruptores, pestañas e insignias. Bloques de Ajustes separados por 2. Todos, en `TemaReswitch.kt`.
 
 **Letra:** títulos en Space Grotesk 700 (36 en el móvil y 40 en la tele, los dos con 44 de interlínea); el resto en
 Inter: 18 seminegrita para el ajuste principal, 16 media para el nombre de un ajuste, 14 normal para la explicación
-(texto 2) y 13 negrita espaciada para las etiquetas. Son las fuentes que ya lleva la app.
+(texto 2) y 13 negrita espaciada para las etiquetas. En la tele, más grande para verse de lejos: filas de Ajustes de
+84 con el nombre a 20 y la explicación a 16; títulos de fila de tarjetas en Space Grotesk 26; pestañas y botones a 18.
+Son las fuentes que ya lleva la app.
 
 **Interruptor:** pista de 52 × 32; encendido, pista `primary` y bola de 24 en `onPrimary` con un tic `primary`;
 apagado, pista `surfaceContainerHighest` con borde de 2 en `outline` y bola de 16 en `outline`. Igual en los dos temas.
@@ -155,7 +162,7 @@ material3 1.5.0). Cada fila nombra su archivo de `references/`.
 | Vibración (`haptics.md`) | Sí | Un toque corto al encender y otro al apagar cada interruptor (`vibrarAlternar`); «hecho» o «no» al guardar algo escrito (`vibrarGuardar`). |
 | Accesibilidad (`accessibility.md`) | Sí | Filas de 72 o más y botones de 48, cada fila con interruptor es un solo toque; contrastes medidos en la tabla; textos y descripciones en español. Ajustes, probado con la letra al 200 % (2026-12-08): nada se corta. |
 | Movimiento reducido (`accessibility.md`) | Sí | Con las animaciones quitadas en Android, todo cambia al momento (Compose lo respeta solo). |
-| Tele y mando (`tv.md`) | En parte | Las reglas de foco, sí (el foco siempre visible y puesto al abrir cada pantalla). La librería `tv-material` y Expressive en la tele, no: la tele lleva piezas propias con nuestro aspecto (decisión del usuario). |
+| Tele y mando (`tv.md`) | En parte | Las reglas de foco, sí (el foco siempre visible y puesto al abrir cada pantalla; «El foco del mando», arriba). La librería `tv-material` y Expressive en la tele, no: la tele lleva piezas propias con nuestro aspecto (decisión del usuario). Los Ajustes de la tele son los del móvil con otras piezas (`AjustesTele.kt`); sus diálogos son los de Material, con la capa de foco más fuerte. |
 | Diseño expresivo y repaso (`expressive-design.md`, `audit.md`) | Sí | Al proponer o revisar una pantalla, menos lo que choca con las decisiones de arriba (color dinámico, esquemas expressive, letra). |
 
 ## Cómo se propone un cambio de aspecto

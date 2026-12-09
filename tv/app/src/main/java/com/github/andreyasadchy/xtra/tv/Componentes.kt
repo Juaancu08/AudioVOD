@@ -62,26 +62,24 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.res.painterResource
 import com.github.andreyasadchy.xtra.R
 import java.util.Locale
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 // ---------- Foco ----------
 
-/** Anillo azul separado del elemento, como el «outline» del diseño. Aparece con un fundido. */
-fun Modifier.anilloFoco(intensidad: Float, radio: Dp, color: Color = Col.Acento): Modifier = drawBehind {
-    if (intensidad > 0.01f) {
-        val grosor = 3.dp.toPx()
-        val fuera = 3.dp.toPx() + grosor / 2
-        drawRoundRect(
-            color = color.copy(alpha = intensidad),
-            topLeft = Offset(-fuera, -fuera),
-            size = Size(size.width + fuera * 2, size.height + fuera * 2),
-            cornerRadius = CornerRadius(radio.toPx() + fuera),
-            style = Stroke(grosor),
-        )
-    }
-}
+/**
+ * El anillo de foco de la tele (`TeleFoco` en Design): claro y separado 4 del elemento, como el foco de Android TV, para
+ * que se vea de lejos. 3 de grueso en filas y botones, 4 en las tarjetas. Aparece con un fundido.
+ */
+fun Modifier.anilloFoco(intensidad: Float, radio: Dp, grueso: Dp = 3.dp): Modifier =
+    anilloFoco(intensidad, RoundedCornerShape(radio), grueso)
 
-fun Modifier.anilloFoco(enfocado: Boolean, radio: Dp, color: Color = Col.Acento): Modifier =
-    anilloFoco(if (enfocado) 1f else 0f, radio, color)
+fun Modifier.anilloFoco(enfocado: Boolean, radio: Dp, grueso: Dp = 3.dp): Modifier =
+    anilloFoco(if (enfocado) 1f else 0f, radio, grueso)
 
 fun Modifier.conFoco(fr: FocusRequester?): Modifier = if (fr != null) this.focusRequester(fr) else this
 
@@ -162,9 +160,9 @@ fun focoDeRetorno(clave: String?, foco: FocusRequester?): Pair<FocusRequester, (
     return fr to { if (clave != null) retorno?.marcar(clave) }
 }
 
-// ---------- Marca y onda ----------
+// ---------- Marca e icono redondo ----------
 
-/** La marca de Reswitch (el interruptor con la onda y el nombre), la misma del cartel de la tele. */
+/** La marca de Reswitch (el icono con el nombre), la misma del cartel de la tele. */
 @Composable
 fun Marca(alto: Int = 26) {
     val marca = painterResource(R.drawable.marca_reswitch)
@@ -174,143 +172,107 @@ fun Marca(alto: Int = 26) {
     )
 }
 
-/** Tres barras de sonido: el símbolo de «Audio completo». */
+/**
+ * El icono redondo de Reswitch, la marca de lo que tiene el audio recuperado (`docs/DISENO.md`): el dibujo real del icono
+ * de la app (su primer plano sobre su fondo, como lo recorta Android en círculo), con un borde oscuro y una sombra para
+ * separarlo de la miniatura. Para el lector de pantalla dice «Audio completo».
+ */
 @Composable
-fun IconoOnda(tam: Int = 28, lados: Color = Col.Texto, centro: Color = Col.Acento) {
-    Canvas(Modifier.size(tam.dp)) {
-        val u = size.width / 24f
-        val r = CornerRadius(2 * u)
-        drawRoundRect(lados, Offset(3 * u, 9 * u), Size(4 * u, 10 * u), r)
-        drawRoundRect(centro, Offset(10 * u, 4 * u), Size(4 * u, 15 * u), r)
-        drawRoundRect(lados, Offset(17 * u, 11 * u), Size(4 * u, 8 * u), r)
+fun IconoReswitch(tam: Int, modifier: Modifier = Modifier, conSombra: Boolean = true) {
+    val fondo = colorResource(R.color.ic_launcher_background)
+    Box(
+        modifier
+            .size(tam.dp)
+            .then(if (conSombra) Modifier.shadow(3.dp, CircleShape) else Modifier)
+            .clip(CircleShape)
+            .background(fondo)
+            .border(1.5.dp, Col.Fondo, CircleShape)
+            .semantics { contentDescription = "Audio completo" },
+        contentAlignment = Alignment.Center,
+    ) {
+        // El primer plano de un icono adaptable mide 108 y Android enseña los 72 del centro: se pinta 1,5 veces mayor.
+        Image(
+            painterResource(R.drawable.ic_launcher_foreground), null,
+            Modifier.requiredSize((tam * 1.5f).dp),
+        )
     }
 }
 
 // ---------- Botones ----------
 
-/** Botón con texto (y opcionalmente icono): oscuro en reposo; blanco con anillo azul cuando tiene el foco. */
+/**
+ * Botón con texto (y opcionalmente icono), en píldora: el principal en morado y el secundario en gris; con el foco,
+ * cualquiera pasa a claro con el texto oscuro y crece un poco (`TeleFoco`).
+ */
 @Composable
 fun Boton(
     texto: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     foco: FocusRequester? = null,
-    alto: Int = 52,
-    relleno: Int = 22,
-    tam: Int = 16,
-    radio: Int = 12,
+    principal: Boolean = false,
     icono: Ico? = null,
 ) {
     val fuente = remember { MutableInteractionSource() }
     var enfocado by remember { mutableStateOf(false) }
-    val f = animFoco(enfocado)
-    val fondo by animateColorAsState(if (enfocado) Col.Texto else Col.Boton, tween(140), label = "fondo")
-    val tinta by animateColorAsState(if (enfocado) Col.Fondo else Col.Texto, tween(140), label = "tinta")
+    val fondo by animateColorAsState(
+        if (enfocado) Col.Texto else if (principal) Col.Acento else Col.Boton, tween(140), label = "fondo",
+    )
+    val tinta by animateColorAsState(
+        if (enfocado) Col.Fondo else if (principal) Col.SobreAcento else Col.Texto, tween(140), label = "tinta",
+    )
     val escala = escalaInteractiva(enfocado, fuente, 1.04f)
     Row(
         modifier
             .conFoco(foco)
             .graphicsLayer { scaleX = escala; scaleY = escala }
-            .height(alto.dp)
-            .anilloFoco(f, radio.dp)
-            .background(fondo, RoundedCornerShape(radio.dp))
+            .height(56.dp)
+            .background(fondo, CircleShape)
             .onFocusChanged { enfocado = it.isFocused }
             .clickable(interactionSource = fuente, indication = null, onClick = onClick)
-            .padding(horizontal = relleno.dp),
+            .padding(horizontal = 28.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
     ) {
-        if (icono != null) Icono(icono, tinta, 18)
-        Texto(texto, tam = tam, peso = 600, color = tinta, lineas = 1)
-    }
-}
-
-/**
- * Botón solo con icono, para el reproductor. Al recibir el foco muestra encima su nombre,
- * de modo que el mando siempre sabe qué va a pulsar sin llenar la pantalla de texto.
- */
-@Composable
-fun BotonIcono(
-    icono: Ico,
-    etiqueta: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    foco: FocusRequester? = null,
-    ancho: Int = 60,
-    alto: Int = 52,
-    texto: String? = null,
-    resaltado: Boolean = false,
-) {
-    val fuente = remember { MutableInteractionSource() }
-    var enfocado by remember { mutableStateOf(false) }
-    val f = animFoco(enfocado)
-    val fondo by animateColorAsState(
-        if (enfocado) Col.Texto else if (resaltado) Col.AcentoFondo else Col.Boton, tween(140), label = "fondo",
-    )
-    val tinta by animateColorAsState(
-        if (enfocado) Col.Fondo else if (resaltado) Col.AcentoTexto else Col.Texto, tween(140), label = "tinta",
-    )
-    val escala = escalaInteractiva(enfocado, fuente, 1.08f)
-    Box(modifier.conFoco(foco), contentAlignment = Alignment.Center) {
-        Row(
-            Modifier
-                .graphicsLayer { scaleX = escala; scaleY = escala }
-                .height(alto.dp)
-                .then(if (texto == null) Modifier.width(ancho.dp) else Modifier)
-                .anilloFoco(f, 14.dp)
-                .background(fondo, RoundedCornerShape(14.dp))
-                .onFocusChanged { enfocado = it.isFocused }
-                .clickable(interactionSource = fuente, indication = null, onClick = onClick)
-                .padding(horizontal = if (texto == null) 0.dp else 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
-        ) {
-            Icono(icono, tinta, 22)
-            if (texto != null) Texto(texto, tam = 15, peso = 600, color = tinta, lineas = 1, tabular = true)
-        }
-        if (f > 0.01f) {
-            Box(
-                Modifier.align(Alignment.TopCenter).offset(y = (-10).dp).flotanteArriba()
-                    .alpha(f)
-                    .background(Color(0xF21C2029), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
-            ) { Texto(etiqueta, tam = 13, peso = 600, color = Col.Texto, lineas = 1) }
-        }
+        if (icono != null) Icono(icono, tinta, 20)
+        Texto(texto, tam = 18, peso = 600, color = tinta, lineas = 1)
     }
 }
 
 // ---------- Etiquetas ----------
 
+/** «Audio completo» en grande: el icono redondo y el texto, sobre el morado oscuro. */
 @Composable
-fun InsigniaAudio(texto: String = "Audio completo", grande: Boolean = false) {
+fun InsigniaAudio(texto: String = "Audio completo", conIcono: Boolean = true) {
     Row(
         Modifier
+            .height(34.dp)
             .background(Col.AcentoFondo, CircleShape)
-            .border(1.dp, Col.AcentoBorde, CircleShape)
-            .padding(horizontal = if (grande) 14.dp else 12.dp, vertical = if (grande) 8.dp else 6.dp),
+            .padding(start = if (conIcono) 4.dp else 14.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconoOnda(16, Col.AcentoTexto, Col.AcentoTexto)
-        Texto(texto, tam = 14, peso = 600, color = Col.AcentoTexto, lineas = 1)
+        if (conIcono) IconoReswitch(26, conSombra = false)
+        Texto(texto, tam = 15, peso = 600, color = Col.AcentoTexto, lineas = 1)
     }
 }
 
+/** «● En directo», en el rojo de Twitch. */
 @Composable
 fun InsigniaDirecto(modifier: Modifier = Modifier) {
     Row(
-        modifier.background(Col.RojoDirecto, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier.height(26.dp).background(Col.RojoDirecto, CircleShape).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Box(Modifier.size(7.dp).background(Color.White, CircleShape))
-        Texto("EN DIRECTO", tam = 11, peso = 700, espaciado = 0.08f, color = Color.White, lineas = 1)
+        Box(Modifier.size(7.dp).background(Col.SobreDirecto, CircleShape))
+        Texto("En directo", tam = 13, peso = 700, color = Col.SobreDirecto, lineas = 1)
     }
 }
 
 @Composable
 fun BarraProgreso(fraccion: Float, modifier: Modifier = Modifier, alto: Int = 6) {
-    Box(modifier.height(alto.dp).clip(RoundedCornerShape(50)).background(Col.Borde)) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(fraccion.coerceIn(0f, 1f)).background(Col.Acento))
+    Box(modifier.height(alto.dp).clip(CircleShape).background(Col.Boton)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(fraccion.coerceIn(0f, 1f)).clip(CircleShape).background(Col.Acento))
     }
 }
 
@@ -324,22 +286,29 @@ fun cifra(n: Int): String = when {
 
 // ---------- Tarjetas ----------
 
-/** Miniatura del vídeo; si no hay imagen deja el hueco del diseño. */
+/** Miniatura del vídeo; si no hay imagen deja el hueco gris del diseño. */
 @Composable
-fun Miniatura(url: String?, modifier: Modifier = Modifier, radio: Int = 12) {
-    Box(
-        modifier
-            .clip(RoundedCornerShape(radio.dp))
-            .background(Col.Superficie)
-            .border(1.dp, Col.Borde, RoundedCornerShape(radio.dp))
-    ) {
+fun Miniatura(url: String?, modifier: Modifier = Modifier, radio: Dp = Reswitch.radioTarjeta) {
+    Box(modifier.clip(RoundedCornerShape(radio)).background(Col.Superficie)) {
         if (!url.isNullOrBlank()) {
             AsyncImage(model = imagen(url), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
     }
 }
 
-/** Tarjeta de vídeo, directo o clip de las filas y rejillas. */
+/** Una pastilla oscura en la esquina de una miniatura: la duración o los que lo están viendo. */
+@Composable
+private fun Pastilla(texto: String, modifier: Modifier) {
+    Box(
+        modifier.height(24.dp).background(Col.Fondo.copy(alpha = 0.85f), CircleShape).padding(horizontal = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) { Texto(texto, tam = 13, peso = 600, tabular = true, lineas = 1) }
+}
+
+/**
+ * Tarjeta de vídeo, directo o clip de las filas y rejillas. Con el foco, la miniatura lleva el anillo claro y crece un
+ * 6 % con un muelle corto (`TeleFoco`).
+ */
 @Composable
 fun TarjetaVideo(
     titulo: String,
@@ -358,45 +327,38 @@ fun TarjetaVideo(
     val fuente = remember { MutableInteractionSource() }
     var enfocado by remember { mutableStateOf(false) }
     val f = animFoco(enfocado)
-    val escala = escalaInteractiva(enfocado, fuente)
+    val escala = escalaInteractiva(enfocado, fuente, 1.06f)
     val (fr, marcar) = focoDeRetorno(clave, foco)
     Column(
         modifier
             .focusRequester(fr)
             .width(272.dp)
-            .graphicsLayer { scaleX = escala; scaleY = escala }
             .onFocusChanged { enfocado = it.isFocused }
             .clickable(interactionSource = fuente, indication = null, onClick = { marcar(); onClick() }),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.fillMaxWidth().height(153.dp).anilloFoco(f, 12.dp)) {
+        Box(
+            Modifier.fillMaxWidth().height(153.dp)
+                .graphicsLayer {
+                    scaleX = escala; scaleY = escala
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                }
+                .anilloFoco(f, Reswitch.radioTarjeta, 4.dp),
+        ) {
             Miniatura(miniatura, Modifier.fillMaxSize())
-            if (enDirecto) InsigniaDirecto(Modifier.align(Alignment.TopStart).padding(8.dp))
-            if (audioCompleto) {
-                Box(
-                    Modifier.align(Alignment.TopStart).padding(8.dp)
-                        .background(Col.AcentoFondo, RoundedCornerShape(6.dp))
-                        .border(1.dp, Col.AcentoBorde, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 7.dp, vertical = 4.dp)
-                ) { IconoOnda(14, Col.AcentoTexto, Col.AcentoTexto) }
-            }
+            if (enDirecto) InsigniaDirecto(Modifier.align(Alignment.TopStart).padding(10.dp))
+            if (audioCompleto) IconoReswitch(44, Modifier.align(Alignment.TopStart).padding(10.dp))
             val esquina = pie ?: if (duracion > 0) reloj(duracion) else null
-            if (esquina != null) {
-                Box(
-                    Modifier.align(Alignment.BottomEnd).padding(10.dp)
-                        .background(Col.Fondo, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) { Texto(esquina, tam = 13, peso = 600, tabular = true, lineas = 1) }
-            }
+            if (esquina != null) Pastilla(esquina, Modifier.align(Alignment.BottomEnd).padding(10.dp))
             if (progreso != null && progreso > 0.002f) {
                 Box(
-                    Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp)
-                        .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)).background(Col.Borde)
-                ) { Box(Modifier.fillMaxHeight().fillMaxWidth(progreso.coerceIn(0f, 1f)).background(Col.Acento)) }
+                    Modifier.align(Alignment.BottomStart).fillMaxWidth(progreso.coerceIn(0f, 1f)).height(5.dp)
+                        .clip(RoundedCornerShape(bottomStart = Reswitch.radioTarjeta)).background(Col.Acento)
+                )
             }
         }
-        Texto(titulo, tam = 15, peso = 600, interlineado = 1.3f, lineas = 2)
-        Texto(detalle, tam = 13, color = Col.Texto3, lineas = 1)
+        Texto(titulo, tam = 18, peso = 600, interlineado = 1.33f, lineas = 1)
+        Texto(detalle, tam = 15, color = Col.Texto2, interlineado = 1.33f, lineas = 1)
     }
 }
 
@@ -406,20 +368,23 @@ fun TarjetaJuego(j: Juego, onClick: () -> Unit, modifier: Modifier = Modifier, f
     val fuente = remember { MutableInteractionSource() }
     var enfocado by remember { mutableStateOf(false) }
     val f = animFoco(enfocado)
-    val escala = escalaInteractiva(enfocado, fuente)
+    val escala = escalaInteractiva(enfocado, fuente, 1.06f)
     val (fr, marcar) = focoDeRetorno("juego:" + j.id, foco)
     Column(
         modifier.focusRequester(fr).width(150.dp)
-            .graphicsLayer { scaleX = escala; scaleY = escala }
             .onFocusChanged { enfocado = it.isFocused }
             .clickable(interactionSource = fuente, indication = null, onClick = { marcar(); onClick() }),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.fillMaxWidth().height(200.dp).anilloFoco(f, 10.dp)) {
-            Miniatura(j.caratula, Modifier.fillMaxSize(), radio = 10)
+        Box(
+            Modifier.fillMaxWidth().height(200.dp)
+                .graphicsLayer { scaleX = escala; scaleY = escala; transformOrigin = TransformOrigin(0.5f, 1f) }
+                .anilloFoco(f, Reswitch.radioTarjeta, 4.dp),
+        ) {
+            Miniatura(j.caratula, Modifier.fillMaxSize())
         }
-        Texto(j.nombre, tam = 14, peso = 600, lineas = 1)
-        Texto("${cifra(j.espectadores)} viendo", tam = 12, color = Col.Texto3, lineas = 1)
+        Texto(j.nombre, tam = 16, peso = 600, lineas = 1)
+        Texto("${cifra(j.espectadores)} viendo", tam = 14, color = Col.Texto2, lineas = 1)
     }
 }
 
@@ -437,8 +402,8 @@ fun TarjetaCanal(c: Canal, nota: String?, onClick: () -> Unit, modifier: Modifie
             .clickable(interactionSource = fuente, indication = null, onClick = { marcar(); onClick() }),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        Box(Modifier.size(116.dp).graphicsLayer { scaleX = escala; scaleY = escala }.anilloFoco(f, 58.dp)) {
-            Box(Modifier.fillMaxSize().clip(CircleShape).background(Col.Superficie).border(1.dp, Col.Borde, CircleShape)) {
+        Box(Modifier.size(116.dp).graphicsLayer { scaleX = escala; scaleY = escala }.anilloFoco(f, 58.dp, 4.dp)) {
+            Box(Modifier.fillMaxSize().clip(CircleShape).background(Col.Superficie)) {
                 if (!c.logo.isNullOrBlank()) {
                     AsyncImage(model = imagen(c.logo), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
@@ -450,8 +415,8 @@ fun TarjetaCanal(c: Canal, nota: String?, onClick: () -> Unit, modifier: Modifie
                 )
             }
         }
-        Texto(c.nombre, tam = 15, peso = 600, lineas = 1, alinear = TextAlign.Center)
-        if (nota != null) Texto(nota, tam = 12, peso = 600, color = Col.AcentoTexto, lineas = 1)
+        Texto(c.nombre, tam = 16, peso = 600, lineas = 1, alinear = TextAlign.Center)
+        if (nota != null) Texto(nota, tam = 13, peso = 600, color = Col.Acento, lineas = 1)
     }
 }
 
@@ -461,25 +426,28 @@ fun TarjetaProximo(canal: String) {
     Box(
         Modifier.width(272.dp).height(153.dp).drawBehind {
             drawRoundRect(
-                Col.BordeSuave,
-                cornerRadius = CornerRadius(12.dp.toPx()),
+                Col.Borde,
+                cornerRadius = CornerRadius(Reswitch.radioTarjeta.toPx()),
                 style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))),
             )
         }.padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Texto("Próximo directo", tam = 15, peso = 600)
-            Texto("Se grabará solo cuando $canal emita", tam = 13, color = Col.Texto3, interlineado = 1.35f, alinear = TextAlign.Center)
+            Texto("Próximo directo", tam = 16, peso = 600)
+            Texto("Se grabará solo cuando $canal emita", tam = 15, color = Col.Texto2, interlineado = 1.33f, alinear = TextAlign.Center)
         }
     }
 }
 
-/** Punto de estado con texto: «Servidor conectado». */
+/** El estado del servidor en la cabecera: una píldora con su punto de color («● Servidor conectado»). */
 @Composable
 fun Estado(texto: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(9.dp).background(color, CircleShape))
-        Texto(texto, tam = 14, color = Col.Texto3, lineas = 1)
+    Row(
+        Modifier.height(36.dp).background(Col.Bloque, CircleShape).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.size(8.dp).background(color, CircleShape))
+        Texto(texto, tam = 15, peso = 600, color = Col.Texto2, lineas = 1)
     }
 }

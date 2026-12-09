@@ -194,8 +194,12 @@ Design. Publicado en la 0.3.5 (2026-12-08). Para probar: Móvil nuevo 32 y 33.
       cuenta de DuckDNS.
 
 **Lote «Propuestas de la tele» (2026-12-09, Móvil nuevo):** las pantallas de la tele que faltaban, aprobadas en
-Design con cuatro cambios (`docs/PLAN.md`). Lo siguiente: el lote A de la tele (Móvil nuevo, «La tele con los mismos
-colores y formas»: qué láminas van en A y en B, en su nota).
+Design con cuatro cambios (`docs/PLAN.md`).
+
+**Lote «La tele, lote A» (2026-12-09, Móvil nuevo 4 y 15):** la tele con los colores, la letra y las formas del móvil
+(la cabecera con las cinco pestañas, el Inicio y cómo baja, las tarjetas con el icono redondo de Reswitch y el anillo de
+foco), sus Ajustes como lista única con el mismo catálogo que el móvil y, al abrir el reproductor, el foco ya en Pausa.
+Sin publicar: la tele nueva sale con el lote B. Lo siguiente: el lote B (las demás pantallas y el reproductor).
 
 **Espera por ti.**
 
@@ -205,6 +209,16 @@ colores y formas»: qué láminas van en A y en B, en su nota).
 3. El `LEEME.md` explica montar el servidor en Oracle, que no se usó. ¿Lo reescribo para Google Cloud (por si tu hermano
    o alguien monta el suyo) o basta con instalar la app y la extensión?
 4. ¿Hacemos una revisión del código entera, como en AceFlow, antes de seguir añadiendo cosas? (objetivo «Revisión»).
+5. Decidido provisionalmente en el lote A de la tele (dormías; cámbialo si no te gusta): en los Ajustes de la tele no
+   salen, por no servir allí, la calidad con datos móviles, seguir sonando en segundo plano y con la pantalla apagada,
+   la ventana flotante, los botones del reproductor del móvil, los avisos de directos, la copia de seguridad, las
+   columnas con el móvil de pie, la barra de la notificación, mover el reproductor pequeño, las esquinas redondeadas y
+   la zona de la cámara. Tampoco la fila «Dirección del servidor» que salía en Design: desde la 0.4.0 la dirección va
+   dentro de la app. Lo demás, como en el móvil (Chat, Listas y pantallas y Descargas, enteros, porque sirven para
+   Xtra clásico).
+6. Decidido provisionalmente: elegir una opción o escribir un número en los Ajustes de la tele se hace con el mismo
+   diálogo que en el móvil (no había lámina en Design), con el foco más marcado para el mando. Y la imagen de portada
+   del Inicio va redondeada a 16, como en la lámina `TeleInicio` (la guía decía 28).
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -401,7 +415,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > suenan con Twitch, y al encenderlo vuelve el audio completo sin escribir nada. La calidad al empezar, seguir sonando
   > con la pantalla apagada y actualizar sola hacen lo mismo que antes en los ajustes de Xtra. No está hecha hasta
   > Móvil nuevo 10: todos los ajustes de Xtra rehechos aquí (decidido por ti, `docs/PLAN.md`).
-- [ ] Tele · La tele con los mismos colores y formas
+- [>] Tele · La tele con los mismos colores y formas
   > Con la misma estética que el móvil, no solo los colores: la misma letra, las mismas formas, piezas y colores,
   > adaptados al mando y a la pantalla grande (foco bien visible, tamaños de tele). Tus palabras (2026-12-08): «la
   > tele la quiero con la misma estetica que la app no solo que cambien los colores». Se propone primero en Design.
@@ -422,7 +436,13 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > `TeleExplorar`, `TeleCategoria`, `TeleBuscar` (caja redonda), `TeleCanal` y el resto de `TeleReproductor` (con
   > `TeleReproDirecto` y `TeleReproOpciones`): tramos en dos colores con la leyenda en la línea del tiempo, el aviso
   > «Sigues donde lo dejaste» de 4 s, avisos, panel de opciones y saltos. Títulos de pantalla a 40 en los dos lotes.
-  > Cómo moverse por todo: `TelePrototipo`.
+  > Cómo moverse por todo: `TelePrototipo`. El lote A está programado y visto en la tele virtual (2026-12-09) con
+  > cuentas fingidas; no se ha visto con una cuenta de Twitch de verdad (la portada con «Continuar» y «Desde el
+  > principio» y las filas de tus canales necesitan una sesión de verdad). Qué mirar, con la versión que salga con el
+  > lote B: la cabecera (pestañas en píldora que se abren al pasar), el Inicio (la portada, las tarjetas con el icono
+  > redondo, y al bajar, la fila con el foco queda la segunda), el anillo claro en tarjetas y filas, y Ajustes: una sola
+  > lista como en Design, Reproductor y las demás pantallas dentro, el estado del servidor en la primera fila, y al
+  > volver con Atrás el foco en la fila de la que saliste.
 - [-] Móvil · El interruptor de audio (servidor o Twitch) en el menú del reproductor del móvil
   > Dentro del reproductor único (la última tarea de este objetivo).
 - [-] Móvil · Los tramos silenciados marcados en la barra del reproductor
@@ -456,7 +476,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Descargas, con lo que tenías puesto igual; en Listas y pantallas → Pestañas de abajo, cambia el orden y guarda: la
   > barra de abajo cambia; la lupa de arriba encuentra cualquier ajuste («pausa», «emotes»); Guardar una copia y
   > Recuperar una copia; ya no hay «Otros ajustes». En Chat, el bloque «Traducir» (solo sale en un móvil de verdad).
-  > En la tele, Ajustes → Todos los ajustes abre estos.
+  > En la tele son los mismos, en la pestaña Ajustes (lote A de la tele).
 - [~] Móvil · «Calidad al empezar» dice «La última que usaste» en lugar de «Valor guardado»
   > Para ti: en Ajustes, «Calidad al empezar» y «Calidad con datos móviles».
 - [ ] Móvil · Recuperar una copia con solo el archivo de ajustes no se ve hasta cerrar la app (viene de Xtra)
@@ -470,11 +490,14 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > pantallas de Xtra); con «Automático» (viene puesto) sigue al modo claro u oscuro del móvil: si tu móvil está en
   > claro, al actualizar la app se verá en claro («Oscuro» la deja como antes). Los demás ajustes siguen igual. En la
   > tele, nada cambia y la fila Tema no sale.
-- [ ] Tele · Al abrir el reproductor no se ve dónde está el foco hasta pulsar OK
+- [~] Tele · Al abrir el reproductor no se ve dónde está el foco hasta pulsar OK (cuando puedas)
   > Lo dijiste el 2026-12-08: «le tengo que dar al ok cuando sale el reproductor para ver el foco». Reproducido en la
   > tele virtual con la versión de ahora: al abrir un directo, ningún botón está marcado; al pulsar OK aparece el foco en
   > «Reproducir». Hecho cuando, al abrir el reproductor, el foco se ve ya en un botón sin pulsar nada. Va en el lote de
-  > la tele (Móvil nuevo 4), con el foco del mando.
+  > la tele (Móvil nuevo 4), con el foco del mando. La causa (medida el 2026-12-09): Pausa recibía el foco y lo perdía
+  > 2 ms después, al acabar de irse la pantalla anterior, y Android se lo daba al fondo del reproductor. Ahora el fondo
+  > se lo devuelve a Pausa mientras se ven los controles. Visto en la tele virtual con un directo. Para ti, con la
+  > versión que salga con el lote B: al abrir un vídeo o un directo, Pausa ya está clara, con anillo y «Pausa» encima.
 - [~] Móvil · Movimiento en Ajustes: transición al entrar y salir de cada pantalla y atrás predictivo
   > Lo dijiste el 2026-12-08: «cuando pasa a otra pantalla como por ejemplo reproductor no hace ninguna animacion, y
   > no tiene la animacion esa de cuando dejas pulsado volver». Probado en el móvil virtual. Para ti, en el móvil, ⋮ →
@@ -684,6 +707,9 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > escondido. Hecho cuando piden igual que la tele, o se esconden si no hacen falta.
 - [ ] Móvil · Los VOD guardados (marcadores) llevan también la marca de audio completo (el icono redondo de Reswitch)
   > Lo vio la revisión del lote «Audio»: `BookmarksAdapter` usa la misma tarjeta pero no la marca.
+- [ ] Interno · En la tele, la cabecera y la fila del servidor de Ajustes comprueban el servidor cada una por su lado
+  > Lo vio la revisión del lote A de la tele: pueden decir cosas distintas un momento. Hecho cuando la fila de Ajustes
+  > usa el estado del `Modelo` de la tele (`resumenServidor`) en vez de pedirlo otra vez.
 
 ## Funciones de Xtra en la tele
 

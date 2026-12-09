@@ -7,6 +7,15 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-09 · La tele, lote A (Móvil nuevo 4 y 15)
+
+- La tele con los colores del móvil (de la misma paleta oscura), su letra y sus formas: cabecera con pestañas en
+  píldora, Inicio, tarjetas con el icono redondo de Reswitch (el dibujo real del icono) y el foco claro con anillo.
+- Al bajar por el Inicio, la fila con el foco queda la segunda, con la de antes encima.
+- Ajustes de la tele: los mismos del móvil, del mismo catálogo y con la misma lógica, en una sola lista con aspecto de
+  tele; sin lo que allí no sirve. Fuera «Todos los ajustes». Al volver de una subpantalla, el foco vuelve a su fila.
+- Al abrir el reproductor, el foco ya está en Pausa (Android se lo quitaba al acabar de llegar la pantalla).
+
 ## 2026-12-09 · Propuestas de la tele
 
 - Propuestas en Design de Siguiendo, Explorar (con la página de una categoría), Buscar, la página de un canal y el
