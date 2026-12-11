@@ -247,7 +247,7 @@ class Repositorio(private val context: Context) {
         }
     }
 
-    private suspend fun texto(url: String): String = withContext(Dispatchers.IO) {
+    internal suspend fun texto(url: String): String = withContext(Dispatchers.IO) {
         http.newCall(Request.Builder().url(url).build()).execute().use { r ->
             if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
             r.body.string()
@@ -520,11 +520,14 @@ class Repositorio(private val context: Context) {
         }
     }
 
-    /** Dirección del archivo de un clip, en la mejor calidad que haya. */
-    suspend fun urlClip(slug: String): String? =
+    /** Las calidades de un clip, con la dirección de cada archivo (las que tienen). */
+    suspend fun calidadesClip(slug: String): List<com.github.andreyasadchy.xtra.model.VideoQuality> =
         xtra.playerRepository.loadClipQualities(
             C.OKHTTP, cabeceras(), slug, ajustesReproductor().codecs, false
-        )?.filter { !it.url.isNullOrBlank() }?.maxByOrNull { it.resolution ?: 0 }?.url
+        )?.filter { !it.url.isNullOrBlank() }.orEmpty()
+
+    /** Dirección del archivo de un clip, en la mejor calidad que haya. */
+    suspend fun urlClip(slug: String): String? = calidadesClip(slug).maxByOrNull { it.resolution ?: 0 }?.url
 
     /*
      * Las listas de Twitch se piden siempre así, en la tele y en la interfaz de móvil: directamente a Twitch, con la

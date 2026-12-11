@@ -44,6 +44,8 @@ class PlayerGamesDialogAdapter(
                 root.setOnClickListener {
                     item?.vodPosition?.let { position ->
                         (fragment.parentFragment as? PlayerFragment)?.seek(position.toLong())
+                            // AudioVOD: también desde nuestro reproductor del móvil.
+                            ?: (fragment.parentFragment as? com.github.andreyasadchy.xtra.tv.DialogosDeXtra)?.irA(position.toLong())
                     }
                     (fragment as? PlayerGamesDialog)?.dismiss()
                 }

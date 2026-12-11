@@ -13,10 +13,13 @@ object MedioMovil {
 
     /**
      * Si un vídeo de [tipo] se abre con el reproductor nuestro: los VOD, los directos y los clips con el reproductor
-     * normal ([reproductor], el ajuste de Xtra). Lo descargado y el reproductor alternativo siguen con la pantalla de Xtra.
+     * normal ([reproductor], el ajuste de Xtra). Lo descargado, el reproductor alternativo y un vídeo oculto que solo
+     * llega con sus calidades («Buscar el vídeo de este directo», sin número de vídeo) siguen con la pantalla de Xtra.
      */
-    fun usaElNuestro(tipo: String?, reproductor: String?): Boolean =
-        reproductor != C.MEDIA_PLAYER && tipo in setOf(BasePlaybackService.VIDEO, BasePlaybackService.STREAM, BasePlaybackService.CLIP)
+    fun usaElNuestro(e: PlaybackState?, reproductor: String?): Boolean =
+        reproductor != C.MEDIA_PLAYER &&
+            e?.type in setOf(BasePlaybackService.VIDEO, BasePlaybackService.STREAM, BasePlaybackService.CLIP) &&
+            !(e?.type == BasePlaybackService.VIDEO && e.videoId.isNullOrBlank() && !e.qualities.isNullOrBlank())
 
     /** El vídeo de [e], con su grabación si está en [grabaciones]; null si no es de los nuestros o le falta qué abrir. */
     fun de(e: PlaybackState, grabaciones: List<Grabacion>): Medio? = when (e.type) {

@@ -23,6 +23,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import com.github.andreyasadchy.xtra.util.prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -161,8 +162,17 @@ class EstadoReproductor(
     /** El audio del servidor está en uso: hay grabación que funciona y el usuario lo quiere (la insignia y la leyenda). */
     val servidorEnUso: Boolean get() = hayServidor && usarServidor
 
+    /** Hay grabación, pero apartada (el interruptor apagado o el servidor caído): la leyenda no dice «sin grabación». */
+    val grabacionApartada: Boolean get() = hayGrabacion && !servidorEnUso
+
     /** Lo que suena ahora mismo viene del servidor. */
     var suenaServidor by mutableStateOf(false)
+
+    /** El vídeo trae subtítulos, y si se ven ahora (`ponerSubtitulos`). */
+    var haySubtitulos by mutableStateOf(false)
+        private set
+    var subtitulosPuestos by mutableStateOf(false)
+        private set
 
     var calidades by mutableStateOf<List<Calidad>>(emptyList())
     var calidadFija by mutableStateOf<Calidad?>(null)
@@ -234,6 +244,14 @@ class EstadoReproductor(
             }
             grupoServidor = servidor
             grupoTwitch = twitch
+            val conTexto = tracks.groups.any { it.type == C.TRACK_TYPE_TEXT }
+            if (conTexto && !haySubtitulos && !tele) {
+                // La primera vez que llegan, como se dejaron (`PLAYER_SUBTITLES_ENABLED`, la clave de Xtra).
+                haySubtitulos = true
+                ponerSubtitulos(context.prefs().getBoolean(com.github.andreyasadchy.xtra.util.C.PLAYER_SUBTITLES_ENABLED, false))
+            }
+            haySubtitulos = conTexto
+            subtitulosPuestos = tracks.groups.any { it.type == C.TRACK_TYPE_TEXT && it.isSelected }
             calidades = vistas.sortedWith(compareByDescending<Calidad> { it.alto }.thenByDescending { it.fps }.thenByDescending { it.bitrate })
             // «Calidad al empezar», la primera vez que se conocen las calidades.
             if (!calidadPuesta && calidades.isNotEmpty()) {
@@ -304,7 +322,8 @@ class EstadoReproductor(
         // Por si Xtra lo dejó en «solo audio»: al abrir un vídeo siempre se enseña la imagen.
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false).build()
-        p.volume = 1f
+        // El volumen que se eligió en el reproductor del móvil (`PLAYER_VOLUME`, el de Xtra); en la tele, siempre entero.
+        p.volume = if (tele) 1f else context.prefs().getInt(com.github.andreyasadchy.xtra.util.C.PLAYER_VOLUME, 100) / 100f
         p.setPlaybackSpeed(velocidad)
         p.addListener(escucha)
         player = p
@@ -620,6 +639,36 @@ class EstadoReproductor(
         val s = posicion / 1000.0
         tramos.lastOrNull { it.inicio < s - 5 }?.let { irA((it.inicio * 1000).toLong()) }
     }
+
+    /** «Ir al directo»: vuelve al borde del directo. */
+    fun irAlDirecto() {
+        player?.seekToDefaultPosition()
+    }
+
+    /** El volumen del reproductor (0 a 1), del diálogo «Volumen» de Xtra. */
+    fun cambiarVolumen(v: Float) {
+        player?.volume = v.coerceIn(0f, 1f)
+    }
+
+    /**
+     * Enciende o apaga los subtítulos, como Xtra (`toggleSubtitles`): encendidos, se elige a la fuerza la primera pista de
+     * texto (si no, el reproductor solo pone las que vienen marcadas de fábrica). Cómo quedan lo dice `onTracksChanged`.
+     */
+    fun ponerSubtitulos(si: Boolean) {
+        val p = player ?: return
+        val b = p.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !si)
+        if (si) p.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_TEXT }?.let { b.setOverrideForType(TrackSelectionOverride(it.mediaTrackGroup, 0)) }
+        p.trackSelectionParameters = b.build()
+    }
+
+    /**
+     * «Apagar a una hora» del servicio (`ExoPlayerService.setSleepTimer`): con el vídeo sonando fuera de la app, el
+     * servicio lo para cuando toca. Devuelve cuándo acababa el que hubiera (0 si ninguno); con [ms] ≤ 0 lo quita.
+     */
+    fun temporizadorServicio(ms: Long): Long = conexion.temporizador(ms)
+
+    /** «Igualar el volumen» del servicio: [cambiar] lo enciende o apaga; si no, lo pone como se dejó. Si está encendido. */
+    fun igualarVolumen(cambiar: Boolean): Boolean = conexion.igualar(cambiar)
 
     /** Xtra se ha quedado el reproductor: se guarda por dónde iba y se sale, sin tocar lo que ahora suena en Xtra. */
     private fun perder() {

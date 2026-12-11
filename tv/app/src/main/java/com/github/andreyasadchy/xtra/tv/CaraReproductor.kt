@@ -51,13 +51,18 @@ object CaraReproductor {
     fun huecosBarra(sinAudio: Boolean, servidorEnUso: Boolean, huecos: List<Tramo>?): List<Tramo>? =
         if (sinAudio || !servidorEnUso) null else huecos.orEmpty()
 
-    fun leyenda(tramos: List<TramoBarra>): Leyenda {
+    /**
+     * [grabacionApartada]: hay grabación, pero no está en uso (el interruptor apagado o el servidor caído): los tramos se
+     * cuentan como silenciados, sin decir que no hay grabación (decidido por el ayudante el 2026-12-11, pregunta 10).
+     */
+    fun leyenda(tramos: List<TramoBarra>, grabacionApartada: Boolean = false): Leyenda {
         val rec = tramos.count { it.recuperado }
         val sin = tramos.size - rec
         return Leyenda(
             recuperados = if (rec == 0) null else "$rec " + if (rec == 1) "tramo silenciado recuperado" else "tramos silenciados recuperados",
             sinGrabacion = when {
                 sin == 0 -> null
+                grabacionApartada -> if (sin == 1) "1 tramo silenciado" else "$sin tramos silenciados"
                 rec > 0 -> "$sin sin grabación"
                 sin == 1 -> "1 tramo silenciado sin grabación"
                 else -> "$sin tramos silenciados sin grabación"

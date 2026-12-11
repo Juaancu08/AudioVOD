@@ -11,6 +11,15 @@ import com.github.andreyasadchy.xtra.ui.player.PlayerFragment
 import com.github.andreyasadchy.xtra.util.C
 
 /**
+ * Lo que le piden a nuestro reproductor del móvil los diálogos de Xtra que usa tal cual: «Volumen» (`PlayerVolumeDialog`)
+ * y «Capítulos» (`PlayerGamesDialog`). Antes solo hablaban con el reproductor de Xtra (`PlayerFragment`).
+ */
+interface DialogosDeXtra {
+    fun cambiarVolumen(v: Float)
+    fun irA(ms: Long)
+}
+
+/**
  * Lo que la actividad de Xtra (`MainActivity`) y su chat le piden al reproductor del móvil, sea el nuestro
  * (`ReproductorMovil`) o el de Xtra que sigue para lo descargado y el reproductor alternativo (`PlayerFragment`).
  * Así la actividad trata a los dos igual con un enganche mínimo ([de]).
@@ -47,7 +56,7 @@ interface ReproductorEnApp {
         fun fragmento(prefs: SharedPreferences, estado: PlaybackState?): Fragment {
             val reproductor = prefs.getString(C.PLAYER, C.EXOPLAYER)
             return when {
-                MedioMovil.usaElNuestro(estado?.type, reproductor) -> ReproductorMovil.nuevo(estado!!)
+                MedioMovil.usaElNuestro(estado, reproductor) -> ReproductorMovil.nuevo(estado!!)
                 reproductor == C.MEDIA_PLAYER -> MediaPlayerFragment()
                 else -> ExoPlayerFragment()
             }.apply {

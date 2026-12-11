@@ -38,6 +38,9 @@ enum class Ico {
     Tema,
     // El reproductor del móvil (`MovilReproductor`).
     Minimizar, FormaImagen, Recargar, PantallaCompleta, SalirPantallaCompleta, Mas,
+    // Sus botones opcionales y su menú ⋮ (lámina `MovilReproductor`, «todos los botones» y «Más opciones»).
+    Descargar, CorazonLleno, Luna, Capitulos, Volumen, Igualar, SoloAudio, Subtitulos, IrAlDirecto, Escribir,
+    Espectadores, Guardar, Compartir, Lupa, Emotes, Salir, Menos, Sumar,
 }
 
 /** La flecha circular de atrás y de adelante del reproductor (`TeleReproductor`); el número va dentro. */
@@ -108,6 +111,21 @@ private val TRAZOS = mapOf(
     Ico.Recargar to "M4.5 12a7.5 7.5 0 0 1 13-5.1L20 9M20 4v5h-5M19.5 12a7.5 7.5 0 0 1-13 5.1L4 15M4 20v-5h5",
     Ico.PantallaCompleta to "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
     Ico.SalirPantallaCompleta to "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5",
+    Ico.Descargar to "M12 4v11M7 10l5 5 5-5M5 20h14",
+    Ico.Luna to "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
+    Ico.Capitulos to "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
+    Ico.Volumen to "M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4 4 0 0 1 0 6",
+    Ico.Igualar to "M3 12h3l2.5-6 3.5 12 2.5-8 2 2h4.5",
+    Ico.SoloAudio to "M9 18V6l10-2v12M4 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M14 16a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0",
+    Ico.Subtitulos to "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 11h10M7 15h4M13 15h4",
+    Ico.Escribir to "M4 20h4L19 9l-4-4L4 16z",
+    // Las filas del menú ⋮.
+    Ico.Espectadores to "M5.5 9a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M3 19a6 6 0 0 1 12 0M16 5.5a3.5 3.5 0 0 1 0 7M18 19a6 6 0 0 0-2-4.5",
+    Ico.Guardar to "M7 4h10v16l-5-4-5 4z",
+    Ico.Compartir to "M3.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M15.5 6a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M15.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6",
+    Ico.Lupa to "M5 11a6 6 0 1 0 12 0a6 6 0 1 0-12 0M20 20l-4.5-4.5",
+    Ico.Emotes to "M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M9 14a4 4 0 0 0 6 0M9.5 10h.01M14.5 10h.01",
+    Ico.Salir to "M14 5h5v14h-5M10 8l-4 4 4 4M6 12h9",
 )
 
 /** Cada trazo, leído una sola vez. */
@@ -143,6 +161,15 @@ fun Icono(ico: Ico, color: Color, tam: Int = 22, modifier: Modifier = Modifier, 
             Ico.Tic -> trazo(color, u, "M5 12l5 5 9-10", 3f)
             // Los tres puntos de «Más opciones», rellenos.
             Ico.Mas -> listOf(5.5f, 12f, 18.5f).forEach { y -> drawCircle(color, 2 * u, Offset(12 * u, y * u)) }
+            Ico.CorazonLleno -> relleno(color, u, TRAZOS.getValue(Ico.Corazon))
+            // «Ir al directo»: el punto relleno y las dos ondas.
+            Ico.IrAlDirecto -> {
+                drawCircle(color, 2.5f * u, Offset(12 * u, 12 * u))
+                trazo(color, u, "M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9")
+            }
+            // El menos y el más de «Apagar a una hora», con el trazo de 2,4 de la lámina.
+            Ico.Menos -> trazo(color, u, "M6 12h12", 2.4f)
+            Ico.Sumar -> trazo(color, u, "M6 12h12M12 6v12", 2.4f)
             Ico.Tema -> {
                 trazo(color, u, "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0")
                 drawArc(color, 90f, 180f, true, Offset(3 * u, 3 * u), Size(18 * u, 18 * u))

@@ -19,6 +19,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +68,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,6 +110,7 @@ import com.github.andreyasadchy.xtra.ui.chat.ChatFragment
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.prefs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import android.graphics.Color as ColorAndroid
@@ -128,6 +131,8 @@ private object SobreVideo {
     val Aviso = Color(0xEB0E0E10)
     val Dialogo = Color(0xFF2A2A30)
     val SobreMorado = Color(0xFF23094E)
+    /** El texto sobre el rojo de «● En directo» (el del tema oscuro, `sobreDirecto`). */
+    val SobreRojo = Color(0xFF0E0E10)
 }
 
 private enum class Modo { PIE, TUMBADO, MINI, VENTANA }
@@ -170,6 +175,16 @@ fun CaraMovil(f: ReproductorMovil) {
 
     var visibles by remember { mutableStateOf(true) }
     var hoja by remember { mutableStateOf(false) }
+    // El menú ⋮ («Más opciones») y «Apagar a una hora» (`CaraMovilMas.kt`).
+    var mas by remember { mutableStateOf(false) }
+    var tempo by remember { mutableStateOf(false) }
+    // El destello de los dos toques a un lado: el lado, los segundos (se suman si se sigue tocando) y cuándo.
+    var destello by remember { mutableStateOf<Triple<Boolean, Int, Long>?>(null) }
+    // Arrastrar el vídeo hacia abajo (de pie): cuánto ha bajado; al soltar, se hace pequeño o vuelve con un muelle.
+    val bajada = remember { androidx.compose.animation.core.Animatable(0f) }
+    val alcance = androidx.compose.runtime.rememberCoroutineScope()
+    val muelleBajada = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    var bajado by remember { mutableFloatStateOf(0f) }
     var actividad by remember { mutableIntStateOf(0) }
     // El chat al lado, tumbado: se abre con su botón.
     var chatTumbado by remember { mutableStateOf(false) }
@@ -179,10 +194,24 @@ fun CaraMovil(f: ReproductorMovil) {
 
     // Al abrirlo grande otra vez, los botones a la vista.
     LaunchedEffect(f.abrirGrande) { if (f.abrirGrande > 0) visibles = true }
-    LaunchedEffect(modo) { if (modo == Modo.VENTANA || modo == Modo.MINI) hoja = false }
+    LaunchedEffect(modo) {
+        if (modo == Modo.VENTANA || modo == Modo.MINI) {
+            hoja = false
+            mas = false
+            tempo = false
+        }
+    }
+    // «Igualar el volumen» como se dejó, en cuanto llega el reproductor del servicio.
+    LaunchedEffect(e?.player) { if (e?.player != null) f.acciones.ponerIgualado(e) }
+    // El destello dura 650 ms desde el último toque.
+    LaunchedEffect(destello) {
+        val d = destello ?: return@LaunchedEffect
+        delay(650)
+        if (destello === d) destello = null
+    }
     // Los botones se esconden solos a los 5 s sin tocar, si el vídeo va.
-    LaunchedEffect(actividad, visibles, hoja, e?.reproduciendo) {
-        if (visibles && !hoja && e?.reproduciendo == true) {
+    LaunchedEffect(actividad, visibles, hoja, mas, tempo, e?.reproduciendo) {
+        if (visibles && !hoja && !mas && !tempo && e?.reproduciendo == true) {
             delay(5000)
             visibles = false
         }
@@ -260,6 +289,7 @@ fun CaraMovil(f: ReproductorMovil) {
         // El vídeo con sus botones.
         Box(
             Modifier.offset { IntOffset(ax.roundToPx(), ay.roundToPx()) }.width(aw).height(ah)
+                .graphicsLayer { translationY = bajada.value }
                 .then(if (modo == Modo.MINI) Modifier.shadow(8.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)) else Modifier)
                 .background(Color.Black)
         ) {
@@ -270,6 +300,38 @@ fun CaraMovil(f: ReproductorMovil) {
                 else -> if (e != null) Controles(
                     f, e, vertical = modo == Modo.PIE, visibles = visibles,
                     alternarVisibles = { visibles = !visibles; actividad++ },
+                    dosToques = { zona ->
+                        actividad++
+                        val chatConDosToques = conChat && context.prefs().getBoolean(C.PLAYER_DOUBLE_TAP, true)
+                        when (BotonesMovil.dosToques(zona, modo == Modo.PIE, !e.enVivo, chatConDosToques)) {
+                            BotonesMovil.DosToques.ATRAS, BotonesMovil.DosToques.ADELANTE -> {
+                                val izq = zona == BotonesMovil.Zona.IZQUIERDA
+                                val ms = if (izq) e.ajustes.retrocederMs else e.ajustes.avanzarMs
+                                e.saltar(if (izq) -ms else ms)
+                                val antes = destello?.takeIf { it.first == izq }?.second ?: 0
+                                destello = Triple(izq, antes + (ms / 1000).toInt(), System.nanoTime())
+                            }
+                            BotonesMovil.DosToques.CHAT -> chatTumbado = !chatTumbado
+                            BotonesMovil.DosToques.BOTONES -> visibles = !visibles
+                        }
+                    },
+                    arrastrar = if (modo == Modo.PIE) { dy ->
+                        // Lo bajado se cuenta aquí, al momento; el dibujo lo sigue con `snapTo`.
+                        bajado = (bajado + dy).coerceAtLeast(0f)
+                        val hasta = bajado
+                        alcance.launch { bajada.snapTo(hasta) }
+                    } else null,
+                    soltar = { velocidad, altoPx ->
+                        // Un arrastre cancelado (`altoPx` nulo) solo vuelve a su sitio.
+                        if (altoPx != null && BotonesMovil.minimizarAlSoltar(bajado, altoPx, velocidad)) f.minimize()
+                        bajado = 0f
+                        alcance.launch { bajada.animateTo(0f, muelleBajada) }
+                    },
+                    abrirMas = { mas = true; actividad++ },
+                    abrirTemporizador = {
+                        actividad++
+                        if (f.acciones.conReloj) f.acciones.abrirReloj() else tempo = true
+                    },
                     tocar = { actividad++ },
                     abrirOpciones = { hoja = true; actividad++ },
                     chatAbierto = chatAlLado, conChat = conChat,
@@ -284,16 +346,23 @@ fun CaraMovil(f: ReproductorMovil) {
             if (e != null && modo != Modo.MINI && modo != Modo.VENTANA) {
                 e.error?.let { Error(it, Modifier.align(Alignment.Center)) { e.alternar() } }
             }
-            if (e == null || (e.cargando && e.error == null)) {
+            // Cargando: en el sitio del botón de reproducir (de pie, a 100 de arriba), o dentro de él si está a la vista
+            // (`Controles`), como el indicador de carga de Material en lugar del icono.
+            val enElBoton = e != null && visibles && (modo == Modo.PIE || modo == Modo.TUMBADO) &&
+                f.acciones.botones(e, modo == Modo.PIE).pausa
+            if ((e == null || (e.cargando && e.error == null)) && !enElBoton) {
                 CircularWavyProgressIndicator(
-                    Modifier.align(Alignment.Center).size(if (modo == Modo.MINI) 32.dp else 48.dp),
+                    Modifier.align(if (modo == Modo.PIE) Alignment.TopCenter else Alignment.Center)
+                        .then(if (modo == Modo.PIE) Modifier.offset(y = 100.dp).graphicsLayer { translationY = -size.height / 2 } else Modifier)
+                        .size(if (modo == Modo.MINI) 32.dp else 48.dp),
                     color = SobreVideo.Texto, trackColor = Color.Transparent,
                 )
             }
+            destello?.let { d -> if (modo == Modo.PIE || modo == Modo.TUMBADO) Destello(d.first, d.second, SobreVideo.Texto) }
         }
 
         // Los avisos: sobre el vídeo, o debajo de él si de pie están los botones a la vista (decisión 10e).
-        if (e != null && (modo == Modo.PIE || modo == Modo.TUMBADO) && !hoja) {
+        if (e != null && (modo == Modo.PIE || modo == Modo.TUMBADO) && !hoja && !mas && !tempo) {
             val aviso = textoAviso(e)
             val fuera = modo == Modo.PIE && visibles
             when {
@@ -309,6 +378,39 @@ fun CaraMovil(f: ReproductorMovil) {
     }
 
     if (hoja && e != null) HojaOpciones(e, vertical = modo == Modo.PIE) { hoja = false; actividad++ }
+    if (mas && e != null) {
+        HojaMas(
+            f.acciones.menu(e, modo == Modo.PIE, chatTumbado), vertical = modo == Modo.PIE,
+            elegir = { id ->
+                mas = false
+                actividad++
+                when (id) {
+                    BotonesMovil.Id.CALIDAD, BotonesMovil.Id.VELOCIDAD -> hoja = true
+                    BotonesMovil.Id.APAGAR -> if (f.acciones.conReloj) f.acciones.abrirReloj() else tempo = true
+                    BotonesMovil.Id.FORMA -> {
+                        forma = (forma + 1).let { if (it < 5) it else 0 }
+                        context.prefs().edit().putInt(C.ASPECT_RATIO_LANDSCAPE, forma).apply()
+                    }
+                    BotonesMovil.Id.CHAT -> chatTumbado = !chatTumbado
+                    else -> f.acciones.hacer(id, e)
+                }
+            },
+            cerrar = { mas = false; actividad++ },
+        )
+    }
+    if (tempo && e != null) {
+        val queda = f.acciones.quedaMs()
+        DialogoTemporizador(
+            inicio = BotonesMovil.inicioTemporizador(queda, f.acciones.ultimoMinutos),
+            quedaMs = queda,
+            bloquear = f.acciones.bloquearGuardado,
+            bloqueoPermitido = f.acciones.bloqueoPermitido,
+            pedirPermiso = f.acciones::pedirPermisoBloqueo,
+            empezar = f.acciones::ponerTemporizador,
+            parar = f.acciones::pararTemporizador,
+            cerrar = { tempo = false; actividad++ },
+        )
+    }
 }
 
 /** El vídeo, del reproductor del servicio; con «Forma de la imagen» y la pantalla encendida mientras va. */
@@ -369,6 +471,12 @@ private fun Controles(
     vertical: Boolean,
     visibles: Boolean,
     alternarVisibles: () -> Unit,
+    dosToques: (BotonesMovil.Zona) -> Unit,
+    /** De pie: arrastrar el vídeo hacia abajo ([arrastrar] con lo que baja cada vez; [soltar] con la velocidad y el alto). */
+    arrastrar: ((Float) -> Unit)?,
+    soltar: (velocidadPxS: Float, altoPx: Float?) -> Unit,
+    abrirMas: () -> Unit,
+    abrirTemporizador: () -> Unit,
     tocar: () -> Unit,
     abrirOpciones: () -> Unit,
     chatAbierto: Boolean,
@@ -378,9 +486,39 @@ private fun Controles(
 ) {
     val directo = (e.medio as? Medio.EnVivo)?.directo
     val hayBarra = !e.enVivo
+    val a = f.acciones
+    // Los botones que se ven, según «Botones del reproductor» de Ajustes (`BotonesMovil`).
+    val b = a.botones(e, vertical)
+    // Un toque enseña u oculta los botones; dos toques a un lado saltan, y en el centro, tumbado, abren el chat
+    // (`BotonesMovil.dosToques`); de pie, arrastrar hacia abajo lo hace pequeño (Xtra lo hacía en `PlayerFragment`).
+    // Los gestos se enganchan una vez: leen siempre lo último (de pie o tumbado, con chat o sin él), porque al girar el
+    // móvil la cara no se rehace (la actividad atiende el giro ella misma).
+    val unToque by rememberUpdatedState(alternarVisibles)
+    val dos by rememberUpdatedState(dosToques)
+    val arrastre by rememberUpdatedState(arrastrar)
+    val suelta by rememberUpdatedState(soltar)
     Box(
         Modifier.fillMaxSize()
-            .pointerInput(Unit) { detectTapGestures { alternarVisibles() } }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { unToque() },
+                    onDoubleTap = { o -> dos(BotonesMovil.zona(o.x, size.width.toFloat())) },
+                )
+            }
+            .pointerInput(Unit) {
+                val medidor = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                detectVerticalDragGestures(
+                    onDragStart = { medidor.resetTracking() },
+                    onDragEnd = { if (arrastre != null) suelta(medidor.calculateVelocity().y, size.height.toFloat()) },
+                    onDragCancel = { if (arrastre != null) suelta(0f, null) },
+                ) { cambio, dy ->
+                    medidor.addPosition(cambio.uptimeMillis, cambio.position)
+                    arrastre?.invoke(dy)
+                }
+            }
+            .then(
+                Modifier
+            )
             .semantics { contentDescription = if (visibles) "Ocultar los botones" else "Enseñar los botones" }
     )
     AnimatedVisibility(visibles, Modifier.fillMaxSize(), enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
@@ -398,21 +536,25 @@ private fun Controles(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (vertical) 2.dp else 4.dp),
             ) {
-                BotonVideo(Ico.Minimizar, "Minimizar: reproductor pequeño", tam = 48, icono = 26) { f.minimize() }
+                if (b.minimizar) BotonVideo(Ico.Minimizar, "Minimizar: reproductor pequeño", tam = 48, icono = 26) { f.minimize() }
                 if (!vertical) {
                     Avatar(e)
                     Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
                         Text(e.titulo, style = TextStyle(fontFamily = Grotesk, fontWeight = FontWeight.W700, fontSize = 18.sp, lineHeight = 24.sp), color = SobreVideo.Texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(e.subtitulo, style = TextStyle(fontFamily = Inter, fontSize = 13.sp, lineHeight = 18.sp), color = SobreVideo.Texto2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    InsigniaMovil(e, sobreVideo = true) { tocar(); abrirOpciones() }
+                    // Un directo lleva «● En directo» en el sitio de la insignia (lámina, tumbado).
+                    if (directo != null) Pastilla("● En directo", SobreVideo.Rojo, SobreVideo.SobreRojo)
+                    else InsigniaMovil(e, sobreVideo = true) { tocar(); abrirOpciones() }
                 } else Spacer(Modifier.weight(1f))
-                BotonVideo(Ico.FormaImagen, "Forma de la imagen", onClick = cambiarForma)
-                if (hayBarra) {
+                OpcionalesArriba(b, a, e, tocar, abrirTemporizador)
+                if (b.forma) BotonVideo(Ico.FormaImagen, "Forma de la imagen", onClick = cambiarForma)
+                if (b.velocidad) {
                     val vel = AjustesReproductor.nombreVelocidad(e.velocidad)
                     BotonLetras(vel, "Velocidad: $vel") { tocar(); abrirOpciones() }
                 }
-                BotonVideo(Ico.Tuerca, "Calidad y opciones", texto = if (!vertical) e.calidadActual.ifBlank { null } else null) { tocar(); abrirOpciones() }
+                if (b.calidad) BotonVideo(Ico.Tuerca, "Calidad y opciones", texto = if (!vertical) e.calidadActual.ifBlank { null } else null) { tocar(); abrirOpciones() }
+                if (b.menu) BotonVideo(Ico.Mas, "Más opciones") { abrirMas() }
             }
             // Centro
             Row(
@@ -427,12 +569,16 @@ private fun Controles(
                 if (hayBarra) {
                     val s = (e.ajustes.retrocederMs / 1000).toInt()
                     BotonCentro(Ico.Atrasar, "Atrás $s s", chico, 24, numero = s) { tocar(); e.saltar(-e.ajustes.retrocederMs) }
+                }
+                if (b.pausa) {
                     BotonCentro(
                         if (e.reproduciendo) Ico.Pausa else Ico.Play, if (e.reproduciendo) "Pausa" else "Reproducir",
-                        grande, 28, fondo = Color(0x2EFFFFFF),
+                        grande, 28, fondo = Color(0x2EFFFFFF), cargando = e.cargando && e.error == null,
                     ) { tocar(); e.alternar() }
-                    val a = (e.ajustes.avanzarMs / 1000).toInt()
-                    BotonCentro(Ico.Adelantar, "Adelante $a s", chico, 24, numero = a) { tocar(); e.saltar(e.ajustes.avanzarMs) }
+                }
+                if (hayBarra) {
+                    val s = (e.ajustes.avanzarMs / 1000).toInt()
+                    BotonCentro(Ico.Adelantar, "Adelante $s s", chico, 24, numero = s) { tocar(); e.saltar(e.ajustes.avanzarMs) }
                 }
                 if (e.tramos.isNotEmpty()) BotonCentro(Ico.TramoSiguiente, "Tramo silenciado siguiente", chico, 20) { tocar(); e.tramoSiguiente() }
             }
@@ -445,17 +591,20 @@ private fun Controles(
                     BarraMovil(e, vertical, tocar)
                 } else if (!vertical && directo != null) {
                     Text(
-                        lineaDirecto(directo, f.espectadoresAhora), Modifier.padding(horizontal = 4.dp),
+                        lineaDirecto(directo, f.espectadoresAhora) + " en directo", Modifier.padding(horizontal = 4.dp),
                         style = TextStyle(fontFamily = Inter, fontSize = 14.sp, lineHeight = 20.sp), color = SobreVideo.Texto2, maxLines = 1,
                     )
                 }
                 Row(Modifier.fillMaxWidth().height(if (vertical) 44.dp else 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BotonVideo(Ico.Recargar, "Volver a cargar") { tocar(); e.volverACargar() }
+                    OpcionalesAbajoIzquierda(b, a, e, tocar, antesDeRecargar = true)
+                    if (b.recargar) BotonVideo(Ico.Recargar, "Volver a cargar") { tocar(); e.volverACargar() }
+                    OpcionalesAbajoIzquierda(b, a, e, tocar, antesDeRecargar = false)
                     Spacer(Modifier.weight(1f))
-                    if (!vertical && conChat) {
+                    OpcionalesAbajoDerecha(b, a, e, tocar)
+                    if (!vertical && conChat && b.chat) {
                         BotonVideo(Ico.Chat, if (chatAbierto) "Ocultar el chat" else "Ver el chat", activo = chatAbierto) { alternarChat() }
                     }
-                    BotonVideo(
+                    if (b.pantallaCompleta) BotonVideo(
                         if (vertical) Ico.PantallaCompleta else Ico.SalirPantallaCompleta,
                         if (vertical) "Pantalla completa" else "Salir de pantalla completa",
                     ) { tocar(); f.girar() }
@@ -486,7 +635,7 @@ private fun BarraMovil(e: EstadoReproductor, vertical: Boolean, tocar: () -> Uni
         Text("/ ${reloj(dur / 1000)}", style = estilo, color = SobreVideo.Texto2)
         if (!vertical && e.tramosBarra.isNotEmpty()) {
             Spacer(Modifier.weight(1f))
-            Leyenda(e.tramosBarra, SobreVideo.Morado, SobreVideo.Rojo, SobreVideo.Texto2, Arrangement.spacedBy(14.dp))
+            Leyenda(e.tramosBarra, e.grabacionApartada, SobreVideo.Morado, SobreVideo.Rojo, SobreVideo.Texto2, Arrangement.spacedBy(14.dp))
         }
     }
     BoxWithConstraints(
@@ -544,7 +693,7 @@ private fun Info(e: EstadoReproductor, espectadores: Int?, abrirOpciones: () -> 
                     } else {
                         InsigniaMovil(e, sobreVideo = false, onClick = abrirOpciones)
                         if (e.tramosBarra.isNotEmpty()) {
-                            Leyenda(e.tramosBarra, c.primary, paleta.enDirecto, c.onSurfaceVariant, Arrangement.spacedBy(14.dp))
+                            Leyenda(e.tramosBarra, e.grabacionApartada, c.primary, paleta.enDirecto, c.onSurfaceVariant, Arrangement.spacedBy(14.dp))
                         }
                     }
                 }
@@ -602,8 +751,8 @@ private fun Pastilla(
 
 /** La leyenda de los colores de los tramos (`CaraReproductor.leyenda`). */
 @Composable
-private fun Leyenda(tramos: List<CaraReproductor.TramoBarra>, morado: Color, rojo: Color, texto: Color, separacion: Arrangement.Horizontal) {
-    val l = CaraReproductor.leyenda(tramos)
+private fun Leyenda(tramos: List<CaraReproductor.TramoBarra>, apartada: Boolean, morado: Color, rojo: Color, texto: Color, separacion: Arrangement.Horizontal) {
+    val l = CaraReproductor.leyenda(tramos, apartada)
     FlowRow(horizontalArrangement = separacion, verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         l.recuperados?.let { Muestra(morado, it, texto) }
         l.sinGrabacion?.let { Muestra(rojo, it, texto) }
@@ -639,7 +788,7 @@ private fun lineaDirecto(d: Directo, espectadores: Int?): String =
 
 /** Botón redondo de 40 (o [tam]) sobre el vídeo; al pulsarlo se cuadra un poco, como en la lámina. */
 @Composable
-private fun BotonVideo(ico: Ico, etiqueta: String, tam: Int = 40, icono: Int = 22, texto: String? = null, activo: Boolean = false, onClick: () -> Unit) {
+internal fun BotonVideo(ico: Ico, etiqueta: String, tam: Int = 40, icono: Int = 22, texto: String? = null, activo: Boolean = false, onClick: () -> Unit) {
     val fuente = remember { MutableInteractionSource() }
     val pulsado by fuente.collectIsPressedAsState()
     val radio by animateDpAsState(if (pulsado) 12.dp else (tam / 2).dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "boton")
@@ -674,7 +823,10 @@ private fun BotonLetras(texto: String, etiqueta: String, onClick: () -> Unit) {
 
 /** Los botones del centro: redondos sobre un velo; el de pausa, mayor y más claro. */
 @Composable
-private fun BotonCentro(ico: Ico, etiqueta: String, tam: Int, icono: Int, numero: Int? = null, fondo: Color = Color(0x59000000), onClick: () -> Unit) {
+private fun BotonCentro(
+    ico: Ico, etiqueta: String, tam: Int, icono: Int, numero: Int? = null, fondo: Color = Color(0x59000000), cargando: Boolean = false,
+    onClick: () -> Unit,
+) {
     val fuente = remember { MutableInteractionSource() }
     val pulsado by fuente.collectIsPressedAsState()
     val radio by animateDpAsState(if (pulsado) (tam / 3).dp else (tam / 2).dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "centro")
@@ -683,7 +835,11 @@ private fun BotonCentro(ico: Ico, etiqueta: String, tam: Int, icono: Int, numero
             .selectable(false, interactionSource = fuente, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = etiqueta },
         contentAlignment = Alignment.Center,
-    ) { Icono(ico, SobreVideo.Texto, tam = icono, numero = numero) }
+    ) {
+        // Cargando, el indicador ondulado de Material en lugar del icono, centrado en el botón.
+        if (cargando) CircularWavyProgressIndicator(Modifier.size((tam - 16).dp), color = SobreVideo.Texto, trackColor = Color.Transparent)
+        else Icono(ico, SobreVideo.Texto, tam = icono, numero = numero)
+    }
 }
 
 /** Un aviso: el punto morado, lo principal en negrita y el detalle en gris («Sigues donde lo dejaste · 1:12:40»). */

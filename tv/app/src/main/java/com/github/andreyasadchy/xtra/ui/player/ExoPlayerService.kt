@@ -2733,6 +2733,15 @@ class ExoPlayerService : BasePlaybackService() {
         return endTime
     }
 
+    /** AudioVOD: «Igualar el volumen» con el motor del móvil: [cambiar] lo enciende o apaga; si no, como se dejó. */
+    fun igualarDelMotor(cambiar: Boolean): Boolean {
+        if (cambiar) return toggleDynamicsProcessing()
+        if (prefs().getBoolean(C.PLAYER_AUDIO_COMPRESSOR, false) && dynamicsProcessing == null) {
+            player?.audioSessionId?.let { reinitializeDynamicsProcessing(it) }
+        }
+        return dynamicsProcessing?.enabled == true
+    }
+
     fun setStopServiceTimer(start: Boolean) {
         if (start) {
             if (stopServiceTimer == null && player?.isPlaying == false) {

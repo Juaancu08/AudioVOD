@@ -63,9 +63,11 @@ class MedioMovilTest {
     fun loDescargadoYElReproductorAlternativoSiguenConXtra() {
         assertNull(MedioMovil.de(PlaybackState(type = BasePlaybackService.OFFLINE_VIDEO, offlineVideoId = 1), emptyList()))
         assertNull(MedioMovil.de(PlaybackState(type = BasePlaybackService.VIDEO), emptyList()))
-        assertTrue(MedioMovil.usaElNuestro(BasePlaybackService.VIDEO, C.EXOPLAYER))
-        assertTrue(MedioMovil.usaElNuestro(BasePlaybackService.STREAM, null))
-        assertFalse(MedioMovil.usaElNuestro(BasePlaybackService.OFFLINE_VIDEO, C.EXOPLAYER))
-        assertFalse(MedioMovil.usaElNuestro(BasePlaybackService.VIDEO, C.MEDIA_PLAYER))
+        assertTrue(MedioMovil.usaElNuestro(PlaybackState(type = BasePlaybackService.VIDEO, videoId = "1"), C.EXOPLAYER))
+        assertTrue(MedioMovil.usaElNuestro(PlaybackState(type = BasePlaybackService.STREAM), null))
+        assertFalse(MedioMovil.usaElNuestro(PlaybackState(type = BasePlaybackService.OFFLINE_VIDEO), C.EXOPLAYER))
+        assertFalse(MedioMovil.usaElNuestro(PlaybackState(type = BasePlaybackService.VIDEO, videoId = "1"), C.MEDIA_PLAYER))
+        // «Buscar el vídeo de este directo» abre un vídeo oculto solo con sus calidades, sin número: con el de Xtra.
+        assertFalse(MedioMovil.usaElNuestro(PlaybackState(type = BasePlaybackService.VIDEO, qualities = "[...]"), C.EXOPLAYER))
     }
 }

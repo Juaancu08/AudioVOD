@@ -242,10 +242,14 @@ franjas (`docs/PLAN.md`). Llega sola a los aparatos con la 0.4.1.
 los VOD, los directos y los clips con nuestro reproductor (lámina `MovilReproductor`), sobre el mismo motor que la tele:
 el vídeo con sus botones, la barra con los tramos y su leyenda, debajo el título, la insignia y el chat, la hoja
 «Calidad y opciones» y el reproductor pequeño con su ✕. Tumbado, la ventana flotante, la notificación y seguir sonando
-con la pantalla apagada siguen funcionando. El lote 2 se partió en dos (no cabía en una sesión): la segunda mitad (2b)
-trae el menú ⋮, el temporizador, los gestos y los botones que se eligen en Ajustes. **Entre 2a y 2b no se publica
-ninguna versión:** el móvil perdería el menú ⋮ y el temporizador que hoy tiene con el reproductor de Xtra. Qué mirar, en la nota
+con la pantalla apagada siguen funcionando. El lote 2 se partió en dos (no cabía en una sesión). Qué mirar, en la nota
 de Móvil nuevo 38.
+
+**Lote «El móvil de pie», segunda mitad (2026-12-11, reproductor único, lote 2b; Móvil nuevo 38):** el menú ⋮ entero,
+con lo que traía Xtra y sus diálogos; «Apagar a una hora» con su diálogo de la lámina; los gestos (dos toques a un lado
+con su destello, dos toques en el centro tumbado para el chat y arrastrar el vídeo hacia abajo); y los botones que se
+eligen en «Botones del reproductor». Con las dos mitades, el reproductor del móvil hace todo lo que hacía el de Xtra.
+Sin publicar. Qué mirar, en la nota de Móvil nuevo 38.
 
 **Espera por ti.**
 
@@ -303,6 +307,18 @@ de Móvil nuevo 38.
    **Visto bueno del ayudante mientras dormías (2026-12-11), provisional: cámbialo si no te gusta.** Con a–i se
    programó la primera mitad del lote 2. En 10c, desde que «Audio completo» solo sale si no falta ningún tramo, la
    hoja se abre siempre desde su botón (la tuerca y la velocidad); la insignia es un atajo más.
+   **Provisional, del lote 2b (2026-12-11; cámbialo si no te gusta).** Decidido por el ayudante: con el audio de tu
+   servidor apagado o el servidor caído, la leyenda dice «13 tramos silenciados», sin «sin grabación» (que solo sale
+   si de verdad no la hay). Decidido por el constructor, siguiendo la lámina o, donde no dice nada, a Xtra: «Apagar a
+   una hora» va de 5 en 5 minutos (en Xtra, de 1 en 1), empieza en lo último que elegiste (30 min la primera vez) y
+   sale también en los clips (en Xtra, no); con «Elegir la hora con un reloj» en Ajustes sale el reloj de Xtra, como
+   antes. Descargar, Lista de espectadores, Capítulos y Volumen son los diálogos de Xtra tal cual (con su aspecto, sin
+   lámina). Dos toques seguidos a un lado suman los segundos en el destello («20 s»). Al arrastrar el vídeo hacia abajo
+   baja solo el vídeo y, al soltarlo pasado un cuarto, se hace pequeño. «Buscar el vídeo de este directo», si lo
+   encuentra, lo abre con el reproductor de Xtra (es un vídeo oculto, sin número, que el nuestro no sabe abrir). Lo que
+   Xtra decía con un aviso de Android («Sigues a…», «Se para dentro de…») lo dice el aviso del reproductor. Tumbado, un
+   directo lleva «● En directo» junto al título y abajo «… personas viendo · 2:14:05 en directo», como la lámina (en 2a
+   faltaba).
    **También provisional, decidido por el ayudante (2026-12-11):** de pie y con los botones a la vista, los avisos
    («Sigues donde lo dejaste», «Sin conexión con tu servidor») van debajo de la raya de la información, encima del
    chat, sin tapar título, canal, insignia ni leyenda (en la lámina, encima del título). Tumbado, como en la lámina.
@@ -828,6 +844,21 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   >   ver (cuando puedas: con tu cuenta, abre un directo y mira que la caja sale debajo del chat). Para el lote 3: los
   >   botones de la notificación y de los auriculares saltan con lo de Xtra (`AvodMovil.saltar`), no con el motor; al
   >   quitar los enganches de `AvodMovil`, que pasen por él.
+  > **Lo que hizo el lote 2b (2026-12-11, la segunda mitad de «El móvil de pie»):** el menú ⋮ («Más opciones», con las
+  >   filas de Xtra y sus ajustes de «Lo que sale en el menú»), «Apagar a una hora» (el temporizador de Xtra: lo lleva
+  >   la app y, sonando fuera, el servicio), los dos toques con su destello, dos toques en el centro tumbado para el
+  >   chat, arrastrar hacia abajo, y todos los botones de «Botones del reproductor» (`BotonesMovil`, con su prueba;
+  >   `AccionesMovil`; `CaraMovilMas.kt`). Probado en el móvil virtual, de pie y tumbado, en claro y oscuro, con un VOD
+  >   con grabación de prueba y un directo: el menú, el temporizador puesto, cambiado y parado, el aviso, Descargar,
+  >   Capítulos (salta al capítulo), Volumen, la Lista de espectadores, el destello, arrastrar hasta el reproductor
+  >   pequeño, igualar el volumen y solo audio, «Ir al directo», la pausa en los directos y la leyenda con el audio del
+  >   servidor apagado. **Para ti (cuando se publique):** en un VOD, el ⋮ de arriba a la derecha abre «Más opciones»;
+  >   «Apagar a una hora» pone el tiempo con − y +, y el aviso dice cuándo se para (la luna de «Botones del reproductor»
+  >   sale morada mientras corre); dos toques a la derecha o a la izquierda del vídeo saltan con un destello; tumbado,
+  >   dos toques en el centro abren el chat; de pie, arrastra el vídeo hacia abajo y se hace pequeño; en Ajustes →
+  >   Reproductor → Botones del reproductor, enciende alguno (descargar, seguir, solo audio…) y sale en el reproductor.
+  >   Sin probar en el móvil virtual (no tiene sesión de Twitch de verdad): seguir al canal y escribir en el chat
+  >   (cuando puedas, con tu cuenta).
   > - Lo que se desvía de Xtra: `ExoPlayerFragment` y `PlayerFragment` (la pantalla del reproductor); su servicio,
   >   su ventana flotante y sus diálogos siguen. Con cuidado: R8 (se prueba la versión final), la memoria del servicio
   >   en el Chromecast y el reproductor pequeño, que en Xtra vive dentro de `PlayerFragment`.
@@ -891,7 +922,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > conoce los huecos de la grabación y pintaba todos los tramos en morado («13 tramos silenciados recuperados»),
   > aunque sonaba Twitch. Arreglado en el mismo lote (pedido por el ayudante): sin el audio del servidor (no responde
   > al abrir o se cae a mitad) ningún tramo cuenta como recuperado, en la tele y el móvil. Probado en el móvil virtual
-  > con la puerta de pruebas parada: «Audio de Twitch», los tramos en rojo y «13 tramos silenciados sin grabación».
+  > con la puerta de pruebas parada: «Audio de Twitch», los tramos en rojo y «13 tramos silenciados» (desde el lote 2b,
+  > sin «sin grabación»: la grabación existe, aunque no suene).
   > Igual con «Audio de tu servidor» apagado; y en un hueco de la grabación (suena Twitch un momento) la insignia ya
   > no pasa a «Audio de Twitch»: insignia y leyenda dicen siempre lo mismo (`CaraReproductor.insignia`, `huecosBarra`).
   > Para ti, cuando pase de verdad: la barra y la leyenda no dicen «recuperados» si el servidor no contesta.

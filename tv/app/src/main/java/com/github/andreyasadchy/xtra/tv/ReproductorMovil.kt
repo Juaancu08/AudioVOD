@@ -36,6 +36,7 @@ import com.github.andreyasadchy.xtra.XtraApp
 import com.github.andreyasadchy.xtra.model.PlaybackState
 import com.github.andreyasadchy.xtra.ui.main.MainActivity
 import com.github.andreyasadchy.xtra.ui.player.BasePlaybackService
+import com.github.andreyasadchy.xtra.ui.player.PlayerViewModel
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.prefs
 import kotlinx.coroutines.CoroutineScope
@@ -54,7 +55,7 @@ import kotlinx.coroutines.withTimeout
  * pinta `CaraMovil`. Aquí, lo que pide Android: abrirlo, minimizarlo, la ventana flotante, seguir sonando fuera de la
  * app y cerrarlo.
  */
-class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat {
+class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDeXtra {
 
     /** El motor vive aquí: así sobrevive a que Android rehaga la pantalla (cambiar de tema con el vídeo abierto). */
     class Modelo(app: Application) : AndroidViewModel(app) {
@@ -163,6 +164,17 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat {
 
     private val modelo: Modelo by viewModels()
 
+    /** El modelo del reproductor de Xtra, tal cual: seguir al canal, guardar, capítulos y buscar el vídeo de un directo. */
+    val modeloXtra: PlayerViewModel by viewModels { PlayerViewModel.PlayerViewModelFactory }
+
+    /** Lo que Xtra pidió abrir (el canal, el título…): lo usan el menú ⋮ y sus diálogos. */
+    val estadoXtra: PlaybackState by lazy { estadoDe(requireArguments()) }
+    val repo: Repositorio get() = modelo.repo
+
+    /** El menú ⋮ y los botones de «Botones del reproductor» (`AccionesMovil`). */
+    lateinit var acciones: AccionesMovil
+        private set
+
     /** Lo que la cara necesita saber de Android: si está a pantalla completa, minimizado o en la ventana flotante. */
     var maximizado by mutableStateOf(true)
         private set
@@ -189,7 +201,8 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        modelo.abrir(estadoDe(requireArguments()))
+        modelo.abrir(estadoXtra)
+        acciones = AccionesMovil(this).also { it.empezar() }
         // Si Android rehace la pantalla, el chat restaurado se quedaría sin su contenedor (que es nuevo): fuera, y la cara
         // pone uno nuevo.
         if (savedInstanceState != null) {
@@ -212,7 +225,10 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat {
     override fun onStart() {
         super.onStart()
         soloAudio = false
-        e?.sinImagen(false)
+        e?.let {
+            it.sinImagen(acciones.soloAudio)
+            acciones.alVolver(it)
+        }
         barras()
     }
 
@@ -223,9 +239,14 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat {
         val pantalla = (requireContext().getSystemService(android.content.Context.POWER_SERVICE) as PowerManager).isInteractive
         // Con `playWhenReady`, como Xtra: si sale mientras carga, también sigue.
         val enMarcha = e.player?.playWhenReady == true
-        if (soloAudio) return
+        if (soloAudio) {
+            // «Solo audio» de la ventana flotante sigue sonando fuera: el temporizador pasa al servicio (como Xtra).
+            acciones.alSalir(e)
+            return
+        }
         if (enMarcha && e.ajustes.sigueSonando(enVentana, pantalla)) {
             if (e.ajustes.sinImagenFuera) e.sinImagen(true)
+            acciones.alSalir(e)
         } else {
             e.pausar()
         }
@@ -240,6 +261,10 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode)
         enVentana = isInPictureInPictureMode
+        // Los diálogos de Xtra (volumen, capítulos, espectadores…) se cierran al pasar a la ventana flotante, como en Xtra.
+        if (isInPictureInPictureMode) {
+            (childFragmentManager.findFragmentByTag("closeOnPip") as? androidx.fragment.app.DialogFragment)?.dismissAllowingStateLoss()
+        }
         if (isInPictureInPictureMode && !maximizado) {
             // Como Xtra: la ventana flotante enseña el vídeo grande aunque estuviera minimizado.
             maximizado = true
@@ -300,6 +325,16 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat {
     override fun posicionChat(): Long? = e?.posicionChat
 
     override fun velocidadChat(): Float? = e?.velocidad
+
+    // ----- Los diálogos de Xtra (`DialogosDeXtra`) -----
+
+    override fun cambiarVolumen(v: Float) {
+        e?.cambiarVolumen(v)
+    }
+
+    override fun irA(ms: Long) {
+        e?.irA(ms)
+    }
 
     fun espectadores(n: Int?) {
         if (n != null) espectadoresAhora = n

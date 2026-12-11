@@ -183,7 +183,12 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   carga), y qué suena en cada momento, `EleccionAudio` (huecos, interruptor y caída del servidor), para la tele y el
   móvil. En el móvil, `ReproductorMovil` con `CaraMovil`; lo que la actividad de Xtra y su chat le piden al
   reproductor (minimizar, cerrar, la ventana flotante), `ReproductorEnApp`, para el nuestro y el de Xtra; qué se abre
-  con cada uno, `MedioMovil` (con su prueba). La insignia de arriba, en los dos, `CaraReproductor.insignia`.
+  con cada uno, `MedioMovil` (con su prueba). La insignia de arriba, en los dos, `CaraReproductor.insignia`. En el
+  móvil, qué botones, qué menú ⋮ y qué gestos salen según «Botones del reproductor», `BotonesMovil` (sin Android, con
+  su prueba); lo que hace cada uno con lo de Xtra (su `PlayerViewModel` y sus diálogos de descargar, espectadores,
+  capítulos y volumen), `AccionesMovil`; y lo que añade la lámina a la cara (la hoja «Más opciones», el diálogo
+  «Apagar a una hora» y el destello), `CaraMovilMas.kt`. El temporizador es el de Xtra: lo lleva la actividad
+  (`MainActivity.setSleepTimer`) y, sonando fuera de la app, el servicio (`EstadoReproductor.temporizadorServicio`).
 - **Audio en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos), dice qué suena (`suena`, «Audio
   completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` (sin «Audio completo» si falta algún tramo:
   `textoSenal`, con `CaraReproductor.audioCompleto`) y marca las tarjetas con `etiquetar()` (que hay grabación).

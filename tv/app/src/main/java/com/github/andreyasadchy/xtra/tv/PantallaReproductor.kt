@@ -621,7 +621,7 @@ private fun ZonaBarra(
             Texto("/ ${reloj(e.duracion / 1000)}", tam = 17, color = Col.Texto2, interlineado = 1.41f, tabular = true, lineas = 1)
             if (e.tramosBarra.isNotEmpty()) {
                 Spacer(Modifier.weight(1f))
-                val l = CaraReproductor.leyenda(e.tramosBarra)
+                val l = CaraReproductor.leyenda(e.tramosBarra, e.grabacionApartada)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     l.recuperados?.let { Muestra(Col.Acento, it) }
                     l.sinGrabacion?.let { Muestra(Col.RojoDirecto, it) }

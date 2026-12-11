@@ -7,6 +7,20 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «El móvil de pie», segunda mitad · 2026-12-11 (sin publicar)
+
+- **Móvil:** el menú ⋮ del reproductor, con lo que traía Xtra (descargar, guardar, compartir, la lista de espectadores,
+  buscar el vídeo de un directo, los emotes y el chat), y «Apagar a una hora» con su diálogo nuevo y su aviso.
+- **Móvil:** dos toques a un lado del vídeo saltan con un destello; tumbado, dos toques en el centro abren el chat; de
+  pie, arrastrar el vídeo hacia abajo lo hace pequeño.
+- **Móvil:** los botones que eliges en «Botones del reproductor» salen en el reproductor: descargar, seguir, apagar a una
+  hora, capítulos, volumen, igualar el volumen, solo audio, subtítulos, ir al directo, escribir en el chat y la pausa
+  en los directos.
+- **Tele y móvil:** con el audio de tu servidor apagado o el servidor caído, la leyenda dice «13 tramos silenciados» (ya
+  no «sin grabación», que era falso).
+- **Móvil:** el círculo de carga sale centrado dentro del botón de reproducir; tumbado, un directo lleva «● En
+  directo» junto al título.
+
 ## Lote «El móvil de pie», primera mitad · 2026-12-11 (sin publicar)
 
 - **Móvil:** los VOD, directos y clips se ven con el reproductor nuevo, como su diseño: el vídeo con sus botones, la

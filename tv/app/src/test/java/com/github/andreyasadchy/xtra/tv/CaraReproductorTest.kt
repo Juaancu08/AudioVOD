@@ -189,6 +189,20 @@ class CaraReproductorTest {
     }
 
     @Test
+    fun conLaGrabacionApartadaLaLeyendaNoDiceSinGrabacion() {
+        // Interruptor apagado o servidor caído: la grabación existe, pero no suena. La leyenda cuenta los tramos
+        // silenciados sin decir que no hay grabación (decidido por el ayudante el 2026-12-11).
+        val t = CaraReproductor.tramos(tramos, hayGrabacion = true, huecos = null)
+        val l = CaraReproductor.leyenda(t, grabacionApartada = true)
+        assertEquals("3 tramos silenciados", l.sinGrabacion)
+        assertNull(l.recuperados)
+        val uno = CaraReproductor.leyenda(CaraReproductor.tramos(tramos.take(1), true, null), grabacionApartada = true)
+        assertEquals("1 tramo silenciado", uno.sinGrabacion)
+        // Sin grabación de verdad, como siempre.
+        assertEquals("3 tramos silenciados sin grabación", CaraReproductor.leyenda(t).sinGrabacion)
+    }
+
+    @Test
     fun sinElAudioDelServidorNingunTramoSeRecupera() {
         // El motor pasa los huecos sin saber (null) si el servidor no responde o se cae: todos sin grabación.
         val t = CaraReproductor.tramos(tramos, hayGrabacion = true, huecos = null)

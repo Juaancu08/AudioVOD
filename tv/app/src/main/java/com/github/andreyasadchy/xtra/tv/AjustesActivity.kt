@@ -2,8 +2,6 @@ package com.github.andreyasadchy.xtra.tv
 
 import android.Manifest
 import android.app.Activity
-import android.app.admin.DeviceAdminReceiver
-import android.app.admin.DevicePolicyManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -326,13 +324,7 @@ internal fun PantallaAjustes(
                     helixHeaders = TwitchApiHelper.getHelixHeaders(context),
                 )
             }
-            Efecto.PERMISO_DE_BLOQUEO -> if (encendidoAhora) {
-                val politica = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-                val admin = ComponentName(context, DeviceAdminReceiver::class.java)
-                if (!politica.isAdminActive(admin)) {
-                    context.startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin))
-                }
-            }
+            Efecto.PERMISO_DE_BLOQUEO -> if (encendidoAhora && !PermisoBloqueo.dado(context)) PermisoBloqueo.pedir(context)
         }
     }
 

@@ -99,6 +99,12 @@ object MotorServicio {
             if (!enlazada) alFallar()
         }
 
+        /** El temporizador del servicio (`setSleepTimer`): devuelve cuándo acababa el de antes; 0 si no hay servicio. */
+        fun temporizador(ms: Long): Long = servicio?.setSleepTimer(ms) ?: 0L
+
+        /** «Igualar el volumen» del servicio ([cambiar]: encenderlo o apagarlo); false si no hay servicio. */
+        fun igualar(cambiar: Boolean): Boolean = servicio?.igualarDelMotor(cambiar) ?: false
+
         fun soltar() {
             if (soltada) return
             soltada = true

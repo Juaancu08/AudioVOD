@@ -46,6 +46,8 @@ class PlayerVolumeDialog : BottomSheetDialogFragment() {
             volumeBar.value = volume
             volumeBar.addOnChangeListener { _, value, _ ->
                 (parentFragment as? PlayerFragment)?.changeVolume((value / 100f))
+                    // AudioVOD: también desde nuestro reproductor del móvil.
+                    ?: (parentFragment as? com.github.andreyasadchy.xtra.tv.DialogosDeXtra)?.cambiarVolumen(value / 100f)
                 setVolume(value)
             }
             volumeBar.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
