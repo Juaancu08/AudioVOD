@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -491,7 +492,9 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
     }
     val elemento = m.elementos.firstOrNull { it.grabacion.vodId == video.id }
     Row(
-        Modifier.fillMaxWidth().height(280.dp).padding(horizontal = 64.dp),
+        // Como poco el alto de la lámina; con insignia, barra de progreso y título en dos líneas crece, para no aplastar
+        // los botones.
+        Modifier.fillMaxWidth().heightIn(min = 280.dp).padding(horizontal = 64.dp),
         horizontalArrangement = Arrangement.spacedBy(44.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -514,14 +517,16 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
                 LaunchedEffect(elemento.grabacion, video.duracion, elemento.huecos == null) {
                     if (elemento.huecos == null) m.cargarHuecos(elemento.grabacion, video.duracion.toDouble())
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    InsigniaAudio()
-                    // Contado como en el reproductor: solo lo que la grabación cubre de verdad.
-                    val tramos = elemento.tramos
-                    val huecos = elemento.huecos
-                    val resumen = if (tramos == null || huecos == null) null
-                    else CaraReproductor.resumenPortada(CaraReproductor.tramos(tramos, hayGrabacion = true, huecos = huecos.lista))
-                    if (resumen != null) Texto(resumen, tam = 15, color = Col.Texto2, lineas = 1)
+                // Contado como en el reproductor: solo lo que la grabación cubre de verdad. «Audio completo», solo si
+                // la grabación recupera todos los tramos silenciados; mientras no se sabe, nada.
+                val tramos = elemento.tramos
+                val huecos = elemento.huecos
+                val barra = if (tramos == null || huecos == null) null
+                else CaraReproductor.tramos(tramos, hayGrabacion = true, huecos = huecos.lista)
+                // El alto de la insignia se reserva siempre: la portada no salta al llegar los datos.
+                Row(Modifier.height(34.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (barra != null && CaraReproductor.audioCompleto(barra)) InsigniaAudio()
+                    barra?.let { CaraReproductor.resumenPortada(it) }?.let { Texto(it, tam = 15, color = Col.Texto2, lineas = 1) }
                 }
             }
             if (posicion > 0 && video.duracion > 0) {

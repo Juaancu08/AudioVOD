@@ -372,7 +372,9 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                         Texto(e.subtitulo, tam = 16, color = Col.Texto2, interlineado = 1.375f, lineas = 1)
                     }
                     if (e.enVivo) InsigniaDirecto(Modifier.padding(top = 6.dp), grande = true)
-                    else if (e.hayGrabacion) InsigniaAudio(Modifier.padding(top = 6.dp), completo = e.suenaServidor)
+                    // «Audio completo» solo si la grabación recupera todos los tramos silenciados (`CaraReproductor.audioCompleto`).
+                    else if (e.hayGrabacion && (!e.suenaServidor || CaraReproductor.audioCompleto(e.tramosBarra)))
+                        InsigniaAudio(Modifier.padding(top = 6.dp), completo = e.suenaServidor)
                 }
             }
 

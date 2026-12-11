@@ -62,6 +62,20 @@ object AvodMovil {
     @Volatile
     private var actual: FuenteAvod.Contenido? = null
 
+    /** Si la grabación del VOD preparado (su id) recupera todos los tramos silenciados. */
+    @Volatile
+    private var completo: Pair<String, Boolean>? = null
+
+    /**
+     * El texto de la señal del reproductor: «Audio de Twitch» si suena Twitch; «Audio completo» si suena la grabación y
+     * recupera todos los tramos silenciados ([completo]); si no, ninguno (lo dice la leyenda, como en la tele).
+     */
+    internal fun textoSenal(suena: Suena?, completo: Boolean): String? = when (suena) {
+        null -> null
+        Suena.SERVIDOR -> if (completo) suena.texto else null
+        Suena.TWITCH -> suena.texto
+    }
+
     /** Una lista entera (imagen y sonido) y su variante de solo audio, si la hay. */
     private class Listas(val completa: String, val soloAudio: String?)
 
@@ -179,6 +193,7 @@ object AvodMovil {
     ): String? {
         cambiarSuena(null)
         actual = null
+        completo = null
         preparado = null
         val grabacion = try {
             conAudio(context, videoId, urlTwitch)
@@ -209,6 +224,8 @@ object AvodMovil {
         val audio = AudioServidor.preparar(repo, grabacion, analisis.duracion) ?: return null
         val maestra = audio.maestra(analisis, conSoloAudio = true) ?: return null
         actual = audio.contenido(maestra)
+        // La señal «Audio completo», solo si la grabación recupera todos los tramos silenciados (como en la tele).
+        completo = videoId to CaraReproductor.audioCompleto(CaraReproductor.tramos(analisis.tramos, true, audio.huecos))
         return audio.huecos to ListasHls.soloAudio(analisis.maestra)
     }
 
@@ -307,8 +324,9 @@ object AvodMovil {
                 dueno.repeatOnLifecycle(Lifecycle.State.STARTED) {
                     suena.collect { s ->
                         val audio = s?.takeIf { it.first == videoId }?.second
-                        vista.isVisible = audio != null
-                        if (audio != null) vista.text = audio.texto
+                        val texto = textoSenal(audio, completo?.takeIf { it.first == videoId }?.second == true)
+                        vista.isVisible = texto != null
+                        if (texto != null) vista.text = texto
                     }
                 }
             },

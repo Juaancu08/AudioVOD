@@ -29,6 +29,25 @@ class CaraReproductorTest {
     }
 
     @Test
+    fun conMenosDeUnMinutoRecuperadoNoDiceCeroMinutos() {
+        val corto = CaraReproductor.tramos(listOf(Tramo(100.0, 130.0)), true, emptyList())
+        assertEquals("menos de 1 min recuperado en 1 tramo", CaraReproductor.resumenPortada(corto))
+        val dos = CaraReproductor.tramos(listOf(Tramo(100.0, 120.0), Tramo(200.0, 220.0)), true, emptyList())
+        assertEquals("menos de 1 min recuperado en 2 tramos", CaraReproductor.resumenPortada(dos))
+        val uno = CaraReproductor.tramos(listOf(Tramo(100.0, 190.0)), true, emptyList())
+        assertEquals("1 min recuperado en 1 tramo", CaraReproductor.resumenPortada(uno))
+    }
+
+    @Test
+    fun laPortadaSoloDiceAudioCompletoSiSeRecuperanTodosLosTramos() {
+        assertTrue(CaraReproductor.audioCompleto(CaraReproductor.tramos(tramos, true, emptyList())))
+        assertFalse(CaraReproductor.audioCompleto(CaraReproductor.tramos(tramos, true, listOf(Tramo(10400.0, Double.MAX_VALUE)))))
+        assertFalse(CaraReproductor.audioCompleto(CaraReproductor.tramos(tramos, true, null)))
+        // Sin tramos silenciados no falta nada.
+        assertTrue(CaraReproductor.audioCompleto(emptyList()))
+    }
+
+    @Test
     fun unaGrabacionQueNoSePuedeColocarNoRecuperaNada() {
         // Sin lista de audio (`ListasHls.audio` da null): ni la portada ni el reproductor la cuentan como recuperada.
         val t = CaraReproductor.tramos(tramos, hayGrabacion = true, huecos = null)

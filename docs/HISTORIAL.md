@@ -10,6 +10,7 @@ la instala.
 ## Lote «Arreglos pequeños y limpieza de la lista» · 2026-12-11 (sin publicar)
 
 - **Tele:** la portada del Inicio cuenta los tramos como el reproductor: solo lo que la grabación recupera, y lo que no.
+- **Tele y móvil:** «Audio completo» en la portada y en el reproductor solo si la grabación recupera todos los tramos.
 - **Tele:** con la app abierta, las grabaciones nuevas llegan al volver al Inicio, y la fila no salta ni pierde el foco.
 - **Tele:** sin conexión con el servidor, el Inicio lo dice una sola vez: en la cabecera (y en la portada, si está vacía).
 - **Móvil:** si el servidor se cae a mitad de vídeo, «Solo audio» sigue sonando, con el audio de Twitch.

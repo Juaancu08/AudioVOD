@@ -138,6 +138,15 @@ class AvodMovilHuecosTest {
     }
 
     @Test
+    fun laSenalSoloDiceAudioCompletoSiSeRecuperanTodosLosTramos() {
+        assertEquals("Audio completo", AvodMovil.textoSenal(AvodMovil.Suena.SERVIDOR, completo = true))
+        // Suena el servidor pero algún tramo silenciado no tiene grabación: sin señal (como la portada de la tele).
+        assertNull(AvodMovil.textoSenal(AvodMovil.Suena.SERVIDOR, completo = false))
+        assertEquals("Audio de Twitch", AvodMovil.textoSenal(AvodMovil.Suena.TWITCH, completo = false))
+        assertNull(AvodMovil.textoSenal(null, completo = true))
+    }
+
+    @Test
     fun siSeCaeSonandoSoloAudioSigueConElSoloAudioDeTwitch() {
         // También con el audio en segundo plano, que en Xtra es el «solo audio».
         elegir("14", huecos)

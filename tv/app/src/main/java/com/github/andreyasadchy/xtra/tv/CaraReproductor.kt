@@ -50,7 +50,8 @@ object CaraReproductor {
 
     /**
      * La línea de la portada del Inicio, contada como la leyenda del reproductor ([tramos] ya con su color): «17 min
-     * recuperados en 4 tramos», «5 min recuperados en 1 tramo · 3 sin grabación» o, si la grabación no recupera
+     * recuperados en 4 tramos», «menos de 1 min recuperado en 1 tramo», «5 min recuperados en 1 tramo · 3 sin
+     * grabación» o, si la grabación no recupera
      * ninguno, «4 tramos silenciados sin grabación». Null sin tramos silenciados.
      */
     fun resumenPortada(tramos: List<TramoBarra>): String? {
@@ -59,9 +60,20 @@ object CaraReproductor {
         val l = leyenda(tramos)
         if (rec.isEmpty()) return l.sinGrabacion
         val total = rec.sumOf { it.fin - it.inicio }.toLong()
-        val texto = "${duracionLarga(total)} recuperados en ${rec.size} ${if (rec.size == 1) "tramo" else "tramos"}"
+        val cuanto = when {
+            total < 60 -> "menos de 1 min recuperado"
+            total < 120 -> "1 min recuperado"
+            else -> "${duracionLarga(total)} recuperados"
+        }
+        val texto = "$cuanto en ${rec.size} ${if (rec.size == 1) "tramo" else "tramos"}"
         return if (l.sinGrabacion == null) texto else "$texto · ${l.sinGrabacion}"
     }
+
+    /**
+     * La insignia «Audio completo» de la portada del Inicio: solo si la grabación recupera todos los tramos silenciados
+     * (sin tramos silenciados, no falta nada). Si falta alguno, la portada enseña solo [resumenPortada].
+     */
+    fun audioCompleto(tramos: List<TramoBarra>): Boolean = tramos.all { it.recuperado }
 
     /** La segunda parte del aviso «Tramo silenciado en Twitch»: qué se está oyendo. */
     fun detalleTramo(suenaServidor: Boolean, hayGrabacion: Boolean): String = when {

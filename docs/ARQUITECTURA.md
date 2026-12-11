@@ -180,7 +180,8 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   carga), y qué suena en cada momento, `EleccionAudio` (huecos, interruptor y caída del servidor), para la tele y el
   móvil.
 - **Audio en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos), dice qué suena (`suena`, «Audio
-  completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` y marca las tarjetas con `etiquetar()`.
+  completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` (sin «Audio completo» si falta algún tramo:
+  `textoSenal`, con `CaraReproductor.audioCompleto`) y marca las tarjetas con `etiquetar()` (que hay grabación).
 - **Actualizaciones de la extensión:** `actualizar.ps1` (dentro de la extensión) y la tarea de Windows que crea
   `instalar-extension.cmd`, que también pone la primera copia con él (`-Desde`); la ventana avisa con «Versión X lista»
   cuando la carpeta ya tiene una nueva. Sin Chrome Web Store (`docs/PLAN.md`). El instalador no da por hecho que la

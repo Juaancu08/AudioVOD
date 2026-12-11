@@ -294,7 +294,11 @@ franjas (`docs/PLAN.md`). Llega sola a los aparatos con la 0.4.1.
 11. Decidido provisionalmente por el ayudante en el lote «Arreglos pequeños y limpieza de la lista» (dormías; cámbialo
    si no te gusta): sin conexión con el servidor, el Inicio de la tele ya no enseña el bloque «Sin conexión con el
    servidor» encima de «Populares»; lo dice solo el indicador de la cabecera y, sin vídeo en la portada, la portada con
-   «Reintentar» (`docs/PLAN.md`). «Reintentar» sigue también en Ajustes.
+   «Reintentar» (`docs/PLAN.md`). «Reintentar» sigue también en Ajustes. Y la insignia «Audio completo» (la de la
+   portada del Inicio y la de arriba del reproductor, en la tele y en el móvil) sale solo si la grabación recupera
+   todos los tramos silenciados; si falta alguno, la portada enseña solo la línea («5 min recuperados en 1 tramo · 3 sin
+   grabación»). Las tarjetas, la fila y las etiquetas siguen marcando «hay grabación», y el título de la fila «Con
+   audio completo» se queda aunque alguna grabación tenga huecos (puedes querer otro nombre).
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -810,7 +814,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > como el reproductor (`CaraReproductor`), con lo que la grabación cubre de verdad.
   > Ahora cuenta solo lo recuperado y dice lo que falta: «5 min recuperados en 1 tramo · 3 sin grabación», o «1 tramo
   > silenciado sin grabación» si la grabación no llega a ninguno (visto así en la tele virtual). Para ti, en el
-  > Chromecast: en la portada, la línea junto a «Audio completo» dice lo mismo que la leyenda del reproductor de ese vídeo.
+  > Chromecast: en la portada, la línea de los tramos dice lo mismo que la leyenda del reproductor de ese vídeo.
 - [ ] Tele · «Tapar la imagen durante los anuncios», también en la tele
   > Visto en el lote «Los ajustes, conectados al reproductor de la tele» (2026-12-09): el reproductor de la tele no
   > reconoce los anuncios de un directo, así que la fila está escondida allí. Hecho cuando la tele reconoce los
@@ -836,6 +840,16 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > tarjeta cortada a la derecha; en Explorar, al mover el foco por Categorías, ninguna carátula cortada a la izquierda;
   > en un VOD, atrás y adelante con su número dentro, la fecha bajo el título, el engranaje sin «H.264» y con las
   > velocidades en una fila, y el chat con letra más pequeña y nombres en negrita.
+- [~] Tele y móvil · «Audio completo» solo si la grabación recupera todos los tramos silenciados
+  > Pedido por el ayudante el 2026-12-11 al ver la portada con «Audio completo» junto a «1 tramo silenciado sin
+  > grabación» (regla provisional, pregunta 11). Hecho cuando la insignia de la portada del Inicio y la de arriba del
+  > reproductor (tele) y la señal del reproductor del móvil dicen «Audio completo» solo si no falta ningún tramo; si
+  > falta alguno no sale (si suena Twitch, sigue «Audio de Twitch»). Las tarjetas siguen marcando que hay grabación.
+  > Con su prueba; visto en la tele virtual (con y sin un tramo sin grabación). De paso, la portada ya no aplasta los
+  > botones cuando lleva insignia, barra de progreso y título en dos líneas, y con menos de 1 minuto dice «menos de 1
+  > min recuperado». Para ti, en el Chromecast y el móvil: en un VOD al que le falte grabación de algún tramo
+  > silenciado no sale «Audio completo» ni en la portada ni arriba en el reproductor; en uno grabado entero, sí
+  > (cuando puedas).
 
 ## Servidor
 
