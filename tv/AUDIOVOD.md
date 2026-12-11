@@ -25,6 +25,7 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `Reproductor.kt` | El motor del reproductor de la tele (`EstadoReproductor`, sin nada de pantalla), sobre el reproductor del servicio de Xtra: modos de carga, calidades, saltos, tramos, avisos, posición |
 | `ReproductorMovil.kt` | El reproductor del móvil (lámina `MovilReproductor`), en lugar de `ExoPlayerFragment` de Xtra para los VOD, directos y clips: su modelo con el motor (`EstadoReproductor` con el aviso del servicio), minimizar, la ventana flotante, seguir sonando fuera de la app, guardar lo que suena para volver tras cerrarse la app y cerrar. Lo de Android; lo que se ve, en `CaraMovil.kt` |
 | `CaraMovil.kt` | Lo que se ve del reproductor del móvil: el vídeo, los botones de pie y tumbado, la barra con los tramos y su leyenda, el título, la insignia y el chat debajo (o al lado tumbado), la hoja «Calidad y opciones», los avisos, el error y el reproductor pequeño con su ✕. Solo pinta |
+| `TemaDialogos.kt` | Los diálogos de Xtra que abre el reproductor del móvil (descargar, capítulos, volumen, espectadores), con los colores de Reswitch en claro y oscuro y la letra Inter: los estilos `Reswitch…` de `res/values/audiovod.xml` encima del tema de Xtra |
 | `CaraMovilMas.kt` | Lo que la lámina añade a la cara del móvil: la hoja «Más opciones» del menú ⋮, el diálogo «Apagar a una hora» y el destello de los dos toques. Solo pinta |
 | `BotonesMovil.kt` | Qué botones, qué menú ⋮ y qué gestos tiene el reproductor del móvil según «Botones del reproductor» de Ajustes (las claves de Xtra), y los textos de «Apagar a una hora». Sin Android, con su prueba |
 | `AccionesMovil.kt` | Lo que hacen el menú ⋮ y los botones opcionales del móvil con lo de Xtra tal cual: su `PlayerViewModel` (seguir, guardar, capítulos, buscar el vídeo de un directo), sus diálogos (descargar, espectadores, capítulos, volumen), su temporizador e «Igualar el volumen». Y `PermisoBloqueo`, el permiso de bloquear la pantalla al acabar el temporizador (también para Ajustes) |
@@ -97,6 +98,9 @@ Archivos de Xtra tocados, a propósito pocos:
   volumen» de Xtra (su `DynamicsProcessing`) con nuestro motor, que no lleva la escucha de Xtra.
 - `ui/player/PlayerVolumeDialog.kt` y `ui/player/PlayerGamesDialogAdapter.kt`: los diálogos «Volumen» y «Capítulos» de
   Xtra hablan también con nuestro reproductor del móvil (`DialogosDeXtra`), no solo con `PlayerFragment`.
+- `ui/download/DownloadDialog.kt` y `ui/player/PlayerGamesDialog.kt`: arman su vista con el contexto del diálogo
+  (`TemaDialogos.contexto` y el `inflater` que les llega), así salen con los colores y la letra de Reswitch cuando los
+  abre nuestro reproductor; con el de Xtra, como siempre.
 - `ui/player/PlayerFragment.kt` y `res/layout/player_layout.xml`: la señal «Audio completo» / «Audio de Twitch» sobre
   la barra del reproductor.
 - `ui/common/VideosAdapter.kt`, `ui/saved/bookmarks/BookmarksAdapter.kt` y `res/layout/fragment_videos_list_item.xml`:

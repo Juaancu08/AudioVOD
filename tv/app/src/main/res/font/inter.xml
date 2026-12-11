@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Inter con sus cuatro pesos: la letra de Reswitch en las vistas de Xtra que se pintan con su tema (`TemaDialogos`). -->
+<font-family xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font app:font="@font/inter_400" app:fontStyle="normal" app:fontWeight="400" />
+    <font app:font="@font/inter_500" app:fontStyle="normal" app:fontWeight="500" />
+    <font app:font="@font/inter_600" app:fontStyle="normal" app:fontWeight="600" />
+    <font app:font="@font/inter_700" app:fontStyle="normal" app:fontWeight="700" />
+</font-family>

@@ -20,6 +20,9 @@ la instala.
   no «sin grabación», que era falso).
 - **Móvil:** el círculo de carga sale centrado dentro del botón de reproducir; tumbado, un directo lleva «● En
   directo» junto al título.
+- **Móvil:** Descargar, Capítulos, Volumen y la Lista de espectadores salen con los colores y la letra de Reswitch, en
+  claro y oscuro, y la barra de arriba se lee sobre el vídeo.
+- **Móvil:** abrir un enlace de vídeo con la app cerrada y otro vídeo por volver a abrir ya no cierra la app.
 
 ## Lote «El móvil de pie», primera mitad · 2026-12-11 (sin publicar)
 

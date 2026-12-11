@@ -18,4 +18,116 @@
         <item name="android:maxLines">1</item>
         <item name="android:visibility">gone</item>
     </style>
+    <!--
+      Los diálogos de Xtra que abre nuestro reproductor del móvil (Descargar, Capítulos, Volumen, Lista de espectadores),
+      con los colores de Reswitch (`TemaReswitch`, claro y oscuro) y la letra Inter (`TemaDialogos`). Encima del tema de
+      Xtra: solo cambian los colores, la letra y los iconos de la barra de estado (claros: arriba está el negro del vídeo).
+    -->
+    <style name="ReswitchDialogoOscuro">
+        <item name="colorPrimary">#FFD1B3FF</item>
+        <item name="colorOnPrimary">#FF23094E</item>
+        <item name="colorPrimaryContainer">#FF330C6E</item>
+        <item name="colorOnPrimaryContainer">#FFE3D1FF</item>
+        <item name="colorSecondary">#FFADADB8</item>
+        <item name="colorSecondaryContainer">#FF323239</item>
+        <item name="colorOnSecondaryContainer">#FFEFEFF1</item>
+        <item name="colorSurface">#FF18181B</item>
+        <item name="colorSurfaceContainerLow">#FF18181B</item>
+        <item name="colorSurfaceContainer">#FF1F1F23</item>
+        <item name="colorSurfaceContainerHigh">#FF2A2A30</item>
+        <item name="colorSurfaceContainerHighest">#FF323239</item>
+        <item name="colorOnSurface">#FFEFEFF1</item>
+        <item name="colorOnSurfaceVariant">#FFADADB8</item>
+        <item name="colorOutline">#FF848494</item>
+        <item name="colorOutlineVariant">#FF3B3B44</item>
+        <item name="android:textColorPrimary">#FFEFEFF1</item>
+        <item name="android:textColorSecondary">#FFADADB8</item>
+        <item name="materialSwitchStyle">@style/Widget.Material3.CompoundButton.MaterialSwitch</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="cardStyle">@style/ReswitchTarjeta</item>
+    </style>
+
+    <style name="ReswitchDialogoClaro">
+        <item name="colorPrimary">#FF772CE8</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorPrimaryContainer">#FFE3D1FF</item>
+        <item name="colorOnPrimaryContainer">#FF330C6E</item>
+        <item name="colorSecondary">#FF53535F</item>
+        <item name="colorSecondaryContainer">#FFE6E6EA</item>
+        <item name="colorOnSecondaryContainer">#FF0E0E10</item>
+        <item name="colorSurface">#FFEFEFF1</item>
+        <item name="colorSurfaceContainerLow">#FFEFEFF1</item>
+        <item name="colorSurfaceContainer">#FFFFFFFF</item>
+        <item name="colorSurfaceContainerHigh">#FFFFFFFF</item>
+        <item name="colorSurfaceContainerHighest">#FFE6E6EA</item>
+        <item name="colorOnSurface">#FF0E0E10</item>
+        <item name="colorOnSurfaceVariant">#FF53535F</item>
+        <item name="colorOutline">#FF828292</item>
+        <item name="colorOutlineVariant">#FFD3D3D9</item>
+        <item name="android:textColorPrimary">#FF0E0E10</item>
+        <item name="android:textColorSecondary">#FF53535F</item>
+        <item name="materialSwitchStyle">@style/Widget.Material3.CompoundButton.MaterialSwitch</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="cardStyle">@style/ReswitchTarjeta</item>
+    </style>
+
+    <!-- Las hojas de Xtra (`BottomSheetDialogFragment`) necesitan un tema de hoja entero: el de Material 3 con lo de arriba. -->
+    <style name="ReswitchHojaOscura" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="colorPrimary">#FFD1B3FF</item>
+        <item name="colorOnPrimary">#FF23094E</item>
+        <item name="colorPrimaryContainer">#FF330C6E</item>
+        <item name="colorOnPrimaryContainer">#FFE3D1FF</item>
+        <item name="colorSecondaryContainer">#FF323239</item>
+        <item name="colorSurface">#FF18181B</item>
+        <item name="colorSurfaceContainerLow">#FF18181B</item>
+        <item name="colorSurfaceContainer">#FF1F1F23</item>
+        <item name="colorSurfaceContainerHigh">#FF26262C</item>
+        <item name="colorSurfaceContainerHighest">#FF323239</item>
+        <item name="colorOnSurface">#FFEFEFF1</item>
+        <item name="colorOnSurfaceVariant">#FFADADB8</item>
+        <item name="colorOutline">#FF848494</item>
+        <item name="android:textColorPrimary">#FFEFEFF1</item>
+        <item name="android:textColorSecondary">#FFADADB8</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="cardStyle">@style/ReswitchTarjeta</item>
+    </style>
+
+    <style name="ReswitchHojaClara" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="colorPrimary">#FF772CE8</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorPrimaryContainer">#FFE3D1FF</item>
+        <item name="colorOnPrimaryContainer">#FF330C6E</item>
+        <item name="colorSecondaryContainer">#FFE6E6EA</item>
+        <item name="colorSurface">#FFEFEFF1</item>
+        <item name="colorSurfaceContainerLow">#FFEFEFF1</item>
+        <item name="colorSurfaceContainer">#FFFFFFFF</item>
+        <item name="colorSurfaceContainerHigh">#FFE6E6EA</item>
+        <item name="colorSurfaceContainerHighest">#FFE6E6EA</item>
+        <item name="colorOnSurface">#FF0E0E10</item>
+        <item name="colorOnSurfaceVariant">#FF53535F</item>
+        <item name="colorOutline">#FF828292</item>
+        <item name="android:textColorPrimary">#FF0E0E10</item>
+        <item name="android:textColorSecondary">#FF53535F</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="cardStyle">@style/ReswitchTarjeta</item>
+    </style>
+
+    <!-- Las tarjetas de esas hojas (los capítulos): planas, en el color de las tarjetas de Reswitch y sin tinte. -->
+    <style name="ReswitchTarjeta" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
+        <item name="cardCornerRadius">16dp</item>
+        <item name="android:layout_margin">8dp</item>
+    </style>
 </resources>

@@ -312,8 +312,8 @@ Sin publicar. Qué mirar, en la nota de Móvil nuevo 38.
    si de verdad no la hay). Decidido por el constructor, siguiendo la lámina o, donde no dice nada, a Xtra: «Apagar a
    una hora» va de 5 en 5 minutos (en Xtra, de 1 en 1), empieza en lo último que elegiste (30 min la primera vez) y
    sale también en los clips (en Xtra, no); con «Elegir la hora con un reloj» en Ajustes sale el reloj de Xtra, como
-   antes. Descargar, Lista de espectadores, Capítulos y Volumen son los diálogos de Xtra tal cual (con su aspecto, sin
-   lámina). Dos toques seguidos a un lado suman los segundos en el destello («20 s»). Al arrastrar el vídeo hacia abajo
+   antes. Descargar, Lista de espectadores, Capítulos y Volumen son los diálogos de Xtra, sin lámina, con los colores y la
+   letra de Reswitch (pedido por el ayudante). Dos toques seguidos a un lado suman los segundos en el destello («20 s»). Al arrastrar el vídeo hacia abajo
    baja solo el vídeo y, al soltarlo pasado un cuarto, se hace pequeño. «Buscar el vídeo de este directo», si lo
    encuentra, lo abre con el reproductor de Xtra (es un vídeo oculto, sin número, que el nuestro no sabe abrir). Lo que
    Xtra decía con un aviso de Android («Sigues a…», «Se para dentro de…») lo dice el aviso del reproductor. Tumbado, un

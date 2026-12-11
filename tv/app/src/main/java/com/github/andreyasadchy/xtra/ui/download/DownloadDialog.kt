@@ -171,8 +171,10 @@ class DownloadDialog : DialogFragment(), IntegrityDialog.Listener {
     private var directoryResultLauncher: ActivityResultLauncher<Intent>? = null
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        _binding = DialogVideoDownloadBinding.inflate(layoutInflater)
-        val builder = requireContext().getAlertDialogBuilder()
+        // AudioVOD: abierto desde nuestro reproductor del móvil, con los colores y la letra de Reswitch.
+        val tema = com.github.andreyasadchy.xtra.tv.TemaDialogos.contexto(this)
+        _binding = DialogVideoDownloadBinding.inflate(layoutInflater.cloneInContext(tema))
+        val builder = tema.getAlertDialogBuilder()
             .setView(binding.root)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

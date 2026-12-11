@@ -180,7 +180,7 @@ class AccionesMovil(private val f: ReproductorMovil) {
     /** Lo de Xtra del menú ⋮ (lo de la propia cara —calidad, velocidad, el temporizador, la forma y el chat— lo hace ella). */
     fun hacer(id: BotonesMovil.Id, e: EstadoReproductor) {
         when (id) {
-            BotonesMovil.Id.ESPECTADORES -> estado.channelLogin?.let { PlayerViewerListDialog.newInstance(it).show(f.childFragmentManager, "closeOnPip") }
+            BotonesMovil.Id.ESPECTADORES -> estado.channelLogin?.let { TemaDialogos.hoja(PlayerViewerListDialog.newInstance(it), ctx).show(f.childFragmentManager, "closeOnPip") }
             BotonesMovil.Id.CAPITULOS -> capitulosDialogo()
             BotonesMovil.Id.DESCARGAR -> descargar(e)
             BotonesMovil.Id.GUARDAR -> guardar()
@@ -197,11 +197,11 @@ class AccionesMovil(private val f: ReproductorMovil) {
     }
 
     fun capitulosDialogo() {
-        capitulos.takeIf { it.isNotEmpty() }?.let { PlayerGamesDialog.newInstance(it).show(f.childFragmentManager, "closeOnPip") }
+        capitulos.takeIf { it.isNotEmpty() }?.let { TemaDialogos.hoja(PlayerGamesDialog.newInstance(it), ctx).show(f.childFragmentManager, "closeOnPip") }
     }
 
     fun volumen(e: EstadoReproductor) {
-        PlayerVolumeDialog.newInstance(e.player?.volume).show(f.childFragmentManager, "closeOnPip")
+        TemaDialogos.hoja(PlayerVolumeDialog.newInstance(e.player?.volume), ctx).show(f.childFragmentManager, "closeOnPip")
     }
 
     fun igualar(e: EstadoReproductor) {

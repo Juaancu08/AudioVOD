@@ -30,7 +30,8 @@ class PlayerGamesDialog : BottomSheetDialogFragment() {
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val recycleView = GridRecyclerView(requireContext()).apply {
+        // AudioVOD: con el contexto del diálogo (su tema; el de Reswitch si lo abre nuestro reproductor), no el de la actividad.
+        val recycleView = GridRecyclerView(inflater.context).apply {
             id = R.id.recyclerView
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -50,7 +51,7 @@ class PlayerGamesDialog : BottomSheetDialogFragment() {
                 )
             }
         }
-        return NestedScrollView(requireContext()).apply { addView(recycleView) }
+        return NestedScrollView(inflater.context).apply { addView(recycleView) }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

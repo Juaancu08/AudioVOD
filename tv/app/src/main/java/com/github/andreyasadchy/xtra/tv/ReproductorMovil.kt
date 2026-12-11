@@ -189,7 +189,14 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
     var abrirGrande by mutableIntStateOf(0)
         private set
 
-    val e: EstadoReproductor? get() = modelo.e
+    /** Sin enganchar aún a la actividad (o ya soltado) no hay motor: el modelo necesita el contexto. */
+    val e: EstadoReproductor? get() = if (context != null) modelo.e else null
+
+    /**
+     * La actividad lo ha cerrado antes de engancharlo (al abrir un enlace de vídeo con la app cerrada y otro vídeo por
+     * restaurar): no se abre nada.
+     */
+    private var cerradoAntes = false
 
     /** Se ha pedido «Solo audio» desde la ventana flotante: al salir sigue sonando, como en Xtra, digan lo que digan los Ajustes. */
     private var soloAudio = false
@@ -201,8 +208,11 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        modelo.abrir(estadoXtra)
-        acciones = AccionesMovil(this).also { it.empezar() }
+        acciones = AccionesMovil(this)
+        if (!cerradoAntes) {
+            modelo.abrir(estadoXtra)
+            acciones.empezar()
+        }
         // Si Android rehace la pantalla, el chat restaurado se quedaría sin su contenedor (que es nuevo): fuera, y la cara
         // pone uno nuevo.
         if (savedInstanceState != null) {
@@ -298,6 +308,10 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
     }
 
     override fun close(deleteStates: Boolean) {
+        if (context == null) {
+            cerradoAntes = true
+            return
+        }
         modelo.cerrar(deleteStates)
     }
 
