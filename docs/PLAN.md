@@ -20,6 +20,10 @@ usuario y de su hermano.
 
 ## Decisiones tomadas
 
+- **Los arreglos de la revisión, en siete lotes y en su orden, antes de seguir con el móvil (2026-12-11).** El orden
+  de la pregunta 13 de `docs/TAREAS.md`: el audio que suena solo o sin grabación; la app que se cae o no se actualiza y
+  lo privado; el grabador; la publicación y el check; la extensión; lo medio de la tele y el móvil; y la limpieza.
+  Palabras del usuario: «vale, arregla todo».
 - **La revisión del código entero va antes de seguir con el móvil (2026-12-11).** Antes de Siguiendo, Explorar,
   Guardado y el buscador (Móvil nuevo 49). Palabras del usuario: «vamos con revision del codigo entero» (pregunta 4).
 - **Sin servidor, el Inicio de la tele no repite el aviso (2026-12-11, provisional).** Lo dice el indicador de la

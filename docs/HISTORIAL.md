@@ -7,6 +7,20 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «El audio que suena solo o sin grabación» · 2026-12-11 (Audio 13 a 16; R5 a R8 y parte de R24)
+
+- «Apagar a una hora» pausa con el motor donde iba; antes el servicio vaciaba el reproductor y el vídeo podía volver a
+  sonar desde el principio (R5).
+- El motor guarda si debe sonar y cada carga lo respeta: una pausa sigue en pausa al cruzar un hueco, cambiar el audio
+  o bloquear la pantalla nada más abrir un VOD (R6).
+- La grabación de un VOD la busca el motor al abrirlo, igual en la tele y el móvil, en el índice que comparten con el
+  Inicio (R7).
+- Solo un fallo de algo pedido a tu servidor pasa a Twitch hasta el final; un corte de red recarga en el mismo punto,
+  con cuatro reintentos (R8).
+- Del motor (R24): recargar en los últimos 15 s sigue donde iba; un motor que se cierra tarde no suelta el reproductor
+  del vídeo siguiente; los saltos de la notificación no hacen nada en un directo.
+- Lo que decide el motor, en `ReglasMotor` con su prueba (`ReglasMotorTest`).
+
 ## Lote «Revisión del código entero» · 2026-12-11 (Revisión 1)
 
 - Todo lo nuestro leído línea a línea por ocho lectores con contexto limpio, sin cambiar código: 34 hallazgos en

@@ -68,7 +68,7 @@ class FuenteAvod(
         val u = dataSpec.uri
         val c = contenido()
         if (u.scheme == ESQUEMA) {
-            val datos = c?.memoria?.get(u.lastPathSegment) ?: throw IOException("Lista desconocida: ${u.lastPathSegment}")
+            val datos = c?.memoria?.get(u.lastPathSegment) ?: throw Fallo("Lista desconocida: ${u.lastPathSegment}", u.toString())
             val ini = min(dataSpec.position, datos.size.toLong()).toInt()
             val fin = if (dataSpec.length == C.LENGTH_UNSET.toLong()) datos.size else min(datos.size.toLong(), ini + dataSpec.length).toInt()
             enMemoria = datos
@@ -103,7 +103,7 @@ class FuenteAvod(
     private fun abrirConPermiso(spec: DataSpec, llave: Llave?): Long {
         if (llave == null) return base.open(spec)
         val permiso = llave.permiso()
-        if (permiso.isEmpty()) throw IOException("Sin permiso del servidor")
+        if (permiso.isEmpty()) throw Fallo("Sin permiso del servidor", spec.uri.toString())
         try {
             return base.open(spec.withAdditionalHeaders(mapOf("Authorization" to "Bearer $permiso")))
         } catch (e: HttpDataSource.InvalidResponseCodeException) {
@@ -149,6 +149,9 @@ class FuenteAvod(
             base.close()
         }
     }
+
+    /** Un fallo de lo nuestro que no viene de una petición (una lista en memoria, el permiso), con su [direccion]. */
+    class Fallo(mensaje: String, val direccion: String) : IOException(mensaje)
 
     class Fabrica(
         private val base: DataSource.Factory,

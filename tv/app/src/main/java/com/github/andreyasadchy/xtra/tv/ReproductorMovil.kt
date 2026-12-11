@@ -46,7 +46,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeout
 
 /**
  * El reproductor del móvil, nuestro (lámina `MovilReproductor` de Design), en lugar del de Xtra (`ExoPlayerFragment`):
@@ -69,31 +68,18 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
         private var cerrado = false
 
         fun abrir(estado: PlaybackState) {
-            if (abierto != null) return
+            if (abierto != null || cerrado) return
             abierto = estado
+            val app = getApplication<Application>()
+            // La grabación de un VOD la busca el motor al cargarlo (`ReglasMotor.grabacion`), como en la tele: así existe
+            // ya, y una pausa (salir enseguida con «Seguir sonando» apagado) se respeta aunque aún esté cargando.
+            val medio = MedioMovil.de(estado) ?: run { vacio = true; return }
+            android.util.Log.i("AudioVOD", "móvil: abre ${estado.type}")
+            val motor = EstadoReproductor(app, repo, medio, viewModelScope, MotorServicio.Aviso(estado.title, estado.channelName, estado.channelImage))
+            // Al volver tras cerrarse la app, como lo dejó Xtra: si estaba en pausa, empieza en pausa.
+            motor.quiereSonar = !estado.paused
+            e = motor
             viewModelScope.launch {
-                val app = getApplication<Application>()
-                // Las grabaciones del servidor (las ya pedidas valen 5 min); si no responde, las que ya se conocían: el
-                // motor avisa entonces «Sin conexión con tu servidor» si este vídeo tenía grabación.
-                val grabaciones = if (estado.type != BasePlaybackService.VIDEO) emptyList() else try {
-                    // Con el servidor lento no se espera más de 4 s para abrir el vídeo: luego, con lo ya conocido.
-                    withTimeout(4000) { AvodMovil.grabaciones(app) }
-                } catch (ex: kotlinx.coroutines.TimeoutCancellationException) {
-                    android.util.Log.w("AudioVOD", "móvil: el índice del servidor tarda; se abre con lo ya conocido")
-                    AvodMovil.conocidas(app).orEmpty()
-                } catch (ex: kotlinx.coroutines.CancellationException) {
-                    throw ex
-                } catch (ex: Exception) {
-                    android.util.Log.w("AudioVOD", "móvil: sin índice del servidor al abrir (${ex.message})")
-                    AvodMovil.conocidas(app).orEmpty()
-                }
-                if (cerrado) return@launch
-                val medio = MedioMovil.de(estado, grabaciones) ?: run { vacio = true; return@launch }
-                android.util.Log.i("AudioVOD", "móvil: abre ${estado.type}, con grabación: ${(medio as? Medio.Vod)?.grabacion != null}")
-                val motor = EstadoReproductor(app, repo, medio, viewModelScope, MotorServicio.Aviso(estado.title, estado.channelName, estado.channelImage))
-                // Al volver tras cerrarse la app, como lo dejó Xtra: si estaba en pausa, empieza en pausa.
-                motor.empezarEnPausa = estado.paused
-                e = motor
                 // El motor avanza aquí y no en la pantalla: los huecos de la grabación se cruzan también sonando fuera.
                 var guardado = 0L
                 while (!cerrado) {
@@ -123,7 +109,7 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
                     gameSlug = gameSlug, gameName = gameName, title = title, thumbnail = thumbnail, createdAt = createdAt,
                     viewerCount = viewerCount, durationSeconds = durationSeconds, videoType = videoType,
                     videoOffsetSeconds = videoOffsetSeconds, videoCreatedAt = videoCreatedAt,
-                    videoAnimatedPreviewURL = videoAnimatedPreviewURL, position = pos, paused = !p.playWhenReady,
+                    videoAnimatedPreviewURL = videoAnimatedPreviewURL, position = pos, paused = !motor.quiereSonar,
                 )
             }
             escritura.withLock {
@@ -213,6 +199,8 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
             modelo.abrir(estadoXtra)
             acciones.empezar()
         }
+        // El motor vive más que el fragmento (cambiar de tema lo rehace): le pregunta siempre al de ahora.
+        modelo.e?.puedeSonar = puedeSonarRef
         // Si Android rehace la pantalla, el chat restaurado se quedaría sin su contenedor (que es nuevo): fuera, y la cara
         // pone uno nuevo.
         if (savedInstanceState != null) {
@@ -234,6 +222,7 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
 
     override fun onStart() {
         super.onStart()
+        empezado = true
         soloAudio = false
         e?.let {
             it.sinImagen(acciones.soloAudio)
@@ -245,22 +234,34 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
     override fun onStop() {
         super.onStop()
         val e = e ?: return
-        // Al salir de la app, apagar la pantalla o cerrar la ventana flotante: sigue sonando o se pausa, según Ajustes.
-        val pantalla = (requireContext().getSystemService(android.content.Context.POWER_SERVICE) as PowerManager).isInteractive
-        // Con `playWhenReady`, como Xtra: si sale mientras carga, también sigue.
-        val enMarcha = e.player?.playWhenReady == true
-        if (soloAudio) {
+        // Lo que se ha pedido, como Xtra: si sale mientras carga, también sigue; y si se pausó, no.
+        if (soloAudio || e.quiereSonar && sigueFuera(e)) {
             // «Solo audio» de la ventana flotante sigue sonando fuera: el temporizador pasa al servicio (como Xtra).
-            acciones.alSalir(e)
-            return
-        }
-        if (enMarcha && e.ajustes.sigueSonando(enVentana, pantalla)) {
-            if (e.ajustes.sinImagenFuera) e.sinImagen(true)
+            if (!soloAudio && e.ajustes.sinImagenFuera) e.sinImagen(true)
             acciones.alSalir(e)
         } else {
             e.pausar()
         }
     }
+
+    /** Al salir de la app, apagar la pantalla o cerrar la ventana flotante: si sigue sonando, según Ajustes. */
+    private fun sigueFuera(e: EstadoReproductor): Boolean {
+        val pantalla = (requireContext().getSystemService(android.content.Context.POWER_SERVICE) as PowerManager).isInteractive
+        return e.ajustes.sigueSonando(enVentana, pantalla)
+    }
+
+    /**
+     * Si el motor puede ponerse a sonar: a la vista, sí; fuera, como al salir ([onStop]). Android puede crear este
+     * fragmento mientras se apaga la pantalla y no llamar a su `onStop`.
+     */
+    private val puedeSonarRef: () -> Boolean = { puedeSonar() }
+
+    private fun puedeSonar(): Boolean =
+        // Una vez en marcha, lo que pasa al salir lo decide `onStop` (una sola vez, con lo de ese momento).
+        empezado || context == null || soloAudio || sigueFuera(e ?: return true)
+
+    /** El fragmento ya se ha puesto en marcha alguna vez (`onStart`): desde entonces Android le avisa al salir. */
+    private var empezado = false
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
@@ -284,6 +285,7 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
 
     override fun onDestroy() {
         super.onDestroy()
+        modelo.e?.let { if (it.puedeSonar == puedeSonarRef) it.puedeSonar = null }
         if (activity?.isChangingConfigurations != true) {
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             mostrarBarras(true)

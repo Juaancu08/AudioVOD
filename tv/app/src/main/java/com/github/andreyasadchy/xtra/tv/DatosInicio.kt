@@ -16,14 +16,14 @@ private const val INDICE_VIEJO_MS = 2 * 60_000L
  * servidor cruzadas con Twitch, lo que se dice del servidor, «Seguir viendo» y las filas de Twitch. Lo que se enseña con
  * ellos, en `ReglasInicio`.
  *
- * [pedirIndice]: cómo se pide el índice del servidor (el móvil lo guarda unos minutos para sus tarjetas y el reproductor,
- * `AvodMovil`). [alCambiarGrabaciones]: llega un vídeo de una grabación (la tele rehace sus canales).
+ * [pedirIndice]: cómo se pide el índice del servidor (`AvodMovil`, que lo guarda unos minutos para las tarjetas y el
+ * reproductor, en la tele y el móvil). [alCambiarGrabaciones]: llega un vídeo de una grabación (la tele rehace sus canales).
  * [alCargarTwitch]: se recargan las filas de Twitch (la tele pide también sus juegos).
  */
 class DatosInicio(
     val repo: Repositorio,
     private val alcance: CoroutineScope,
-    private val pedirIndice: suspend () -> List<Grabacion> = { repo.indice() },
+    private val pedirIndice: suspend () -> List<Grabacion>,
     private val alCambiarGrabaciones: () -> Unit = {},
     private val alCargarTwitch: () -> Unit = {},
 ) {

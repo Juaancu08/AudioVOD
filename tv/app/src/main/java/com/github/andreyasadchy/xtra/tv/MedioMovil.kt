@@ -21,8 +21,11 @@ object MedioMovil {
             e?.type in setOf(BasePlaybackService.VIDEO, BasePlaybackService.STREAM, BasePlaybackService.CLIP) &&
             !(e?.type == BasePlaybackService.VIDEO && e.videoId.isNullOrBlank() && !e.qualities.isNullOrBlank())
 
-    /** El vídeo de [e], con su grabación si está en [grabaciones]; null si no es de los nuestros o le falta qué abrir. */
-    fun de(e: PlaybackState, grabaciones: List<Grabacion>): Medio? = when (e.type) {
+    /**
+     * El vídeo de [e]; null si no es de los nuestros o le falta qué abrir. La grabación de un VOD la busca el motor al
+     * cargarlo (`ReglasMotor.grabacion`).
+     */
+    fun de(e: PlaybackState): Medio? = when (e.type) {
         BasePlaybackService.VIDEO -> e.videoId?.takeIf { it.isNotBlank() }?.let { id ->
             Medio.Vod(
                 Video(
@@ -37,7 +40,7 @@ object MedioMovil {
                     juego = e.gameName,
                     canalId = e.channelId,
                 ),
-                grabaciones.firstOrNull { it.vodId == id },
+                grabacion = null,
                 desde = e.position,
             )
         }

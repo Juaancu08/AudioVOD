@@ -15,9 +15,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Las grabaciones del servidor en el móvil: el índice, guardado unos minutos ([grabaciones], [conocidas]), que usan el
- * reproductor del móvil al abrir un VOD y «Servidor y aparatos»; y la etiqueta «Audio completo» de las tarjetas de VOD
- * de las listas de Xtra ([etiquetar]). El audio del servidor en el reproductor lo decide el motor (`EstadoReproductor`,
+ * Las grabaciones del servidor: el índice, guardado unos minutos ([grabaciones], [conocidas]), que usan el Inicio de la
+ * tele y del móvil, el motor del reproductor al abrir un VOD (`ReglasMotor.grabacion`) y «Servidor y aparatos»; y, en el
+ * móvil, la etiqueta «Audio completo» de las tarjetas de VOD de las listas de Xtra ([etiquetar]). El audio del servidor en el reproductor lo decide el motor (`EstadoReproductor`,
  * `AudioServidor`, `EleccionAudio`), el mismo en la tele y el móvil.
  */
 object AvodMovil {

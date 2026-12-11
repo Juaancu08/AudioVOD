@@ -74,4 +74,13 @@ class EleccionAudio(private val huecos: List<Tramo>) {
         caido = true
         return true
     }
+
+    companion object {
+        /**
+         * Si un fallo del reproductor es de algo pedido a tu servidor: alguna de las [direcciones] de la cadena del error
+         * empieza por [servidor] o es una lista nuestra en memoria (`avod:`). Un fallo de Twitch o de la red, no.
+         */
+        fun delServidor(direcciones: List<String>, servidor: String): Boolean =
+            direcciones.any { it.startsWith(FuenteAvod.ESQUEMA + ":") || (servidor.isNotEmpty() && it.startsWith(servidor)) }
+    }
 }

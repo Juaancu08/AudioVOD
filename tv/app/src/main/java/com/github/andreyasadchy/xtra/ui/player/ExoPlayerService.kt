@@ -171,8 +171,23 @@ class ExoPlayerService : BasePlaybackService() {
     /** AudioVOD: los saltos de la notificación y de los auriculares, con nuestro motor (`EstadoReproductor.saltar`). */
     var saltoDelMotor: ((Long) -> Unit)? = null
 
-    /** AudioVOD: el reproductor para nuestro motor, sin la carga, las calidades ni la notificación de Xtra. */
-    fun reproductorDelMotor(): ExoPlayer? {
+    /** AudioVOD: «Apagar a una hora» con nuestro motor: pausa donde iba (`EstadoReproductor.pausar`). */
+    var pausaDelMotor: (() -> Unit)? = null
+
+    /** AudioVOD: la conexión del motor que tiene ahora el reproductor (la última que lo pidió). */
+    private var duenoMotor: Any? = null
+
+    /** AudioVOD: si el reproductor sigue siendo de la conexión [dueno] (otro vídeo no lo ha cogido después). */
+    fun esDelMotor(dueno: Any): Boolean = motor && duenoMotor === dueno
+
+    /** AudioVOD: el reproductor para nuestro motor ([dueno]: su conexión), sin la carga, las calidades ni la notificación de Xtra. */
+    fun reproductorDelMotor(dueno: Any): ExoPlayer? {
+        // Otro vídeo nuestro lo tenía (se abre uno mientras se cierra el anterior): se para lo suyo.
+        if (motor && duenoMotor != null && duenoMotor !== dueno) {
+            player?.stop()
+            player?.clearMediaItems()
+        }
+        duenoMotor = dueno
         if (!created) create(restorePauseState = false, paraMotor = true)
         else if (!motor) {
             // Xtra lo estaba usando (la interfaz de móvil abierta en la tele): se para del todo lo suyo.
@@ -221,10 +236,13 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     /** AudioVOD: el motor ha soltado el reproductor; si Xtra había arrancado el servicio, se cierra igualmente. */
-    fun soltarMotor() {
-        if (!motor) return
+    fun soltarMotor(dueno: Any) {
+        // Un motor que se cierra tarde no suelta lo del vídeo que se abrió después.
+        if (!esDelMotor(dueno)) return
+        duenoMotor = null
         alQuitarMotor = null
         saltoDelMotor = null
+        pausaDelMotor = null
         quitarAvisoDelMotor()
         stopSelf()
     }
@@ -235,6 +253,8 @@ class ExoPlayerService : BasePlaybackService() {
             alQuitarMotor?.invoke()
             alQuitarMotor = null
             saltoDelMotor = null
+            pausaDelMotor = null
+            duenoMotor = null
             quitarAvisoDelMotor()
             motor = false
             escuchaXtra?.let { player?.addListener(it) }
@@ -2673,6 +2693,8 @@ class ExoPlayerService : BasePlaybackService() {
             sleepTimer = Timer().apply {
                 schedule(duration) {
                     Handler(Looper.getMainLooper()).post {
+                        // AudioVOD: con nuestro motor, pausa él; vaciar el reproductor lo hacía volver a sonar desde el 0.
+                        if (motor) pausaDelMotor?.let { it(); return@post }
                         savePosition()
                         player?.clearMediaItems()
                         player?.playWhenReady = false

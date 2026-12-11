@@ -19,6 +19,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import android.os.SystemClock
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
@@ -87,7 +88,10 @@ class EstadoReproductor(
 
     var posicion by mutableLongStateOf(0L)
     private val vod = medio as? Medio.Vod
-    private val grabacion: Grabacion? = vod?.grabacion
+    /** La grabación de este VOD: la que se sabía al abrirlo o, si no, la que busca la primera carga en el índice. */
+    private var grabacion: Grabacion? = vod?.grabacion
+    /** La primera carga ya buscó la grabación (`ReglasMotor.grabacion`): no se vuelve a buscar al recargar. */
+    private var grabacionBuscada = false
     private val desdeInicio: Boolean = vod?.desdeInicio == true
 
     /** Es un directo en vivo: no hay barra de tiempo ni posición que guardar. */
@@ -116,8 +120,24 @@ class EstadoReproductor(
     /** Se está moviendo por la barra (hay un salto pendiente de aplicar). */
     var buscando by mutableStateOf(false)
 
-    /** Al volver a abrir el móvil tras cerrarse la app con el vídeo en pausa: la primera carga empieza en pausa. */
-    var empezarEnPausa = false
+    /**
+     * Si el vídeo debe sonar: lo que se ha pedido (Play, pausa, salir con «Seguir sonando» apagado, el temporizador),
+     * aunque el reproductor aún no esté o esté cargando. Cada carga lo respeta. El móvil lo pone en false al volver a
+     * abrir un vídeo que se cerró en pausa.
+     */
+    var quiereSonar by mutableStateOf(true)
+
+    /**
+     * Si puede ponerse a sonar ahora (el móvil: la app a la vista o, fuera, con «Seguir sonando»). Cada carga lo mira
+     * antes de sonar: Android puede abrir el reproductor justo cuando se apaga la pantalla y no avisarle de que sale.
+     */
+    var puedeSonar: (() -> Boolean)? = null
+
+    /** Lo que suena al acabar una carga: lo pedido, si se puede ([puedeSonar]); si no, queda en pausa. */
+    private fun sonarAlCargar(): Boolean {
+        quiereSonar = ReglasMotor.sonarAlCargar(quiereSonar, puedeSonar?.invoke())
+        return quiereSonar
+    }
 
     /** Avisos para el chat del VOD: el vídeo ha saltado a otra posición o ha cambiado de velocidad. */
     var alSaltar: ((Long) -> Unit)? = null
@@ -126,7 +146,10 @@ class EstadoReproductor(
     /** Posición para el chat del VOD; se lee desde otros hilos. */
     @Volatile
     var posicionChat: Long = 0L
-    private var reintentosVivo = 0
+    /** Recargas seguidas tras un fallo sin que el vídeo pase del sitio del fallo (`ReglasMotor.alFallar`). */
+    private var reintentos = 0
+    /** Dónde falló por última vez (para saber cuándo volver los reintentos a cero, `ReglasMotor.reintentosAlDia`). */
+    private var posFallo = 0L
 
     var duracion by mutableLongStateOf(
         when (medio) {
@@ -156,7 +179,8 @@ class EstadoReproductor(
     var hayServidor by mutableStateOf(grabacion != null)
 
     /** El servidor tiene la grabación de este vídeo, aunque ahora no se pueda usar (se ha caído). */
-    val hayGrabacion = grabacion != null
+    var hayGrabacion by mutableStateOf(grabacion != null)
+        private set
 
     /** El usuario quiere oír el audio del servidor (por defecto sí). */
     var usarServidor by mutableStateOf(true)
@@ -224,6 +248,8 @@ class EstadoReproductor(
         aviso = avisoServicio?.let { conAudio(it) },
         // Los botones de la notificación y de los auriculares saltan aquí, como los de la pantalla.
         saltar = ::saltar,
+        // «Apagar a una hora» del servicio pausa aquí, donde iba, sin vaciar el reproductor.
+        dormir = ::pausar,
     )
 
     /** La notificación con qué audio suena junto al canal ([CaraReproductor.audioNotificacion]). */
@@ -291,6 +317,12 @@ class EstadoReproductor(
             reproduciendo = isPlaying
         }
 
+        // Lo que pausa o pone en marcha el reproductor por su cuenta (la notificación, los auriculares, otra app con
+        // sonido) también cuenta como lo pedido.
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            quiereSonar = playWhenReady
+        }
+
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
             posicionChat = newPosition.positionMs
             alSaltar?.invoke(newPosition.positionMs)
@@ -299,7 +331,8 @@ class EstadoReproductor(
         override fun onPlaybackStateChanged(playbackState: Int) {
             cargando = playbackState == Player.STATE_BUFFERING || playbackState == Player.STATE_IDLE
             if (playbackState == Player.STATE_READY) {
-                reintentosVivo = 0
+                // En un directo, enganchado otra vez al vivo; en un VOD, cuando pasa del sitio del fallo (`tic`).
+                if (enVivo) reintentos = 0
                 val p = player
                 if (!enVivo && p != null && p.duration > 0) duracion = p.duration
             }
@@ -307,19 +340,29 @@ class EstadoReproductor(
         }
 
         override fun onPlayerError(e: PlaybackException) {
-            Log.w("AudioVOD", "error de reproducción en modo $modo: ${e.errorCodeName}", e)
-            if (eleccion?.caer(modo != Modo.TWITCH) == true) {
-                // Si falla con nuestro audio, se sigue solo con Twitch para no dejar al usuario sin vídeo.
-                hayServidor = false
-                pintarTramos()
-                aviso = CaraReproductor.avisoSinServidor()
-                recargar()
-            } else if (enVivo && reintentosVivo < 4) {
-                // En un directo es normal quedarse atrás o perder un trozo: se vuelve a enganchar al vivo.
-                reintentosVivo++
-                recargar()
-            } else {
-                error = if (enVivo) "El directo se ha cortado o ha terminado" else "No se ha podido reproducir el vídeo"
+            // Otro vídeo abierto después ya tiene el reproductor: su fallo no es de este.
+            if (!conexion.esSuyo()) return
+            posFallo = player?.currentPosition ?: posFallo
+            val delServidor = EleccionAudio.delServidor(direcciones(e), repo.servidor)
+            // Sin la causa entera: llevaría la dirección del servidor al registro.
+            Log.w("AudioVOD", "error de reproducción en modo $modo (del servidor: $delServidor): ${e.errorCodeName}")
+            when (ReglasMotor.alFallar(delServidor, modo != Modo.TWITCH, eleccion?.caido == true, reintentos)) {
+                ReglasMotor.Respuesta.A_TWITCH -> {
+                    // Si falla nuestro audio, se sigue solo con Twitch para no dejar al usuario sin vídeo.
+                    eleccion?.caer(true)
+                    hayServidor = false
+                    pintarTramos()
+                    aviso = CaraReproductor.avisoSinServidor()
+                    recargar()
+                }
+                // Un corte de red, un trozo de Twitch, un directo que se queda atrás: otra vez en el mismo punto, con
+                // el mismo audio.
+                ReglasMotor.Respuesta.RECARGAR -> {
+                    reintentos++
+                    recargarTras(ReglasMotor.esperaReintento(reintentos, enVivo))
+                }
+                ReglasMotor.Respuesta.ERROR ->
+                    error = if (enVivo) "El directo se ha cortado o ha terminado" else "No se ha podido reproducir el vídeo"
             }
         }
     }
@@ -359,8 +402,11 @@ class EstadoReproductor(
         tramosBarra = CaraReproductor.tramos(tramos, hayGrabacion, CaraReproductor.huecosBarra(sinLista || sinGrabacion, servidorEnUso, audio?.huecos))
     }
 
-    /** «Volver a cargar» (el móvil): el mismo vídeo, por donde iba. */
-    fun volverACargar() = recargar()
+    /** «Volver a cargar» (el móvil): el mismo vídeo, por donde iba, con los reintentos desde cero. */
+    fun volverACargar() {
+        reintentos = 0
+        recargar()
+    }
 
     /** Sonando fuera de la app con «No pintar la imagen»: sin dibujar el vídeo, y otra vez con él al volver. */
     fun sinImagen(sin: Boolean) {
@@ -368,15 +414,29 @@ class EstadoReproductor(
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, sin).build()
     }
 
-    private fun recargar() {
+    private fun recargar() = recargarTras(0)
+
+    /** Vuelve a cargar el vídeo por donde iba, tras [esperaMs] (los reintentos tras un fallo). */
+    private fun recargarTras(esperaMs: Long) {
         val player = player ?: return
         val pos = objetivo ?: player.currentPosition
         trabajoCarga?.cancel()
-        trabajoCarga = scope.launch { cargar(pos) }
+        trabajoCarga = scope.launch {
+            if (esperaMs > 0) delay(esperaMs)
+            cargar(pos)
+        }
     }
+
+    /** Las direcciones de lo que falló, por toda la cadena del error: para saber si es de tu servidor. */
+    private fun direcciones(e: Throwable): List<String> =
+        generateSequence(e) { it.cause }.take(12).mapNotNull {
+            (it as? HttpDataSource.HttpDataSourceException)?.dataSpec?.uri?.toString() ?: (it as? FuenteAvod.Fallo)?.direccion
+        }.toList()
 
     private suspend fun cargar(reanudarEn: Long?) {
         val player = player ?: return
+        // Tras cada espera: si se ha cerrado o Xtra se ha quedado el reproductor, esta carga ya no toca nada.
+        fun fuera() = liberado || this.player !== player
         error = null
         cargando = true
         try {
@@ -384,7 +444,7 @@ class EstadoReproductor(
                 is Medio.EnVivo -> {
                     modo = Modo.TWITCH
                     val url = repo.urlDirecto(medio.directo.canalLogin)
-                    if (liberado) return
+                    if (fuera()) return
                     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                         .clearOverridesOfType(C.TRACK_TYPE_AUDIO).clearOverridesOfType(C.TRACK_TYPE_VIDEO)
                         .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false).build()
@@ -399,24 +459,40 @@ class EstadoReproductor(
                         HlsMediaSource.Factory(http).createMediaSource(MediaItem.Builder().setUri(url).setLiveConfiguration(vivo).build())
                     )
                     player.prepare()
-                    player.playWhenReady = true
+                    player.playWhenReady = sonarAlCargar()
                     return
                 }
                 is Medio.Recorte -> {
                     modo = Modo.TWITCH
                     val url = repo.urlClip(medio.clip.slug) ?: throw IllegalStateException("clip sin dirección")
-                    if (liberado) return
+                    if (fuera()) return
                     player.setMediaItem(MediaItem.fromUri(url))
                     player.prepare()
                     if (reanudarEn != null && reanudarEn > 0) player.seekTo(reanudarEn)
-                    player.playWhenReady = true
+                    player.playWhenReady = sonarAlCargar()
                     return
                 }
                 is Medio.Vod -> {}
             }
             val video = vod!!.video
+            if (!grabacionBuscada) {
+                // La grabación, si no se sabía al abrir (la tele, antes de que llegue el índice al Inicio): igual en la
+                // tele y el móvil.
+                grabacion = ReglasMotor.grabacion(
+                    video.id, grabacion,
+                    pedir = { AvodMovil.grabaciones(context) },
+                    conocidas = { AvodMovil.conocidas(context) },
+                )
+                grabacionBuscada = true
+                hayGrabacion = grabacion != null
+                hayServidor = grabacion != null
+                if (fuera()) return
+                Log.i("AudioVOD", "abre el VOD ${video.id}, con grabación: ${grabacion != null} (${if (vod.grabacion != null) "la sabía" else "buscada en el índice"})")
+            }
+            val grabacion = this.grabacion
             val url = repo.urlLista(video.id)
             val analisis = repo.analizarVod(url)
+            if (fuera()) return
             tramos = analisis.tramos
             pintarTramos()
             val sesionEnApp = repo.usuario != null
@@ -438,7 +514,8 @@ class EstadoReproductor(
                     // Una carga nueva ha sustituido a esta: no es que el servidor no responda.
                     throw e
                 } catch (e: Exception) {
-                    Log.w("AudioVOD", "no se pudo pedir la grabación: ${e.message}")
+                    // Solo el tipo: el mensaje llevaría la dirección del servidor al registro.
+                    Log.w("AudioVOD", "no se pudo pedir la grabación: ${e.javaClass.simpleName}")
                     sinGrabacion = true
                     aviso = CaraReproductor.avisoSinServidor()
                 }
@@ -446,7 +523,7 @@ class EstadoReproductor(
             hayServidor = audio != null && eleccion?.caido != true
             pintarTramos()
             val inicio = reanudarEn ?: vod.desde ?: repo.inicio(video.id, ajustes, desdeInicio)
-            if (liberado) return
+            if (fuera()) return
             // Al abrirlo por donde ibas, se dice (si no hay ya un aviso más importante, como la caída del servidor).
             if (reanudarEn == null && aviso == null) aviso = CaraReproductor.avisoSeguir(inicio)
 
@@ -489,13 +566,19 @@ class EstadoReproductor(
             Depuracion.modo = modo.name
             Log.d("AudioVOD", "carga: modo=$modo inicio=${inicio / 1000}s tramos=${tramos.size} huecos=${audio?.huecos?.size ?: 0}")
             player.prepare()
-            if (inicio > 0 && (duracion <= 0 || inicio < duracion - 15_000)) player.seekTo(inicio)
-            player.playWhenReady = !empezarEnPausa
-            empezarEnPausa = false
+            ReglasMotor.salto(inicio, duracion, recarga = reanudarEn != null)?.let(player::seekTo)
+            player.playWhenReady = sonarAlCargar()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w("AudioVOD", "no se pudo abrir el vídeo", e)
+            Log.w("AudioVOD", "no se pudo abrir el vídeo: ${e.javaClass.simpleName}")
+            // Al recargar tras un fallo (un corte de red que aún dura), se vuelve a probar con más espera cada vez.
+            if (reanudarEn != null && reintentos < ReglasMotor.REINTENTOS) {
+                reintentos++
+                delay(ReglasMotor.esperaReintento(reintentos, enVivo))
+                if (!fuera()) cargar(reanudarEn)
+                return
+            }
             error = when (medio) {
                 is Medio.EnVivo -> "Este canal no está emitiendo ahora"
                 is Medio.Recorte -> "No se ha podido abrir el clip"
@@ -548,14 +631,17 @@ class EstadoReproductor(
     /** Se llama varias veces por segundo: desde la pantalla en la tele, desde el modelo del reproductor en el móvil. */
     fun tic() {
         val player = player
-        if (liberado || player == null) return
+        if (liberado || player == null || !conexion.esSuyo()) return
         if (objetivo == null) posicion = player.currentPosition
+        if (reintentos > 0 && !enVivo && ReglasMotor.reintentosAlDia(posicion, posFallo)) reintentos = 0
         posicionChat = posicion
         player.videoFormat?.let { f ->
             calidadActual = "${f.height}p" + (if (f.frameRate > 31f) f.frameRate.roundToInt().toString() else "")
         }
         // Si la grabación tiene un hueco, se cruza con el audio de Twitch y se vuelve al nuestro al salir (`EleccionAudio`).
-        if (hayServidor && trabajoCarga?.isActive != true && objetivo == null) {
+        // Con el reproductor vacío o parado (el temporizador de Xtra, un fallo) su posición 0 no cuenta.
+        val conVideo = player.mediaItemCount > 0 && player.playbackState != Player.STATE_IDLE
+        if (hayServidor && ReglasMotor.puedeCambiarAudio(conVideo, trabajoCarga?.isActive == true, objetivo != null)) {
             if (eleccion?.hayQueCambiar(posicion, suenaServidor, usarServidor) == true) {
                 val deberia = !suenaServidor
                 Log.i("AudioVOD", "${if (deberia) "fin del hueco" else "hueco"} en el segundo ${posicion / 1000}: suena ${if (deberia) "la grabación" else "Twitch"}")
@@ -583,25 +669,37 @@ class EstadoReproductor(
 
     fun alternar() {
         val player = player ?: return
-        if (error != null) {
-            recargar()
-            return
+        when (
+            ReglasMotor.alPulsar(
+                cargando = trabajoCarga?.isActive == true,
+                conError = error != null,
+                parado = player.playbackState == Player.STATE_IDLE,
+                acabado = player.playbackState == Player.STATE_ENDED,
+            )
+        ) {
+            // Mientras carga (o espera para reintentar): lo pedido cambia y la carga lo respeta al acabar.
+            ReglasMotor.Pulsar.CAMBIAR_PEDIDO -> {
+                quiereSonar = !quiereSonar
+                player.playWhenReady = quiereSonar
+            }
+            // Con un error, o parado desde fuera (el botón de parar de la notificación): por donde iba, ya sonando.
+            ReglasMotor.Pulsar.RECARGAR -> {
+                quiereSonar = true
+                reintentos = 0
+                recargar()
+            }
+            // Acabado, vuelve a empezar (el móvil se queda en el vídeo al acabar; la tele sale de él).
+            ReglasMotor.Pulsar.DESDE_EL_PRINCIPIO -> {
+                player.seekTo(0)
+                player.play()
+            }
+            ReglasMotor.Pulsar.ALTERNAR -> if (player.playWhenReady) player.pause() else player.play()
         }
-        // Parado desde fuera (el botón de parar de la notificación): se vuelve a cargar por donde iba.
-        if (player.playbackState == Player.STATE_IDLE) {
-            recargar()
-            return
-        }
-        // Acabado, vuelve a empezar (el móvil se queda en el vídeo al acabar; la tele sale de él).
-        if (player.playbackState == Player.STATE_ENDED) {
-            player.seekTo(0)
-            player.play()
-            return
-        }
-        if (player.playWhenReady) player.pause() else player.play()
     }
 
+    /** Pausa, también mientras carga o antes de tener el reproductor: la carga lo respeta. */
     fun pausar() {
+        quiereSonar = false
         player?.pause()
         guardar()
     }
@@ -613,6 +711,8 @@ class EstadoReproductor(
 
     /** Salto relativo: la primera pulsación salta ya; las que vienen seguidas se juntan en un solo salto (Saltos). */
     fun saltar(deltaMs: Long) {
+        // En un directo no hay duración: los botones de la notificación y de los auriculares no llevan al principio.
+        if (enVivo) return
         Depuracion.pulsacion(deltaMs)
         val desde = objetivo ?: player?.currentPosition ?: return
         juntador.saltar(deltaMs, desde, alPedir = ::mostrar, aplicar = ::ir)
@@ -693,6 +793,10 @@ class EstadoReproductor(
     /** Xtra se ha quedado el reproductor: se guarda por dónde iba y se sale, sin tocar lo que ahora suena en Xtra. */
     private fun perder() {
         guardar()
+        // Lo que estuviera en marcha ya no toca el reproductor, que es de Xtra.
+        trabajoCarga?.cancel()
+        trabajoSalto?.cancel()
+        juntador.anular()
         player?.removeListener(escucha)
         player = null
         cerrado = true
@@ -704,11 +808,14 @@ class EstadoReproductor(
         liberado = true
         trabajoCarga?.cancel()
         vigilaAviso?.cancel()
-        // El reproductor es del servicio: se para y se suelta, y el servicio se cierra con él (`MotorServicio.Conexion`).
+        // El reproductor es del servicio: se para y se suelta, y el servicio se cierra con él (`MotorServicio.Conexion`);
+        // si ya lo tiene otro vídeo abierto después, no se le toca nada.
         player?.let { p ->
             p.removeListener(escucha)
-            p.stop()
-            p.clearMediaItems()
+            if (conexion.esSuyo()) {
+                p.stop()
+                p.clearMediaItems()
+            }
         }
         player = null
         conexion.soltar()

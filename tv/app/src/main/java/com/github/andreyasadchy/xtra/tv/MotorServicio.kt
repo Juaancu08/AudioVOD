@@ -69,7 +69,8 @@ object MotorServicio {
      * [alFallar]; y si Xtra vuelve a coger el servicio (la interfaz de móvil abierta en la tele), [alPerder]. [soltar]
      * la cierra, y el servicio se para con su reproductor, sin notificación ni nada que quede vivo. Con [aviso] (el
      * móvil), el servicio enseña su notificación con los botones de siempre y deja seguir sonando fuera de la app; sin
-     * él (la tele), ninguna. Los saltos de la notificación y de los auriculares van a [saltar].
+     * él (la tele), ninguna. Los saltos de la notificación y de los auriculares van a [saltar], y el temporizador
+     * del servicio («Apagar a una hora»), a [dormir].
      */
     class Conexion(
         context: Context,
@@ -78,6 +79,7 @@ object MotorServicio {
         private val alPerder: () -> Unit,
         private var aviso: Aviso? = null,
         private val saltar: (Long) -> Unit = {},
+        private val dormir: () -> Unit = {},
     ) {
         private val app = context.applicationContext
         private var soltada = false
@@ -88,10 +90,12 @@ object MotorServicio {
                 if (soltada) return
                 val s = (binder as? ExoPlayerService.ServiceBinder)?.getService() ?: return alFallar()
                 servicio = s
-                val reproductor = s.reproductorDelMotor() ?: return alFallar()
+                val reproductor = s.reproductorDelMotor(this@Conexion) ?: return alFallar()
                 s.alQuitarMotor = { if (!soltada) alPerder() }
                 // Los botones de la notificación y de los auriculares saltan con el motor, como sus botones.
                 s.saltoDelMotor = { if (!soltada) saltar(it) }
+                // «Apagar a una hora» pausa con el motor, donde iba (el de Xtra vaciaba el reproductor).
+                s.pausaDelMotor = { if (!soltada) dormir() }
                 alConectar(reproductor)
                 aviso?.let { s.avisoDelMotor(it.titulo, it.canal, it.imagen) }
             }
@@ -109,8 +113,12 @@ object MotorServicio {
         fun avisar(nuevo: Aviso) {
             if (aviso == null || soltada) return
             aviso = nuevo
-            servicio?.avisoDelMotor(nuevo.titulo, nuevo.canal, nuevo.imagen)
+            // Si ya lo tiene otro vídeo, la notificación es suya.
+            if (esSuyo()) servicio?.avisoDelMotor(nuevo.titulo, nuevo.canal, nuevo.imagen)
         }
+
+        /** El reproductor sigue siendo de esta conexión: no lo ha cogido otro vídeo abierto después, ni Xtra. */
+        fun esSuyo(): Boolean = servicio?.esDelMotor(this) == true
 
         /** El temporizador del servicio (`setSleepTimer`): devuelve cuándo acababa el de antes; 0 si no hay servicio. */
         fun temporizador(ms: Long): Long = servicio?.setSleepTimer(ms) ?: 0L
@@ -121,7 +129,7 @@ object MotorServicio {
         fun soltar() {
             if (soltada) return
             soltada = true
-            servicio?.soltarMotor()
+            servicio?.soltarMotor(this)
             servicio = null
             if (enlazada) app.unbindService(conexion)
         }

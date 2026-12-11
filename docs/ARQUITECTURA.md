@@ -89,7 +89,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 
 ## Por dónde pasa un VOD en la app
 
-1. `DatosInicio.refrescar()` (el Inicio de la tele y el del móvil) pide `indice.json` al servidor (`Repositorio.indice()`; en el móvil, a través de `AvodMovil`) y lo cruza con los vídeos de Twitch:
+1. `DatosInicio.refrescar()` (el Inicio de la tele y el del móvil) pide `indice.json` al servidor (a través de `AvodMovil`, que lo guarda unos minutos) y lo cruza con los vídeos de Twitch:
    al abrir la app y al volver al Inicio (`DatosInicio.alVolver`: en la tele, de un vídeo o de otra app; en el móvil,
    de otra app, de otra pestaña o de Ajustes): con otra cuenta de Twitch, todo de nuevo; con otro servidor (o
    encendido o apagado), las grabaciones; si no, solo si el índice tiene más de 2 minutos (`refrescarSiViejo`: las
@@ -102,6 +102,14 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    `MotorServicio.configurar` con los Ajustes del reproductor (carga, lo ya visto para volver atrás, pausar solo, saltos).
    La grabación como pista (`AudioServidor.preparar`) y qué suena en cada segundo (`EleccionAudio`: huecos, interruptor
    y caída del servidor) se deciden en un solo sitio para los dos, y dónde empieza un vídeo, en `Repositorio.inicio`.
+   Si el VOD llega sin su grabación (la tele, antes de que el Inicio tenga el índice; el móvil, siempre), la busca la
+   primera carga del motor en el índice (`ReglasMotor.grabacion`, como mucho 4 s; luego, con lo ya conocido). Adónde
+   salta cada carga (al abrir, nunca a los últimos 15 s; al recargar, donde iba), cuándo puede cambiar de audio (con
+   el reproductor cargado) y qué hacer si falla (`ReglasMotor.alFallar`: solo un fallo de algo pedido a tu servidor,
+   `EleccionAudio.delServidor`, pasa a Twitch hasta el final; otro, como un corte de red, recarga en el mismo punto
+   hasta 4 veces, y si sonaba la grabación, después a Twitch) están en `ReglasMotor` (sin Android, con su prueba),
+   como qué hace Play/Pausa mientras carga (`alPulsar`). Si el vídeo debe sonar lo guarda el motor (`quiereSonar`:
+   Play, pausa, el temporizador, salir con «Seguir sonando» apagado) y cada carga lo respeta (`sonarAlCargar`).
    El reproductor de la tele va en tres piezas, para que luego sirvan de cara de la tele del reproductor único:
    el motor, `EstadoReproductor` (`Reproductor.kt`, sin nada de pantalla), toma el reproductor del servicio al
    conectarse (`MotorServicio.Conexion`; el servicio, en modo motor, no carga nada por su cuenta ni enseña aviso, y se
@@ -128,8 +136,9 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    0,5 s después), es `ListasHls.enHueco`, y cuándo cambiar lo decide `EleccionAudio`, en `EstadoReproductor.tic`
    (tele y móvil). La extensión lo decide en cada momento por su
    cuenta: sin trozo para ese segundo, devuelve el sonido del vídeo.
-7. Si el servidor cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y avisa con `AVISO_SIN_SERVIDOR`
-   (`CaraReproductor.kt`), en `Reproductor.kt` (tele y móvil).
+7. Si el servidor cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y avisa con
+   `CaraReproductor.avisoSinServidor()`, en `Reproductor.kt` (tele y móvil). Un fallo que no es del servidor (la red,
+   Twitch) no lo da por caído: recarga en el mismo punto (`ReglasMotor.alFallar`).
 8. **Al volver a abrir el móvil tras cerrarse la app**, `ReproductorMovil` guarda cada 10 s lo que suena y por dónde va
    como lo guardaba Xtra (`PlaybackState`), y `MainActivity` lo vuelve a abrir con él, en pausa si lo estaba. Al cerrarlo
    el usuario se borra. La tele no restaura el reproductor.
@@ -193,7 +202,8 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   su prueba); lo que hace cada uno con lo de Xtra (su `PlayerViewModel` y sus diálogos de descargar, espectadores,
   capítulos y volumen), `AccionesMovil`; y lo que añade la lámina a la cara (la hoja «Más opciones», el diálogo
   «Apagar a una hora» y el destello), `CaraMovilMas.kt`. El temporizador es el de Xtra: lo lleva la actividad
-  (`MainActivity.setSleepTimer`) y, sonando fuera de la app, el servicio (`EstadoReproductor.temporizadorServicio`).
+  (`MainActivity.setSleepTimer`) y, sonando fuera de la app, el servicio (`EstadoReproductor.temporizadorServicio`),
+  que al acabar pausa con el motor (`pausaDelMotor`) en vez de vaciar el reproductor.
 - **El Inicio (tele y móvil):** los datos, en `DatosInicio` (grabaciones cruzadas con Twitch, lo que se dice del
   servidor, «Seguir viendo», directos y vídeos de tus canales y populares; la tele lo tiene en `Modelo.inicio`, el
   móvil en `ModeloInicioMovil`), y qué se enseña con ellos, en `ReglasInicio` (sin Android, con su prueba: la portada,
@@ -201,8 +211,9 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   (tele, `TeleInicio`) y `PantallaInicioMovil.kt` (móvil, `MovilInicio`). En el móvil, el Inicio es la primera
   pantalla de la navegación de Xtra (`InicioMovilFragment`), con la barra de abajo nuestra (`BarraAbajoMovil`: Inicio
   y, según «Pestañas de abajo», Siguiendo, Explorar y Guardado, que siguen siendo las de Xtra).
-- **Grabaciones en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos; `grabaciones`, `conocidas`), que
-  usan el reproductor al abrir un VOD y «Servidor y aparatos», y marca las tarjetas de VOD de Xtra con `etiquetar()`
+- **El índice de grabaciones (tele y móvil):** `AvodMovil` guarda el índice del servidor (5 minutos; `grabaciones`,
+  `conocidas`), que usan el Inicio de los dos, el motor al abrir un VOD (`ReglasMotor.grabacion`) y «Servidor y
+  aparatos», y en el móvil marca las tarjetas de VOD de Xtra con `etiquetar()`
   (que hay grabación). Qué audio suena lo dicen la insignia y la leyenda del reproductor (`CaraReproductor`) y la
   notificación.
 - **Actualizaciones de la extensión:** `actualizar.ps1` (dentro de la extensión) y la tarea de Windows que crea

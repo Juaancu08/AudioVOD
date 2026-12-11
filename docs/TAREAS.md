@@ -269,7 +269,12 @@ pregunta 12.
 «Tumbado y fuera de la app» e «Inicio del móvil». Llega sola a los aparatos con la 0.4.1 o la 0.4.2.
 
 **Lote «Revisión del código entero» (2026-12-11, Revisión 1):** 34 hallazgos en `docs/REVISION.md`, nueve graves;
-cada arreglo, en su objetivo. El orden de arreglo que recomiendo, en la pregunta 13.
+cada arreglo, en su objetivo. El orden de arreglo, en la pregunta 13.
+
+**Lote «El audio que suena solo o sin grabación» (2026-12-11, Audio 13 a 16), el primero de los arreglos de la
+revisión:** «Apagar a una hora» pausa donde iba, una pausa se respeta al recargar y al bloquear nada más abrir, la tele
+abre un VOD con su grabación aunque el Inicio aún no tenga el índice, y un corte de red ya no deja el audio de Twitch
+hasta el final. Para ti: Audio 13 a 16. Lo siguiente: el lote 2 de la pregunta 13.
 
 **Espera por ti.**
 
@@ -387,8 +392,8 @@ cada arreglo, en su objetivo. El orden de arreglo que recomiendo, en la pregunta
    en la tele y el móvil, pregunta 12e). «Sin conexión» abre Ajustes ya en «Servidor y aparatos»; atrás vuelve a la
    portada de Ajustes y otra vez atrás, al Inicio. La insignia «Audio completo» de la portada es la del reproductor
    del móvil (6 entre el icono y el texto; la lámina pone 8).
-13. La revisión del código entero (2026-12-11) dejó 34 hallazgos, nueve graves (`docs/REVISION.md`). ¿Te vale este
-    orden de arreglo, en lotes, antes de seguir con el móvil (Móvil nuevo 49)?
+13. Contestada el 2026-12-11 («vale, arregla todo»): los siete lotes, en este orden, antes de seguir con el móvil
+    (Móvil nuevo 49; `docs/PLAN.md`).
     1. El audio que suena solo o sin grabación: Audio 13 a 16.
     2. La app que se cae o no se actualiza, y lo privado: Actualizaciones solas 14 y 16, Revisión 2, 6 y 9.
     3. El grabador: Servidor 7 a 10; luego, con tu sí y sin directo, al servidor.
@@ -598,22 +603,50 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > de Twitch hasta el final. Para ti, en el móvil: con un VOD con «Audio
   > completo», si un día el servidor no responde a mitad de vídeo, sale el aviso y, al elegir «Solo audio» en el
   > engranaje, se sigue oyendo (con el audio de Twitch) (cuando puedas).
-- [ ] Tele y móvil · Con «Apagar a una hora», el vídeo no vuelve a sonar solo (R5, grave)
+- [~] Tele y móvil · Con «Apagar a una hora», el vídeo no vuelve a sonar solo (R5, grave) (cuando puedas)
   > Hecho cuando, en el móvil virtual con la pantalla apagada, al acabar un temporizador de 1 minuto el vídeo se queda
   > en pausa donde iba (no en el 0:00) y no vuelve a sonar.
-- [ ] Tele y móvil · Una pausa se respeta al recargar y al salir mientras carga (R6, grave)
+  > Ahora el temporizador del servicio pausa con el motor (`pausaDelMotor`) y el motor no cambia de audio con el
+  > reproductor vacío (`ReglasMotor.puedeCambiarAudio`, con su prueba). Visto en el móvil virtual (el diálogo empieza
+  > en 5 minutos): con la pantalla apagada, a los 5 min queda en pausa en el 11:15 y 40 s después sigue igual. Para ti,
+  > en el móvil: pon «Apagar a una hora» y apaga la pantalla; al acabar se para y no vuelve a sonar. Al volver a la
+  > app el reproductor se cierra, como antes, y el vídeo sigue en «Seguir viendo» donde se paró.
+- [~] Tele y móvil · Una pausa se respeta al recargar y al salir mientras carga (R6, grave) (cuando puedas)
   > Hecho cuando, en pausa, cruzar un hueco de la grabación o cambiar el interruptor del audio no lo pone a sonar, y en
   > el móvil, abrir un VOD y bloquear la pantalla enseguida (con «Seguir sonando» apagado) no lo deja sonando. Con su
   > prueba.
-- [ ] Tele · Un VOD abierto nada más abrir la app suena con su grabación (R7, grave)
+  > El motor guarda si debe sonar (`quiereSonar`) y cada carga lo respeta; antes de sonar pregunta si la app está a la
+  > vista (Android puede abrir el reproductor mientras se apaga la pantalla sin avisarle de que sale). Visto en el móvil
+  > virtual: en pausa, saltar a un tramo sin grabación y volver a uno grabado deja la pausa; abrir un VOD y bloquear al
+  > segundo, 6 de 6 en pausa (antes, 2 de 4 sonando), y con «Seguir sonando» encendido sigue sonando. Para ti, en el
+  > móvil y la tele: con un VOD con «Audio completo» en pausa, salta hasta un tramo rojo (sin grabación) y vuelve: no
+  > arranca solo; en el móvil, abre un VOD y bloquea enseguida: no suena.
+- [~] Tele · Un VOD abierto nada más abrir la app suena con su grabación (R7, grave) (cuando puedas)
   > Hecho cuando la grabación la busca el motor al abrir, igual en la tele y el móvil, y en la tele virtual, abrir la
   > app y pulsar «Continuar» enseguida suena con la grabación. Con su prueba.
-- [ ] Tele y móvil · Un corte de red no deja el audio de Twitch hasta el final del vídeo (R8, grave)
+  > La busca el motor (`ReglasMotor.grabacion`, con su prueba) en el índice que comparten ya el Inicio de los dos y el
+  > reproductor (`AvodMovil`). Visto en la tele virtual con el índice retrasado 3 s: «Continuar» pulsado antes suena
+  > con la grabación. Para ti, en el Chromecast: abre Reswitch y pulsa «Continuar» en cuanto salga, con un VOD que
+  > tenga grabación: sale «Audio completo» (o la leyenda de recuperados) y en un tramo silenciado se oye la música.
+- [~] Tele y móvil · Un corte de red no deja el audio de Twitch hasta el final del vídeo (R8, grave) (cuando puedas)
   > Hecho cuando solo un fallo del servidor lo da por caído y, con otro fallo de red, el vídeo recarga y vuelve a sonar
   > la grabación. Con su prueba de qué errores son del servidor.
+  > `EleccionAudio.delServidor` mira de dónde viene el fallo; uno de la red o de Twitch recarga en el mismo punto hasta
+  > 4 veces, esperando 2, 4, 8 y 16 s (`ReglasMotor.alFallar` y `esperaReintento`, con su prueba). Visto en el móvil
+  > virtual: sin red hasta que falla y con red 5 s después, sigue con la grabación donde iba; y con el servidor de
+  > pruebas apagado, pasa a Twitch con su aviso, como antes. Para ti, en el móvil: con un VOD con «Audio completo»,
+  > pasa del wifi a los datos a mitad de vídeo: no sale «Sin conexión con tu servidor» y sigue sonando la grabación.
 - [ ] Tele y móvil · Más del motor: recargar cerca del final, cambiar de vídeo deprisa, Play y Pausa del mando, la
   notificación (R24)
   > Hecho cuando cada caso de R24 en `docs/REVISION.md` está arreglado en el motor, con su prueba donde se pueda.
+  > Ya hechos con Audio 13 a 16, por tocar las mismas líneas: recargar en los últimos 15 s sigue donde iba
+  > (`ReglasMotor.salto`, con su prueba), el motor que se va no suelta el reproductor del vídeo abierto después, Play y
+  > Pausa desde fuera cuentan como lo pedido, los saltos de la notificación no hacen nada en un directo y, si Xtra
+  > recoge el reproductor, la carga en marcha se para. Quedan: la notificación cambia la velocidad y salta sin pasar
+  > por el motor (revisión del motor, 1.8) y las cargas de Xtra que siguen al pasar el servicio al motor (1.7). Y, de
+  > la revisión del lote: mientras el motor busca la grabación (hasta 4 s) la leyenda y la notificación dicen «sin
+  > grabación»; con el servidor colgado se esperan 4 s en cada VOD, porque `AvodMovil` no apunta el fallo si se acaba
+  > el tiempo; y `AvodMovil` lo usan ya la tele y el motor, pero su nombre dice «Móvil».
 - [ ] Chrome · La extensión no vuelve a entrar en cada petición si el servidor rechaza su permiso (R18)
   > Hecho cuando sigue la regla de la app (un permiso de menos de un minuto rechazado cuenta como fallo) y su prueba
   > hace cinco peticiones seguidas con 401 y ve una sola entrada.

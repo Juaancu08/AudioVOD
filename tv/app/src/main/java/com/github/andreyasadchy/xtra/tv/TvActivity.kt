@@ -56,7 +56,12 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     var pestana by mutableIntStateOf(0)
 
     /** Los datos del Inicio, los mismos que en el móvil (`DatosInicio`): grabaciones, servidor, «Seguir viendo» y Twitch. */
-    val inicio = DatosInicio(repo, viewModelScope, alCambiarGrabaciones = { cargarCanales() }, alCargarTwitch = { cargarJuegos() })
+    val inicio = DatosInicio(
+        repo, viewModelScope,
+        // El índice, guardado unos minutos en `AvodMovil`: el mismo que usa el reproductor al abrir un VOD.
+        pedirIndice = { AvodMovil.grabaciones(app, nuevo = true) },
+        alCambiarGrabaciones = { cargarCanales() }, alCargarTwitch = { cargarJuegos() },
+    )
 
     /** Versión nueva publicada en GitHub, si la hay, y progreso de su descarga (null = sin descargar): la misma pieza que en el móvil. */
     val version = VersionNueva(
