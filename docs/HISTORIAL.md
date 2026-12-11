@@ -7,6 +7,11 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «Revisión del código entero» · 2026-12-11 (Revisión 1)
+
+- Todo lo nuestro leído línea a línea por ocho lectores con contexto limpio, sin cambiar código: 34 hallazgos en
+  `docs/REVISION.md` (R1 a R34; nueve graves, R5 a R13), cada uno con su arreglo y su tarea.
+
 ## 0.5.0 · 2026-12-11 · El móvil nuevo: su reproductor y su Inicio
 
 - **El reproductor del móvil, nuevo:** los VOD, directos y clips se ven con el reproductor de Reswitch, el mismo motor

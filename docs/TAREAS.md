@@ -268,6 +268,9 @@ pregunta 12.
 **Publicada la 0.5.0 (2026-12-11, con tu sí):** «Arreglos pequeños», «El móvil de pie» (las dos mitades),
 «Tumbado y fuera de la app» e «Inicio del móvil». Llega sola a los aparatos con la 0.4.1 o la 0.4.2.
 
+**Lote «Revisión del código entero» (2026-12-11, Revisión 1):** 34 hallazgos en `docs/REVISION.md`, nueve graves;
+cada arreglo, en su objetivo. El orden de arreglo que recomiendo, en la pregunta 13.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -275,7 +278,8 @@ pregunta 12.
 2. De los detalles de la interfaz (objetivo «Detalles de la interfaz»), ¿cuáles quieres? ¿Alguna idea más?
 3. El `LEEME.md` explica montar el servidor en Oracle, que no se usó. ¿Lo reescribo para Google Cloud (por si tu hermano
    o alguien monta el suyo) o basta con instalar la app y la extensión?
-4. ¿Hacemos una revisión del código entera, como en AceFlow, antes de seguir añadiendo cosas? (objetivo «Revisión»).
+4. Contestada el 2026-12-11 («vamos con revision del codigo entero»): la revisión va antes de seguir con el móvil
+   (`docs/PLAN.md`).
 5. Decidido provisionalmente en el lote A de la tele (dormías; cámbialo si no te gusta): en los Ajustes de la tele no
    salen, por no servir allí, la calidad con datos móviles, seguir sonando en segundo plano y con la pantalla apagada,
    la ventana flotante, los botones del reproductor del móvil, los avisos de directos, la copia de seguridad, las
@@ -383,6 +387,19 @@ pregunta 12.
    en la tele y el móvil, pregunta 12e). «Sin conexión» abre Ajustes ya en «Servidor y aparatos»; atrás vuelve a la
    portada de Ajustes y otra vez atrás, al Inicio. La insignia «Audio completo» de la portada es la del reproductor
    del móvil (6 entre el icono y el texto; la lámina pone 8).
+13. La revisión del código entero (2026-12-11) dejó 34 hallazgos, nueve graves (`docs/REVISION.md`). ¿Te vale este
+    orden de arreglo, en lotes, antes de seguir con el móvil (Móvil nuevo 49)?
+    1. El audio que suena solo o sin grabación: Audio 13 a 16.
+    2. La app que se cae o no se actualiza, y lo privado: Actualizaciones solas 14 y 16, Revisión 2, 6 y 9.
+    3. El grabador: Servidor 7 a 10; luego, con tu sí y sin directo, al servidor.
+    4. La publicación y el check: Revisión 7, 8 y 10.
+    5. La extensión: Audio 18 y 19.
+    6. Lo medio de la tele y el móvil: Audio 17, Actualizaciones solas 15, Revisión 5 y 11 a 14.
+    7. Limpieza, documentos y archivos grandes: Revisión 15 y 16, Más adelante 1, Documentación 1. Las pruebas que
+       faltan (Pruebas 7) van con cada lote.
+14. Las capturas viejas (Revisión 6) tienen caras, nombres y un mensaje privado de otras personas. Quitarlas del
+    repositorio es fácil; borrarlas también de su historia obliga a reescribirla y subirla a la fuerza. ¿Basta con
+    quitarlas o las borro también de la historia?
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -446,6 +463,15 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > cómo comprobar en `chrome://extensions` que sale Reswitch.
   > Para ti: al abrir `instalar-extension.cmd` con la carpeta ya puesta, dice que mires si sale la tarjeta de Reswitch y,
   > si no, los pasos de «Cargar descomprimida» (cuando puedas).
+- [ ] Tele y móvil · Una instalación que falla no deja el actualizador bloqueado (R12, grave)
+  > Hecho cuando, tras una instalación fallida o cancelada, «Actualizar» de Ajustes vuelve a funcionar, la cabecera no
+  > dice «se instala al salir» y se reintenta sola en 1 h; la regla de qué hacer con cada respuesta de Android, con su
+  > prueba.
+- [ ] Interno · La descarga de una versión nueva no vuelve a empezar ni gasta el cupo de GitHub cada vez que vuelves (R15)
+  > Hecho cuando salir y volver a la app no hace otra consulta a GitHub si se miró hace menos de 6 h y la descarga sigue
+  > aunque se salga.
+- [ ] Interno · Fuera la rama de instalar de Xtra en `MainActivity`, que otra app puede usar (R16)
+  > Hecho cuando `MainActivity` no atiende `INSTALL_UPDATE` y la actualización sigue funcionando con `ReceptorInstalacion`.
 
 ## Conectar fácil
 
@@ -572,6 +598,28 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > de Twitch hasta el final. Para ti, en el móvil: con un VOD con «Audio
   > completo», si un día el servidor no responde a mitad de vídeo, sale el aviso y, al elegir «Solo audio» en el
   > engranaje, se sigue oyendo (con el audio de Twitch) (cuando puedas).
+- [ ] Tele y móvil · Con «Apagar a una hora», el vídeo no vuelve a sonar solo (R5, grave)
+  > Hecho cuando, en el móvil virtual con la pantalla apagada, al acabar un temporizador de 1 minuto el vídeo se queda
+  > en pausa donde iba (no en el 0:00) y no vuelve a sonar.
+- [ ] Tele y móvil · Una pausa se respeta al recargar y al salir mientras carga (R6, grave)
+  > Hecho cuando, en pausa, cruzar un hueco de la grabación o cambiar el interruptor del audio no lo pone a sonar, y en
+  > el móvil, abrir un VOD y bloquear la pantalla enseguida (con «Seguir sonando» apagado) no lo deja sonando. Con su
+  > prueba.
+- [ ] Tele · Un VOD abierto nada más abrir la app suena con su grabación (R7, grave)
+  > Hecho cuando la grabación la busca el motor al abrir, igual en la tele y el móvil, y en la tele virtual, abrir la
+  > app y pulsar «Continuar» enseguida suena con la grabación. Con su prueba.
+- [ ] Tele y móvil · Un corte de red no deja el audio de Twitch hasta el final del vídeo (R8, grave)
+  > Hecho cuando solo un fallo del servidor lo da por caído y, con otro fallo de red, el vídeo recarga y vuelve a sonar
+  > la grabación. Con su prueba de qué errores son del servidor.
+- [ ] Tele y móvil · Más del motor: recargar cerca del final, cambiar de vídeo deprisa, Play y Pausa del mando, la
+  notificación (R24)
+  > Hecho cuando cada caso de R24 en `docs/REVISION.md` está arreglado en el motor, con su prueba donde se pueda.
+- [ ] Chrome · La extensión no vuelve a entrar en cada petición si el servidor rechaza su permiso (R18)
+  > Hecho cuando sigue la regla de la app (un permiso de menos de un minuto rechazado cuenta como fallo) y su prueba
+  > hace cinco peticiones seguidas con 401 y ve una sola entrada.
+- [ ] Chrome · Cambiar de VOD sin recargar, la velocidad y los detalles de la extensión (R26 y R31)
+  > Hecho cuando el VOD nuevo no oye nada del anterior, a 1,5× la grabación no suena aguda y cada detalle de R31 está
+  > arreglado; lo de `actualizar.ps1`, comprobado en Chrome for Testing.
 
 ## Nombre e icono
 
@@ -1060,6 +1108,15 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > recuperado» llega en menos de un segundo. En el Chromecast, mirar
   > también que el vídeo en 1440p no va a saltos (ahora guarda 20 s más en memoria). Medir: `docs/HERRAMIENTAS.md`,
   > «Medir los saltos».
+- [ ] Servidor · La grabación sigue guardando tras 25 h de directo (R9, grave en maratones)
+  > Hecho cuando el grabador corrige la vuelta de la marca de tiempo (TS y fMP4), con su prueba con muestras que la dan.
+  > Ponerlo en el servidor, con tu sí y sin directo.
+- [ ] Servidor · Un cambio de formato del audio no pierde el resto de la emisión (R10, grave si pasa)
+  > Hecho cuando, con otro formato, el grabador abre una grabación nueva y sigue guardando, con su prueba.
+- [ ] Servidor · Con el disco lleno, el grabador arranca y hace sitio (R11, grave si pasa)
+  > Hecho cuando, con `indice.json` imposible de escribir, el grabador arranca y libera grabaciones viejas, con su prueba.
+- [ ] Servidor · Los detalles del grabador y la puerta (R30)
+  > Hecho cuando cada caso de R30 en `docs/REVISION.md` está arreglado; quitar una cuenta vale siempre, con su prueba.
 
 ## Pruebas
 
@@ -1069,23 +1126,29 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [x] Interno · Pruebas de la sincronía en la app: la lista de audio con sus huecos y la etiqueta de tiempo de cada trozo
   > `ListasHls.audio`, `ListasHls.maestraConAudio` y `FuenteAvod.etiquetaId3`, con un `info.json` de muestra.
 - [x] Interno · Pruebas del grabador: leer las tramas de audio, su marca de tiempo y el índice, con trozos de muestra
-- [ ] Interno · Pruebas de comparar versiones, en la app (`Actualizador.esMasNueva`) y en la extensión (`masNueva`)
+- [ ] Interno · Pruebas de comparar versiones, en la app (`Actualizador.esMasNueva`) y en la extensión (`masNueva`) (R34)
 - [ ] Interno · Pruebas del audio en el móvil: la caché del índice (`AvodMovil.grabaciones`)
 - [x] Interno · Pruebas de la extensión: colocar el audio en su segundo del VOD y respetar los huecos
 - [x] Interno · El check vigila que la dirección del servidor no entra en git
   > Leyéndola de `privado/servidor.txt` y `privado/PRIVADO.md` (si están) y buscándola en lo que va a git, sin
   > enseñarla. Hecho en 2c-1: también la IP y el dominio viejo, y que `extension/direccion.js` vaya vacía.
+- [ ] Interno · Las pruebas que faltan según la revisión (R34)
+  > Cada una entra con el lote que arregla lo suyo. Hecho cuando todo lo de R34 tiene prueba en el check.
 
 ## Revisión
 
-- [ ] Interno · Revisar el código entero y apuntar lo encontrado en `docs/REVISION.md`, con su arreglo y su tarea
-  > Espera por ti, 4.
+- [x] Interno · Revisar el código entero y apuntar lo encontrado en `docs/REVISION.md`, con su arreglo y su tarea
+  > Decidido por ti el 2026-12-11: va antes de Siguiendo, Explorar, Guardado y el buscador (Móvil nuevo 49). Hecho
+  > cuando todo lo nuestro está leído línea a línea y cada hallazgo, comprobado en el código, está en
+  > `docs/REVISION.md` con su arreglo y su tarea, en su objetivo.
 - [ ] Móvil · La interfaz de móvil se cerró una vez al abrir un enlace de Twitch
   > Visto por Claude el 2026-12-07 en el móvil virtual, justo después de forzar el cierre de la app por adb; no se
   > repitió. El fallo está dentro de Xtra (`PlayerFragment.minimize`). Hecho cuando se sabe si pasa en uso normal y,
   > si pasa, deja de pasar. Visto otra vez el 2026-12-11 en el móvil virtual: al abrir un enlace de un VOD justo tras
   > instalar una copia nueva y cerrar la app a la fuerza (`NullPointerException` en `PlayerFragment.getBinding`,
   > desde `minimize`, llamado por `MainActivity.onCreate`).
+  > La revisión entera (R13) vio la causa: se minimiza o cierra un fragmento que aún no tiene vista, con el de Xtra y
+  > con el nuestro (`closePlayer`). Hecho también cuando no se minimiza ni cierra un fragmento sin vista.
 - [ ] Móvil · El reproductor alternativo de Xtra y las descargas de directos siguen usando los servidores contra anuncios
   > Lo vio la revisión del lote «Audio». El reproductor normal ya pide las listas como la tele; el alternativo
   > (`MediaPlayerService`) y las descargas (`StreamDownloadService`, `DownloadViewModel`) no, y su ajuste está
@@ -1098,6 +1161,37 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [ ] Interno · En la tele, la cabecera y la fila del servidor de Ajustes comprueban el servidor cada una por su lado
   > Lo vio la revisión del lote A de la tele: pueden decir cosas distintas un momento. Hecho cuando la fila de Ajustes
   > usa el estado del `Modelo` de la tele (`resumenServidor`) en vez de pedirlo otra vez.
+  > La revisión entera lo amplía (R22): también en el móvil son dos funciones; queda una.
+- [ ] Interno · Fuera las capturas viejas del repositorio (R19)
+  > Hecho cuando `capturas/` no está en git (llevan caras, nombres y un mensaje privado de otras personas).
+- [ ] Interno · Publicar con las acciones de GitHub fijadas y la firma aparte del permiso de escribir (R20)
+  > Hecho cuando las acciones van por SHA, la compilación no tiene permiso de escritura, las pruebas se pasan antes de
+  > compilar, la etiqueta tiene que estar en `main` y la dirección va enmascarada en el registro; probado con
+  > «Probar la firma».
+- [ ] Interno · El check vigila de verdad lo privado y las herramientas (R21)
+  > Hecho cuando el check busca también claves SSH, tokens, rutas de este PC, correos y el usuario SSH, mira lo ya
+  > preparado con `git add`, da MAL sin `privado/` salvo que se pida, importa las herramientas de Python y mira la
+  > sintaxis de los `.ps1`. Con una prueba de cada patrón que falle a propósito.
+- [ ] Interno · El permiso del aparato fuera de la copia de seguridad de Google y del paso a otro móvil (R17)
+  > Hecho cuando las reglas de copia excluyen `audiovod_tv.xml` (también al pasar de móvil) y una prueba lo vigila.
+- [ ] PC · `vod_1440` arreglada o quitada, sin la sesión de Twitch en la línea de órdenes (R27)
+  > Hecho cuando `descargar_1440.cmd` funciona (o se quita con lo que la acompaña), la sesión va en un archivo temporal y
+  > `secreto-servidor.ps1` no deja la dirección en el historial del portapapeles.
+- [ ] Móvil · Recuperar una copia de seguridad recupera los ajustes y no estropea la base (R14)
+  > Hecho cuando, elegidos los dos archivos en cualquier orden, se recuperan los ajustes y la base, y la regla de qué
+  > archivo es cuál tiene su prueba.
+- [ ] Tele · El Inicio de la tele sin tormenta de consultas a Twitch y sin los detalles de R28 (R23 y R28)
+  > Hecho cuando al abrir se pide a Twitch solo lo que falta (como mucho 4 a la vez, los seguidos una vez), el aviso
+  > de la portada sale de `ReglasInicio`, como el móvil, y cada caso de R28 en `docs/REVISION.md` está arreglado.
+- [ ] Móvil · El reproductor del móvil vuelve donde ibas tras cerrarse la app y sin fugas (R25)
+  > Hecho cuando cada caso de R25 en `docs/REVISION.md` está arreglado; lo de Android 12, visto en el móvil virtual.
+- [ ] Móvil · Los Ajustes del móvil: la lupa, el cambio de cuenta y «Traducir a» (R29)
+  > Hecho cuando una fila cambiada desde la lupa se ve cambiada debajo, el cambio de cuenta reinicia como Xtra,
+  > «Traducir a» lleva su valor en el catálogo y la copia de seguridad guarda «Audio de mi servidor».
+- [ ] Interno · Fuera el código muerto y las dos formas de lo mismo de la revisión (R32)
+  > Al tocar cada parte. Hecho cuando no queda nada de R32.
+- [ ] Interno · Los documentos dicen lo que hay (R33)
+  > Hecho cuando `ARQUITECTURA.md` y `HERRAMIENTAS.md` no tienen nada de R33.
 
 ## Funciones de Xtra en la tele
 
@@ -1126,9 +1220,9 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 
 ## Documentación
 
-- [ ] PC · El `LEEME.md` explica el montaje real en Google Cloud (Espera por ti, 3)
+- [ ] PC · El `LEEME.md` explica el montaje real en Google Cloud (Espera por ti, 3; R4)
 
 ## Más adelante
 
-- [ ] Interno · Partir los archivos grandes cuando se toquen: `Pantallas.kt`, `PantallaReproductor.kt`, `grabador.py`,
-  `content.js`
+- [ ] Interno · Partir los archivos grandes cuando se toquen: `CaraMovil.kt`, `grabador.py`, `Pantallas.kt`, `Datos.kt`,
+  `PantallaReproductor.kt`, `Reproductor.kt`, `CatalogoAjustes.kt`, `content.js`, `AjustesActivity.kt` (R3)

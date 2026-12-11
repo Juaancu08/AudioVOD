@@ -20,6 +20,8 @@ usuario y de su hermano.
 
 ## Decisiones tomadas
 
+- **La revisión del código entero va antes de seguir con el móvil (2026-12-11).** Antes de Siguiendo, Explorar,
+  Guardado y el buscador (Móvil nuevo 49). Palabras del usuario: «vamos con revision del codigo entero» (pregunta 4).
 - **Sin servidor, el Inicio de la tele no repite el aviso (2026-12-11, provisional).** Lo dice el indicador de la
   cabecera, como en la lámina `TeleCabecera`; y sin vídeo en la portada, la propia portada, con «Reintentar». El bloque
   de encima de «Populares» se quita: `TeleInicio` no lo lleva. Decidido por el ayudante mientras dormías, con tu permiso
