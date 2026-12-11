@@ -30,7 +30,7 @@ el directo.
 | La puerta | `servidor/puerta.py` | Cada aparato entra con la sesión de Twitch que ya tiene (`POST /entrar`): se comprueba con Twitch (validate), solo entran las cuentas de `cuentas.json` (por su número), con sesiones de la web o de la app de tele de Twitch, y se descarta sin guardarla; el aparato recibe un permiso propio (se guarda su huella). Caddy le pregunta (`/permiso`) antes de servir cada archivo de `/audio/…`. También la lista de aparatos y quitar uno (`/aparatos`). Servicio `audio-vod-puerta`, solo en 127.0.0.1:8090. |
 | Registro del dominio | `servidor/cloudflare_dns.py` | Cada 5 min (temporizador `audio-vod-dns`), deja el registro del dominio propio en Cloudflare con la IP del servidor. Sin token, no hace nada. |
 | Extensión de Chrome | `extension/` | La dirección del servidor, en `direccion.js` (vacía en git; la pone `publicar.yml` desde el secreto `RESWITCH_SERVIDOR`, con su permiso en el manifiesto). En las páginas de twitch.tv: `content.js` es el motor del sonido (si el VOD tiene grabación, reproduce un `<audio>` propio igualado al vídeo y silencia el del vídeo con Web Audio) y el aviso que sale unos segundos sobre el vídeo; `reproductor.js`, el botón de Reswitch en los controles con su panel (qué suena, interruptor, ajuste fino, avisos) y los tramos silenciados en la barra; `listas.js`, la marca en las miniaturas con grabación; `logica.js`, lo que tiene lógica de esas dos; sus estilos, en `reswitch.css`. La ventana (`popup.html`, `popup.js`) es solo para configurar: bienvenida con «Entrar con Twitch», el estado del servidor y la cuenta, «Esta cuenta no tiene acceso», últimas grabaciones, versión nueva y diagnóstico; Alt+S abre el modo escondido de pruebas (otra dirección, solo en ese Chrome). `fondo.js`, la parte interna, entra en el servidor con la cookie de Twitch de Chrome y es la única que habla con él: los scripts de la extensión en Twitch le piden índice, estado, info y trozos por mensajes, sin manejar la dirección ni el permiso, y la página de Twitch no ve nada de eso ni las peticiones (S9); también pone el punto del icono mientras no se ha entrado. Lo que tiene lógica de eso, en `servidor.js` (con su prueba). Manifest V3. |
-| App de tele y móvil | `tv/` | Xtra (subárbol de git) con lo propio en `tv/app/src/main/java/com/github/andreyasadchy/xtra/tv/`. En la tele abre una interfaz propia para el mando (`TvActivity`); en el móvil, la de Xtra con nuestros Ajustes y nuestro reproductor (el mismo motor que la tele). Detalle archivo por archivo en `tv/AUDIOVOD.md`. |
+| App de tele y móvil | `tv/` | Xtra (subárbol de git) con lo propio en `tv/app/src/main/java/com/github/andreyasadchy/xtra/tv/`. En la tele abre una interfaz propia para el mando (`TvActivity`); en el móvil, la de Xtra con nuestro Inicio y su barra de abajo, nuestros Ajustes y nuestro reproductor (el mismo motor que la tele). Detalle archivo por archivo en `tv/AUDIOVOD.md`. |
 | Herramientas | `herramientas/` | `vod_1440.py` (+ `descargar_1440.cmd`): descarga un VOD en 1440p con el audio completo; `servir_video.js`: sirve ese vídeo por la red de casa para VLC o Kodi. |
 | Publicación | `.github/workflows/publicar.yml`, `.github/workflows/probar-firma.yml`, `.github/actions/compilar`, `instalar-extension.cmd`, `VERSION` | Al subir una etiqueta, GitHub mete la dirección del servidor (secreto `RESWITCH_SERVIDOR`) en la app y la extensión, compila, firma con la firma de Reswitch (sus secretos), comprueba la huella (`tools/huella-firma.txt`) y crea la release. «Probar firma», lanzado a mano, hace lo mismo sin publicar. `instalar-extension.cmd` baja la extensión de la última release a `%LOCALAPPDATA%\AudioVOD\extension`, guía la primera carga en Chrome y crea la tarea de Windows «Reswitch\Actualizar la extension», que cada hora lanza `extension/actualizar.ps1`: deja la versión nueva en la misma carpeta, con el manifiesto el último, y Chrome la usa al reiniciarse (la ventana lo avisa). No se recarga sola: `chrome.runtime.reload()` deja bloqueada una extensión descomprimida (comprobado en Chrome for Testing). |
 | Firma y dirección | `tools/crear-firma.ps1`, `tools/secretos-github.ps1`, `tools/secreto-servidor.ps1` | Crean la firma de Reswitch (solo en `privado/firma/`) y preparan los secretos de GitHub: la firma y la dirección del servidor (de `privado/servidor.txt`). Los lanza el usuario. |
@@ -89,9 +89,11 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 
 ## Por dónde pasa un VOD en la app
 
-1. `Modelo.refrescar()` pide `indice.json` al servidor (`Repositorio.indice()`) y lo cruza con los vídeos de Twitch:
-   al abrir la app y, si tiene más de 2 minutos, al volver al Inicio de un vídeo o de otra app (`refrescarSiViejo`:
-   solo las grabaciones nuevas, sin recargar las filas de Twitch).
+1. `DatosInicio.refrescar()` (el Inicio de la tele y el del móvil) pide `indice.json` al servidor (`Repositorio.indice()`; en el móvil, a través de `AvodMovil`) y lo cruza con los vídeos de Twitch:
+   al abrir la app y al volver al Inicio (`DatosInicio.alVolver`: en la tele, de un vídeo o de otra app; en el móvil,
+   de otra app, de otra pestaña o de Ajustes): con otra cuenta de Twitch, todo de nuevo; con otro servidor (o
+   encendido o apagado), las grabaciones; si no, solo si el índice tiene más de 2 minutos (`refrescarSiViejo`: las
+   grabaciones nuevas, sin recargar las filas de Twitch). En el móvil, deslizar hacia abajo lo recarga todo.
 2. Al reproducir, `Repositorio.analizarVod()` lee la lista del VOD (calidades y tramos `muted`), `info()` el
    `info.json`, y `listaHls()` arma la lista de audio con los huecos donde no hay grabación (`ListasHls.audio`).
 3. `ListasHls.maestraConAudio()` añade esa pista a la lista maestra de Twitch y `FuenteAvod` sirve las listas
@@ -138,8 +140,9 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 |---|---|
 | Una pantalla o pieza de la tele | Su archivo en la carpeta propia de `tv/`; piezas comunes en `Componentes.kt`, colores, letras y formatos en `Tema.kt`, iconos en `Iconos.kt`. Pantalla grande nueva, archivo nuevo (no más líneas en `Pantallas.kt`). |
 | Datos de Twitch o del servidor para la app | Un método de `Repositorio` (`Datos.kt`); lo de Twitch, a través de los repositorios de Xtra. |
-| Estado que comparten las pantallas de la tele | `Modelo` (`TvActivity.kt`). |
+| Estado que comparten las pantallas de la tele | `Modelo` (`TvActivity.kt`); lo del Inicio, en `DatosInicio`, compartido con el móvil. |
 | Algo del reproductor | Lo que decide el audio del servidor (tele y móvil), en `AudioServidor.kt` con su prueba; cómo se construye el reproductor, en `MotorServicio`; lo que pasa, en `EstadoReproductor` (`Reproductor.kt`); cómo se cuenta (textos, colores de los tramos, la insignia, avisos), en `CaraReproductor.kt` con su prueba; lo que se ve, en `PantallaReproductor.kt` (tele) y `CaraMovil.kt` (móvil); lo de Android del móvil, en `ReproductorMovil.kt`. |
+| Algo del Inicio | Datos, en `DatosInicio`; qué se enseña, en `ReglasInicio` (con su prueba); lo que se ve, en `Pantallas.kt` (tele) y `PantallaInicioMovil.kt` (móvil). |
 | Algo de la interfaz de móvil | Pantalla nueva o rediseñada: nuestra, en la carpeta propia, con el aspecto de `docs/DISENO.md`, y sustituye a la de Xtra. Un añadido a una pantalla de Xtra que aún no se ha sustituido: el enganche mínimo en su archivo, llamando a código propio (como `AvodMovil`), apuntado en `tv/AUDIOVOD.md`. |
 | Algo de la extensión | En la página del VOD, `content.js`; en su ventana, `popup.js` y `popup.html`. |
 | Algo del grabador | `grabador.py`, y si cambia la instalación, `instalar.sh` (que debe poder repetirse sin perder nada). |
@@ -164,7 +167,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   respuesta, cuándo reintentar, la lista de aparatos y lo que se dice del servidor: `resumen()`), en
   `AccesoServidor` (con su prueba), lo mismo que la extensión. Lo enseñan la fila «Audio de mi servidor» y la pantalla
   «Servidor y aparatos» del móvil (`PantallaAparatos.kt`: estado, cuenta, aparatos con su papelera y la dirección) y,
-  en la tele, la fila del servidor en Ajustes, la cabecera y el Inicio (`Modelo.resumenServidor`).
+  en la tele, la fila del servidor en Ajustes, la cabecera y el Inicio (`DatosInicio.resumenServidor`); en el Inicio del móvil, «Sin conexión» si falla (`ReglasInicio.sinConexion`).
 - **Ajustes (móvil y tele):** todos en `CatalogoAjustes` (pantallas, filas, clave de Xtra y valor de fábrica, lo quitado
   con su valor seguro y el buscador); `PantallaAjustes` (`AjustesActivity.kt`) los pinta con las piezas de
   `FilasAjustes.kt` y `AjustesAcciones.kt`. En el móvil, en su actividad; en la tele, la misma pantalla en la pestaña
@@ -191,6 +194,13 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   capítulos y volumen), `AccionesMovil`; y lo que añade la lámina a la cara (la hoja «Más opciones», el diálogo
   «Apagar a una hora» y el destello), `CaraMovilMas.kt`. El temporizador es el de Xtra: lo lleva la actividad
   (`MainActivity.setSleepTimer`) y, sonando fuera de la app, el servicio (`EstadoReproductor.temporizadorServicio`).
+- **El Inicio (tele y móvil):** los datos, en `DatosInicio` (grabaciones cruzadas con Twitch, lo que se dice del
+  servidor, «Seguir viendo», directos y vídeos de tus canales y populares; la tele lo tiene en `Modelo.inicio`, el
+  móvil en `ModeloInicioMovil`), y qué se enseña con ellos, en `ReglasInicio` (sin Android, con su prueba: la portada,
+  lo recuperado, «Sin conexión», la fila de grabaciones y el aviso en lugar de la portada). Lo pintan `Pantallas.kt`
+  (tele, `TeleInicio`) y `PantallaInicioMovil.kt` (móvil, `MovilInicio`). En el móvil, el Inicio es la primera
+  pantalla de la navegación de Xtra (`InicioMovilFragment`), con la barra de abajo nuestra (`BarraAbajoMovil`: Inicio
+  y, según «Pestañas de abajo», Siguiendo, Explorar y Guardado, que siguen siendo las de Xtra).
 - **Grabaciones en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos; `grabaciones`, `conocidas`), que
   usan el reproductor al abrir un VOD y «Servidor y aparatos», y marca las tarjetas de VOD de Xtra con `etiquetar()`
   (que hay grabación). Qué audio suena lo dicen la insignia y la leyenda del reproductor (`CaraReproductor`) y la
@@ -218,14 +228,14 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   app se vuelva a abrir sola tras actualizarse.
 - **Tramos silenciados:** `Repositorio.analizarVod()`, `tramos()`, con caché `tramosEnCache()` / `guardarTramos()`.
   Cómo se cuentan (recuperados o sin grabación, con los huecos de la grabación): `CaraReproductor.tramos`, su leyenda en
-  el reproductor y `resumenPortada` en la portada del Inicio (los huecos, con `Modelo.cargarHuecos` y
+  el reproductor y `resumenPortada` en la portada del Inicio, tele y móvil (`ReglasInicio.recuperado`; los huecos, con `DatosInicio.cargarHuecos` y
   `AudioServidor.preparar`, solo de esa); una grabación que no se puede colocar en el VOD no recupera nada.
 - **Seguir viendo y posición:** `Repositorio.inicio()` decide dónde empieza un VOD en la tele y el móvil (por el
   principio con «Recordar dónde te quedaste» apagado); `Repositorio.posicion()` da por dónde ibas: lo de tu cuenta de Twitch (como mucho
   3 s de espera) salvo que lo del aparato sea más nuevo, y sin sesión o si no responde, lo del aparato; `guardarPosicion()` lo guarda en el aparato y `avisarTwitch()` lo manda a
   Twitch (cada 30 s, al pausar y al cerrar; nunca el principio ni al acabar), en la tele (`Reproductor.guardar`) y en
   el móvil (`ExoPlayerService`). Las consultas a Twitch y sus reglas, en `PosicionTwitch` (con su prueba).
-  «Seguir viendo» de la tele (`Modelo.recargarRecientes`) une `recientes()` del aparato con `vistosEnTwitch()`.
+  «Seguir viendo» del Inicio, tele y móvil (`DatosInicio.recargarRecientes`), une `recientes()` del aparato con `vistosEnTwitch()`; el del móvil se pone al día mientras suena un vídeo con el Inicio debajo (`Repositorio.escucharRecientes`) y al volver al Inicio (`recientesDelAparato`).
 - **Extensión y servidor:** todo lo del servidor pasa por `fondo.js` (mensaje `{tipo: 'pedir', ruta, bytes}`, que
   entra con Twitch si hace falta y repite una vez con 401; `{tipo: 'entrar'}`, solo desde la ventana). Tras no poder
   entrar, las páginas no reintentan en 10 minutos (el límite de la puerta es por IP), y tras un 429 tampoco la ventana;

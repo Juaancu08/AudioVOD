@@ -71,20 +71,23 @@ fun DialogoPestanas(lista: Pestanas.Lista, alCerrar: () -> Unit, alGuardar: () -
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    "El círculo marca la que se abre primero y el interruptor, si se ve. Las flechas cambian el orden.",
+                    if (lista.conPrimera) "El círculo marca la que se abre primero y el interruptor, si se ve. Las flechas cambian el orden."
+                    else "Inicio va siempre la primera. El interruptor dice si se ve cada una y las flechas cambian el orden.",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
                 pestanas.forEachIndexed { i, p ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = p.inicio,
-                            onClick = { texto = Pestanas.guardar(Pestanas.deInicio(pestanas, p.clave)) },
-                            modifier = Modifier.semantics { contentDescription = "Abrir primero ${p.nombre}" },
-                        )
+                        if (lista.conPrimera) {
+                            RadioButton(
+                                selected = p.inicio,
+                                onClick = { texto = Pestanas.guardar(Pestanas.deInicio(pestanas, p.clave)) },
+                                modifier = Modifier.semantics { contentDescription = "Abrir primero ${p.nombre}" },
+                            )
+                        }
                         Text(
                             p.nombre, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).padding(start = 4.dp),
+                            modifier = Modifier.weight(1f).padding(start = if (lista.conPrimera) 4.dp else 12.dp),
                         )
                         Row(
                             Modifier

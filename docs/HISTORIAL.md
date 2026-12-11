@@ -7,6 +7,13 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «Inicio del móvil» · 2026-12-11 (sin publicar)
+
+- **Móvil:** la app abre en el Inicio de Reswitch (lámina `MovilInicio`): «Seguir viendo», tus grabaciones, los
+  directos y vídeos de tus canales y los populares de Twitch, con la barra de abajo nueva (Inicio, Siguiendo, Explorar
+  y Guardado), la lupa, Ajustes y el aviso «Sin conexión» si tu servidor no responde. En claro y en oscuro.
+- **Tele:** nada cambia a la vista; su Inicio y el del móvil sacan los datos y las reglas del mismo sitio.
+
 ## 2026-12-11 · Inicio del móvil, la propuesta (Móvil nuevo 47)
 
 - Propuesta en Design de la primera pantalla del móvil, que sustituye a la portada de Xtra: lo del Inicio de la tele

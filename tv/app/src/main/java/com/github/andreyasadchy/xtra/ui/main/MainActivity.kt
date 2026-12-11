@@ -83,6 +83,7 @@ import com.github.andreyasadchy.xtra.ui.player.BasePlaybackService
 import com.github.andreyasadchy.xtra.ui.player.ExoPlayerFragment
 import com.github.andreyasadchy.xtra.ui.player.MediaPlayerFragment
 import com.github.andreyasadchy.xtra.ui.player.PlayerFragment
+import com.github.andreyasadchy.xtra.tv.BarraAbajoMovil
 import com.github.andreyasadchy.xtra.tv.ReproductorEnApp
 import com.github.andreyasadchy.xtra.ui.saved.SavedMediaFragment
 import com.github.andreyasadchy.xtra.ui.saved.SavedPagerFragment
@@ -1108,6 +1109,8 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
+            // AudioVOD: el Inicio de Reswitch, la primera pantalla siempre.
+            BarraAbajoMovil.prepararGrafo(it, navController)
         }, null)
         binding.navBar.apply {
             if (!prefs.getBoolean(C.UI_THEME_BOTTOM_NAV_COLOR, true) && prefs.getBoolean(C.UI_THEME_MATERIAL3, true)) {
@@ -1156,6 +1159,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        // AudioVOD: la barra de abajo de Reswitch en lugar de la de Xtra (Inicio, Siguiendo, Explorar y Guardado).
+        BarraAbajoMovil.enganchar(binding.navBarContainer, binding.navBar, navController)
     }
 
     @OptIn(UnstableApi::class)

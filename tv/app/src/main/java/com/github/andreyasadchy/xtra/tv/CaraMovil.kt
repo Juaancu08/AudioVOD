@@ -133,7 +133,7 @@ private object SobreVideo {
 
 private enum class Modo { PIE, TUMBADO, MINI, VENTANA }
 
-/** Medidas del reproductor pequeño (`MovilVideos`): 208 × 117, a 12 del borde y 24 por encima de la barra de abajo. */
+/** Medidas del reproductor pequeño (`MovilVideos`, `MovilInicio`): 208 × 117, a 12 del borde y 12 por encima de la barra de abajo. */
 private val MINI_ANCHO = 208.dp
 private val MINI_ALTO = 117.dp
 
@@ -238,7 +238,7 @@ fun CaraMovil(f: ReproductorMovil) {
         val (x, y, w, h) = when (modo) {
             Modo.PIE -> listOf(0.dp, arriba, ancho, altoVideoPie)
             Modo.TUMBADO -> listOf(0.dp, 0.dp, if (chatAlLado) ancho - CHAT_TUMBADO else ancho, alto)
-            Modo.MINI -> listOf(ancho - 12.dp - MINI_ANCHO, alto - abajo - 24.dp - MINI_ALTO, MINI_ANCHO, MINI_ALTO)
+            Modo.MINI -> listOf(ancho - 12.dp - MINI_ANCHO, alto - abajo - 12.dp - MINI_ALTO, MINI_ANCHO, MINI_ALTO)
             Modo.VENTANA -> listOf(0.dp, 0.dp, ancho, alto)
         }
         val muelle = MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
@@ -540,7 +540,7 @@ private fun Controles(
                         Text(e.subtitulo, style = TextStyle(fontFamily = Inter, fontSize = 13.sp, lineHeight = 18.sp), color = SobreVideo.Texto2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     // Un directo lleva «● En directo» en el sitio de la insignia (lámina, tumbado).
-                    if (directo != null) Pastilla("● En directo", SobreVideo.Rojo, SobreVideo.SobreRojo)
+                    if (directo != null) PastillaMovil("● En directo", SobreVideo.Rojo, SobreVideo.SobreRojo)
                     else InsigniaMovil(e, sobreVideo = true) { tocar(); abrirOpciones() }
                 } else Spacer(Modifier.weight(1f))
                 OpcionalesArriba(b, a, e, tocar, abrirTemporizador)
@@ -686,7 +686,7 @@ private fun Info(e: EstadoReproductor, espectadores: Int?, abrirOpciones: () -> 
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (directo != null) {
-                        Pastilla("● En directo", paleta.enDirecto, paleta.sobreDirecto)
+                        PastillaMovil("● En directo", paleta.enDirecto, paleta.sobreDirecto)
                         Text(lineaDirecto(directo, espectadores), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
                     } else {
                         InsigniaMovil(e, sobreVideo = false, onClick = abrirOpciones)
@@ -709,13 +709,13 @@ private fun Info(e: EstadoReproductor, espectadores: Int?, abrirOpciones: () -> 
 private fun InsigniaMovil(e: EstadoReproductor, sobreVideo: Boolean, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
     when (CaraReproductor.insignia(e.hayGrabacion, e.servidorEnUso, e.tramosBarra)) {
-        CaraReproductor.Insignia.COMPLETO -> Pastilla(
+        CaraReproductor.Insignia.COMPLETO -> PastillaMovil(
             "Audio completo",
             if (sobreVideo) Color(0xFF330C6E) else c.primaryContainer,
             if (sobreVideo) Color(0xFFE3D1FF) else c.onPrimaryContainer,
             conIcono = true, descripcion = "Audio completo, de tu servidor. Cambiar", onClick = onClick,
         )
-        CaraReproductor.Insignia.TWITCH -> Pastilla(
+        CaraReproductor.Insignia.TWITCH -> PastillaMovil(
             "Audio de Twitch",
             if (sobreVideo) Color(0x2EFFFFFF) else c.surfaceContainerHighest,
             if (sobreVideo) SobreVideo.Texto else c.onSurface,
@@ -725,16 +725,19 @@ private fun InsigniaMovil(e: EstadoReproductor, sobreVideo: Boolean, onClick: ()
     }
 }
 
-/** Una pastilla de 32 de alto (la insignia y «En directo»); con [onClick], se cuadra un poco al pulsarla. */
+/**
+ * Una pastilla de 32 de alto (la insignia y «En directo» del reproductor, «Audio completo» en la portada del Inicio);
+ * con [onClick], se cuadra un poco al pulsarla.
+ */
 @Composable
-private fun Pastilla(
+internal fun PastillaMovil(
     texto: String, fondo: Color, color: Color, conIcono: Boolean = false, descripcion: String? = null, onClick: (() -> Unit)? = null,
 ) {
     val fuente = remember { MutableInteractionSource() }
     val pulsada by fuente.collectIsPressedAsState()
     val radio by animateDpAsState(if (pulsada) 10.dp else 16.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "insignia")
     Row(
-        Modifier.height(32.dp).clip(RoundedCornerShape(radio)).background(fondo)
+        Modifier.heightIn(min = 32.dp).clip(RoundedCornerShape(radio)).background(fondo)
             .then(
                 if (onClick != null) Modifier.selectable(false, interactionSource = fuente, indication = null, role = Role.Button, onClick = onClick)
                     .semantics { if (descripcion != null) contentDescription = descripcion } else Modifier

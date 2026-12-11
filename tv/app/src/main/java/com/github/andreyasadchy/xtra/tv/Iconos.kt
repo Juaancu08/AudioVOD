@@ -41,6 +41,8 @@ enum class Ico {
     // Sus botones opcionales y su menú ⋮ (lámina `MovilReproductor`, «todos los botones» y «Más opciones»).
     Descargar, CorazonLleno, Luna, Capitulos, Volumen, Igualar, SoloAudio, Subtitulos, IrAlDirecto, Escribir,
     Espectadores, Guardar, Compartir, Lupa, Emotes, Salir, Menos, Sumar,
+    // La barra de abajo del móvil (`MovilInicio`).
+    Guardado,
 }
 
 /** La flecha circular de atrás y de adelante del reproductor (`TeleReproductor`); el número va dentro. */
@@ -126,6 +128,8 @@ private val TRAZOS = mapOf(
     Ico.Lupa to "M5 11a6 6 0 1 0 12 0a6 6 0 1 0-12 0M20 20l-4.5-4.5",
     Ico.Emotes to "M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M9 14a4 4 0 0 0 6 0M9.5 10h.01M14.5 10h.01",
     Ico.Salir to "M14 5h5v14h-5M10 8l-4 4 4 4M6 12h9",
+    // La barra de abajo del móvil (`MovilInicio`).
+    Ico.Guardado to "M7 4h10v16l-5-3.5L7 20z",
 )
 
 /** Cada trazo, leído una sola vez. */

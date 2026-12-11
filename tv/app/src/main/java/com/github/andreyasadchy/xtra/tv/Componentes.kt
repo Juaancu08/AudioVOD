@@ -214,6 +214,24 @@ fun IconoReswitch(tam: Int, modifier: Modifier = Modifier, conSombra: Boolean = 
     }
 }
 
+/**
+ * El icono de Reswitch en su cuadrado redondeado, como en el cajón de apps (`IconoA` «cuadrado» en Design): la marca de
+ * la barra de arriba del Inicio del móvil y de sus avisos. El mismo dibujo real que [IconoReswitch].
+ */
+@Composable
+fun IconoReswitchCuadrado(tam: Int, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(tam.dp)
+            .clip(RoundedCornerShape((tam * 16f / 72f).dp))
+            .background(colorResource(R.color.ic_launcher_background))
+            .semantics { contentDescription = "Reswitch" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize((tam * 1.5f).dp))
+    }
+}
+
 // ---------- Botones ----------
 
 /**

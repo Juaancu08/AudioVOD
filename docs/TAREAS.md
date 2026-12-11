@@ -258,7 +258,12 @@ móvil). Con los tres lotes, el reproductor único está hecho. Sin publicar. Qu
 
 **Lote «Inicio del móvil, la propuesta» (2026-12-11, Móvil nuevo 47), solo Design:** la pantalla que sustituye a la
 portada de Xtra, en la página «Móvil · Inicio (propuesta)» del lienzo de aspecto y en `Prototipo`, que ahora abre en
-ese Inicio. No se programa nada hasta tu visto bueno; lo decidido sin ti, pregunta 12.
+ese Inicio. Con el visto bueno provisional del ayudante (pregunta 12) se programó en el lote siguiente (Móvil nuevo 48).
+
+**Lote «Inicio del móvil» (2026-12-11, Móvil nuevo 48):** el móvil abre en el Inicio de Reswitch, como la lámina
+`MovilInicio`, con la barra de abajo nueva (Inicio, Siguiendo, Explorar y Guardado). Los datos y las reglas del Inicio
+son los mismos que los de la tele. Sin publicar. Qué mirar, en la nota de Móvil nuevo 48; lo decidido sin ti, en la
+pregunta 12.
 
 **Espera por ti.**
 
@@ -364,6 +369,17 @@ ese Inicio. No se programa nada hasta tu visto bueno; lo decidido sin ti, pregun
       siempre la primera); se retoca al programarlo.
    **Visto bueno del ayudante mientras dormías (2026-12-11), provisional, a a–i tal como están: cámbialo si no te
    gusta.**
+   **Provisional, del lote «Inicio del móvil» (2026-12-11; cámbialo si no te gusta).** La app abre siempre en el
+   Inicio: «Abrir la app en Siguiendo» sale de Ajustes. Populares enseña 6 directos y 2 clips (los más vistos de hoy
+   del juego del directo más visto: Twitch no da los de todo el sitio) y debajo «Ver más directos populares», la lista
+   entera de Xtra con sus filtros, para no perder la pestaña «Popular». Deslizar hacia abajo recarga el Inicio. Sin
+   sesión de Twitch no sale «Sin conexión» (sin sesión no se puede entrar en tu servidor: lo dice el aviso de entrar).
+   En «vacío», las filas de tus canales salen si las hay (en la lámina, no). La lupa abre de momento el buscador de
+   Xtra (Móvil nuevo 49). El reproductor pequeño va a 12 de la barra (lámina `MovilInicio`; `MovilVideos` decía 24),
+   en todas las pantallas. Con tu servidor caído, la portada de la tele tampoco dice ya lo recuperado (la misma regla
+   en la tele y el móvil, pregunta 12e). «Sin conexión» abre Ajustes ya en «Servidor y aparatos»; atrás vuelve a la
+   portada de Ajustes y otra vez atrás, al Inicio. La insignia «Audio completo» de la portada es la del reproductor
+   del móvil (6 entre el icono y el texto; la lámina pone 8).
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -989,8 +1005,21 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > `MovilInicio` (de pie, claro y oscuro; con grabaciones, sin conexión con el servidor, sin sesión de Twitch, vacío y
   > textos largos) y el prototipo del móvil, que ya abre en ese Inicio (Play en «Prototipo · el móvil»; el tweak
   > «inicio» elige el estado). Es lo de `TeleInicio` hecho para el dedo, con la barra de abajo Inicio, Siguiendo,
-  > Explorar y Guardado, y la lupa y el engranaje arriba. Lo decidido sin ti, pregunta 12. No se programa nada hasta tu
-  > visto bueno.
+  > Explorar y Guardado, y la lupa y el engranaje arriba. Lo decidido sin ti, pregunta 12. Programado con el visto bueno
+  > provisional del ayudante (Móvil nuevo 48): si cambias algo de la pregunta 12, se retoca allí.
+- [~] Móvil · El Inicio del móvil, programado como la lámina `MovilInicio` (sustituye a la portada de Xtra)
+  > Hecho cuando la app del móvil abre siempre en el Inicio de Reswitch: arriba la marca, «Sin conexión» si falla tu
+  > servidor (lleva a «Servidor y aparatos»), la lupa y el engranaje; la portada «Seguir viendo» con el tiempo sobre la
+  > miniatura, lo recuperado y «Continuar» / «Desde el principio»; las filas de la tele; Populares al final en lista
+  > (6 directos y 2 clips del día) con «Ver más directos populares», que abre la lista entera de Xtra con sus filtros;
+  > y la barra de abajo Inicio, Siguiendo, Explorar y Guardado, con el reproductor pequeño encima. Visto en el móvil
+  > virtual en claro y oscuro con grabaciones, sin servidor, sin sesión, vacío, textos largos, tumbado y con la letra
+  > al 200 %. Para ti, en tu móvil: que abre en el Inicio, que «Seguir viendo» es lo último que viste, que las
+  > pestañas de abajo llevan a Siguiendo, Explorar y Guardado (aún las de Xtra) y que un vídeo se abre con nuestro
+  > reproductor y se hace pequeño encima de la barra (cuando puedas).
+- [ ] Móvil · Siguiendo, Explorar, Guardado y el buscador, nuestros (hoy, los de Xtra bajo la barra nueva)
+  > Hecho cuando cada una tiene su propuesta aprobada en Design y está programada. La lupa del Inicio abre hoy el
+  > buscador de Xtra (pantalla entera con sus pestañas), no el de Material de la pregunta 12a.
 
 ## Servidor
 

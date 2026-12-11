@@ -2,6 +2,8 @@
 <!-- AudioVOD: recursos propios de la interfaz de móvil (la etiqueta «Audio completo», como la insignia de la tele). -->
 <resources>
     <item name="audiovod_video" type="id" />
+    <!-- El Inicio del móvil en la navegación de Xtra (`BarraAbajoMovil.prepararGrafo`). -->
+    <item name="inicio_movil" type="id" />
 
     <style name="AudioVodInsignia">
         <item name="android:layout_width">wrap_content</item>

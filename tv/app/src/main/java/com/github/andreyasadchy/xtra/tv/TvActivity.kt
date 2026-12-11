@@ -30,8 +30,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Lo que se puede reproducir. */
@@ -50,9 +48,6 @@ sealed interface Pantalla {
     data object Sesion : Pantalla
 }
 
-/** Edad a partir de la cual el índice del servidor se vuelve a pedir al volver al Inicio. */
-private const val INDICE_VIEJO_MS = 2 * 60_000L
-
 class Modelo(app: Application) : AndroidViewModel(app) {
 
     val repo = Repositorio(app)
@@ -60,15 +55,8 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     val pila = mutableStateListOf<Pantalla>(Pantalla.Principal)
     var pestana by mutableIntStateOf(0)
 
-    var elementos by mutableStateOf<List<Elemento>>(emptyList())
-    var cargando by mutableStateOf(true)
-    var servidorOk by mutableStateOf<Boolean?>(null)
-
-    /** Lo que se dice del servidor (Ajustes, cabecera e Inicio): funcionando, sin conexión, cuenta sin acceso… */
-    var resumenServidor by mutableStateOf<AccesoServidor.Resumen?>(null)
-
-    /** Hay dirección del servidor guardada en este dispositivo. */
-    var servidorConfigurado by mutableStateOf(repo.servidor.isNotBlank())
+    /** Los datos del Inicio, los mismos que en el móvil (`DatosInicio`): grabaciones, servidor, «Seguir viendo» y Twitch. */
+    val inicio = DatosInicio(repo, viewModelScope, alCambiarGrabaciones = { cargarCanales() }, alCargarTwitch = { cargarJuegos() })
 
     /** Versión nueva publicada en GitHub, si la hay, y progreso de su descarga (null = sin descargar): la misma pieza que en el móvil. */
     val version = VersionNueva(
@@ -77,19 +65,9 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     )
     /** El número de la versión nueva que se sabe, buscada a mano (Ajustes) o sola (`ActualizacionSola`). */
     val actualizacion get() = version.nueva?.numero ?: ActualizacionSola.nueva
-    /**
-     * Lo último que Twitch dijo que has visto con tu cuenta (en la web, la tele o el móvil). Va antes que todo lo que
-     * se inicia al crear el modelo, porque `refrescar()` ya lo usa.
-     */
-    private var vistosTwitch: List<Reciente> = emptyList()
-    var recientes by mutableStateOf(repo.recientes())
-    var usuario by mutableStateOf(repo.usuario)
-    var canales by mutableStateOf<List<Canal>>(emptyList())
 
-    // Contenido de Twitch más allá de las grabaciones
-    var directosSeguidos by mutableStateOf<List<Directo>>(emptyList())
-    var directosPopulares by mutableStateOf<List<Directo>>(emptyList())
-    var videosSeguidos by mutableStateOf<List<Video>>(emptyList())
+    /** Siguiendo: tus canales (los de las grabaciones primero). Explorar: los juegos populares. Solo la tele. */
+    var canales by mutableStateOf<List<Canal>>(emptyList())
     var juegos by mutableStateOf<List<Juego>>(emptyList())
 
     /**
@@ -109,7 +87,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     val retorno = HashMap<Int, String>()
 
     init {
-        refrescar()
+        inicio.refrescar()
     }
 
     fun abrir(p: Pantalla) {
@@ -118,15 +96,11 @@ class Modelo(app: Application) : AndroidViewModel(app) {
 
     fun volver() {
         if (pila.size > 1) pila.removeAt(pila.lastIndex)
-        if (pila.size == 1) refrescarSiViejo()
+        if (pila.size == 1) inicio.refrescarSiViejo()
     }
 
-    fun grabacionDe(vodId: String): Grabacion? = elementos.firstOrNull { it.grabacion.vodId == vodId }?.grabacion
-
-    fun posicionDe(vodId: String): Long? = recientes.firstOrNull { it.video.id == vodId }?.posicion
-
     fun reproducir(video: Video, desdeInicio: Boolean = false) {
-        abrir(Pantalla.Reproductor(Medio.Vod(video, grabacionDe(video.id), desdeInicio)))
+        abrir(Pantalla.Reproductor(Medio.Vod(video, inicio.grabacionDe(video.id), desdeInicio)))
     }
 
     fun reproducir(directo: Directo) {
@@ -140,152 +114,20 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     /** Lo llama la actividad al volver a primer plano. */
     fun alVolver() {
         version.alVolver()
-        refrescarSiViejo()
+        inicio.alVolver()
     }
 
-    /** Cuándo se pidió el índice del servidor por última vez (milisegundos). */
-    private var indicePedido = 0L
-
-    /**
-     * Las grabaciones nuevas llegan al volver al Inicio (de un vídeo o de otra app) si el índice tiene más de
-     * [INDICE_VIEJO_MS]. La fila «Con audio completo» se queda donde estaba, con el foco en su tarjeta: cada tarjeta
-     * lleva su clave y las nuevas entran por delante, fuera de la vista si la fila ya se había movido.
-     */
-    private fun refrescarSiViejo() {
-        if (!cargando && System.currentTimeMillis() - indicePedido > INDICE_VIEJO_MS) refrescar(alVolver = true)
-    }
-
-    /** «Reintentar» (Inicio): vuelve a entrar en el servidor ya, aunque haga poco que falló, y recarga. */
-    fun reintentar() {
+    private fun cargarJuegos() {
         viewModelScope.launch {
-            repo.entrarAhora()
-            refrescar()
+            juegos = DatosInicio.intento { repo.juegosPopulares() } ?: juegos
         }
-    }
-
-    /**
-     * Pide el índice al servidor y lo cruza con Twitch. [alVolver] (`refrescarSiViejo`): solo las grabaciones; lo que ya
-     * se sabía de cada una no se vuelve a pedir, las filas de Twitch no se recargan y la cabecera no pasa por «Conectando…».
-     */
-    fun refrescar(alVolver: Boolean = false) {
-        indicePedido = System.currentTimeMillis()
-        servidorConfigurado = repo.servidor.isNotBlank()
-        if (!alVolver) resumenServidor = null
-        viewModelScope.launch {
-            cargando = true
-            try {
-                val indice = repo.indice()
-                servidorOk = true
-                launch {
-                    resumenServidor = AccesoServidor.resumen(
-                        AccesoServidor.Estado.DENTRO, "", repo.estadoGrabador(), indice.size, System.currentTimeMillis() / 1000,
-                    )
-                }
-                val previos = elementos.associateBy { it.grabacion.carpeta }
-                elementos = indice.map { g ->
-                    val p = previos[g.carpeta]
-                    // Los huecos de una grabación en directo cambian: se vuelven a pedir.
-                    Elemento(g, p?.video, p?.tramos ?: repo.tramosEnCache(g.vodId), p?.huecos?.takeUnless { g.enDirecto })
-                }
-                for (g in indice) {
-                    val id = g.vodId ?: continue
-                    // Al volver al Inicio, lo ya sabido de un vídeo terminado no cambia: solo se piden las nuevas.
-                    val p = previos[g.carpeta]
-                    if (alVolver && !g.enDirecto && p?.video != null && p.tramos != null) continue
-                    launch {
-                        val v = try {
-                            repo.video(id)
-                        } catch (e: Exception) {
-                            null
-                        }
-                        if (v != null) {
-                            cambiar(g) { it.copy(video = v) }
-                            cargarCanales()
-                        }
-                        val t = try {
-                            repo.tramos(id)
-                        } catch (e: Exception) {
-                            null
-                        }
-                        if (t != null) cambiar(g) { it.copy(tramos = t) }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                servidorOk = false
-                val a = repo.acceso()
-                val estado = AccesoServidor.trasFallo(a.estado)
-                resumenServidor = AccesoServidor.resumen(estado, a.detalle, null, 0, System.currentTimeMillis() / 1000)
-            }
-            cargando = false
-            cargarCanales()
-        }
-        if (!alVolver) cargarTwitch()
-    }
-
-    /** Directos y vídeos de Twitch: los de los canales seguidos si hay sesión, y los populares siempre. */
-    fun cargarTwitch() {
-        viewModelScope.launch {
-            directosPopulares = intento { repo.directosPopulares() } ?: directosPopulares
-        }
-        viewModelScope.launch {
-            juegos = intento { repo.juegosPopulares() } ?: juegos
-        }
-        if (usuario != null) {
-            recargarRecientes()
-            viewModelScope.launch {
-                directosSeguidos = intento { repo.directosSeguidos() } ?: directosSeguidos
-            }
-            viewModelScope.launch {
-                videosSeguidos = intento { repo.videosSeguidos() } ?: videosSeguidos
-                // Con los últimos VOD de tus canales a mano, «Seguir viendo» ya puede preguntar por ellos.
-                recargarRecientes()
-            }
-        } else {
-            directosSeguidos = emptyList()
-            videosSeguidos = emptyList()
-        }
-    }
-
-    private suspend fun <T> intento(f: suspend () -> T): T? = try {
-        f()
-    } catch (e: Exception) {
-        android.util.Log.w("AudioVOD", "consulta a Twitch fallida", e)
-        null
-    }
-
-    /**
-     * Los huecos de la grabación [g] en su VOD de [duracionS] segundos, para que la portada del Inicio cuente los tramos
-     * como el reproductor (`CaraReproductor.resumenPortada`), con lo mismo que él (`AudioServidor.preparar`). Si el
-     * servidor no responde, se queda sin huecos y la portada no dice nada.
-     */
-    fun cargarHuecos(g: Grabacion, duracionS: Double) {
-        if (elementos.any { it.grabacion == g && it.huecos != null } || !pidiendoHuecos.add(g.carpeta)) return
-        viewModelScope.launch {
-            val h = try {
-                Huecos(AudioServidor.preparar(repo, g, duracionS)?.huecos)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
-            } finally {
-                pidiendoHuecos.remove(g.carpeta)
-            }
-            if (h != null) cambiar(g) { it.copy(huecos = h) }
-        }
-    }
-
-    /** Las grabaciones cuyos huecos se están pidiendo: no se piden dos veces a la vez. */
-    private val pidiendoHuecos = HashSet<String>()
-
-    private fun cambiar(g: Grabacion, f: (Elemento) -> Elemento) {
-        elementos = elementos.map { if (it.grabacion.carpeta == g.carpeta && it.grabacion.canal == g.canal) f(it) else it }
     }
 
     fun cargarCanales() {
         viewModelScope.launch {
-            val seguidos = if (usuario != null) intento { repo.seguidos() } ?: emptyList() else emptyList()
+            val usuario = inicio.usuario
+            val elementos = inicio.elementos
+            val seguidos = if (usuario != null) DatosInicio.intento { repo.seguidos() } ?: emptyList() else emptyList()
             // Los canales con grabaciones van siempre, aunque no haya sesión iniciada.
             val grabados = elementos.map { it.grabacion.canal }.distinct().map { login ->
                 val v = elementos.firstOrNull { it.grabacion.canal == login && it.video != null }?.video
@@ -295,35 +137,10 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun sesionCambiada() {
-        usuario = repo.usuario
-        vistosTwitch = emptyList()
-        recargarRecientes()
-        refrescar()
-    }
-
     fun cerrarSesion() {
         viewModelScope.launch {
             repo.cerrarSesion()
-            sesionCambiada()
-        }
-    }
-
-    /** «Seguir viendo»: lo visto en este aparato y en tu cuenta de Twitch ([PosicionTwitch.unir]). */
-    private var trabajoVistos: Job? = null
-
-    fun recargarRecientes() {
-        recientes = PosicionTwitch.unir(repo.recientes(), vistosTwitch)
-        // Una sola consulta a la vez: la nueva cancela la anterior, para que una respuesta lenta no pise a una más nueva.
-        trabajoVistos?.cancel()
-        val cuenta = usuario ?: return
-        trabajoVistos = viewModelScope.launch {
-            val candidatos = videosSeguidos + repo.recientes().map { it.video } + vistosTwitch.map { it.video }
-            val l = repo.vistosEnTwitch(candidatos) ?: return@launch
-            // Si mientras tanto cambió la cuenta, esto es de la otra: cada cuenta con lo suyo.
-            if (repo.usuario != cuenta) return@launch
-            vistosTwitch = l
-            recientes = PosicionTwitch.unir(repo.recientes(), l)
+            inicio.sesionCambiada()
         }
     }
 }

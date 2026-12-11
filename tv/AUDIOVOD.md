@@ -20,6 +20,11 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `TvActivity.kt` | Actividad de tele, modelo de datos en memoria y navegación entre pantallas. Al abrirse pone la app en español si en el aparato no se eligió otro idioma (así lo que pinta Xtra, como los avisos del chat, también sale en español) |
 | `FilasTele.kt` | Cómo se colocan las filas de tarjetas que se desplazan con el mando: los márgenes de la lámina, el sitio del anillo de foco y `MargenFila`, que avanza de tarjeta en tarjeta sin dejar ninguna cortada |
 | `Pantallas.kt` | La cabecera con sus pestañas, Inicio, Siguiendo, Explorar, Buscar, página de canal y de categoría, inicio de sesión |
+| `DatosInicio.kt` | Los datos del Inicio, los mismos en la tele (`Modelo.inicio`) y el móvil (`ModeloInicioMovil`): grabaciones cruzadas con Twitch, lo que se dice del servidor, «Seguir viendo», directos y vídeos de tus canales y populares |
+| `ReglasInicio.kt` | Sin Android, probado en el PC: qué enseña el Inicio (tele y móvil) con esos datos: la portada y su tiempo, lo recuperado, «Sin conexión», la fila de grabaciones y el aviso de entrar o de vacío |
+| `InicioMovil.kt` | El Inicio del móvil (lámina `MovilInicio`), primera pantalla de la app: su fragmento (`InicioMovilFragment`) en la navegación de Xtra, su modelo con los clips populares y lo que hace con lo de Xtra (abrir vídeos con su reproductor, buscar, Ajustes, entrar con Twitch, la lista entera de populares) |
+| `PantallaInicioMovil.kt` | Lo que se ve del Inicio del móvil: la barra de arriba, la portada o el aviso, las filas y Populares. Solo pinta |
+| `BarraAbajoMovil.kt` | La barra de abajo del móvil (Inicio, Siguiendo, Explorar, Guardado) en lugar de la de Xtra, que se queda escondida llevando la navegación; y el Inicio como primera pantalla del grafo de Xtra |
 | `AjustesTele.kt` | La pestaña Ajustes de la tele: los Ajustes del móvil (`PantallaAjustes`, el mismo catálogo y la misma lógica) pintados para el mando, con las filas grandes y el anillo de foco (`FilaTele`), la pantalla centrada con «‹ Ajustes» (`PantallaDeAjustesTele`) y el foco que vuelve a la fila de la que se salió |
 | `PantallaReproductor.kt` | La pantalla del reproductor de la tele (`TeleReproductor` en Design): controles, barra con los tramos en dos colores y su leyenda, miniaturas, avisos, destello al saltar, chat y el panel de Calidad, Audio y Velocidad. Solo pinta |
 | `Reproductor.kt` | El motor del reproductor, el mismo en la tele y el móvil (`EstadoReproductor`, sin nada de pantalla), sobre el reproductor del servicio de Xtra: modos de carga, calidades, saltos, tramos, huecos de la grabación y caída del servidor, avisos, posición y, en el móvil, lo que dice la notificación |
@@ -44,7 +49,7 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `CatalogoAjustes.kt` | Interfaz de móvil: todos los Ajustes en un solo sitio, sin Android (lo lee la prueba en el PC): pantallas, bloques y filas, la clave de Xtra de cada una con su valor de fábrica, lo quitado con su valor seguro y el buscador (`buscar`, sin tildes ni mayúsculas) |
 | `AjustesActivity.kt` | Los Ajustes, nuestros, pintados desde `CatalogoAjustes` (principal y subpantallas): en el móvil, su actividad; en la tele, la misma `PantallaAjustes` dentro de la pestaña Ajustes (`AjustesTele.kt`). Con las filas propias (servidor, cuenta, 1440p, actualizar sola, Xtra clásico en la tele, acerca de), lo que sale al buscar (solo el móvil), la copia de seguridad y lo que hacía Xtra al cambiar cada ajuste |
 | `AjustesAcciones.kt` | Lo que hacen algunas filas de Ajustes: ordenar las pestañas, el idioma de la traducción del chat, los idiomas descargados y «Buscar versión nueva» (con `Actualizador`) |
-| `Pestanas.kt` | Las pestañas de cada pantalla (orden, la que se abre primero, cuáles se ven), leídas y guardadas como Xtra (probado en el PC) |
+| `Pestanas.kt` | Las pestañas de cada pantalla (orden, la que se abre primero, cuáles se ven), leídas y guardadas como Xtra (probado en el PC); las de abajo del móvil, sin «Popular» y sin elegir la primera (Inicio va siempre delante) |
 | `FilasAjustes.kt` | Las piezas de los Ajustes: bloque, fila, interruptor, las filas del catálogo con sus diálogos y `FormatoAjustes` (números y velocidades, probado en el PC). En la tele (`LocalAjustesTele`), el bloque y la fila se pintan con las piezas de `AjustesTele.kt` |
 | `AjustesMovil.kt` | Al arrancar, devuelve los ajustes quitados a su valor seguro (`forzar`) |
 | `TemaReswitch.kt` | El aspecto de Reswitch (Material 3 Expressive en el móvil): las dos paletas (oscura y clara), letra y formas de `docs/DISENO.md`; la tele toma de aquí la oscura |
@@ -86,6 +91,10 @@ Archivos de Xtra tocados, a propósito pocos:
   da el 1440p. El código de Xtra de los intermediarios y del `integrity` del VOD se queda sin borrar aunque ya no se
   usa: así el archivo cambia poco y traer novedades de Xtra sigue siendo fácil. Solo afecta al reproductor normal
   (ExoPlayer): el alternativo (`MediaPlayerService`) y las descargas siguen como en Xtra (apuntado en `docs/TAREAS.md`).
+- `ui/main/MainActivity.kt` (además de lo de abajo): en `initNavigation`, `BarraAbajoMovil.prepararGrafo` (el Inicio
+  nuestro, primera pantalla siempre) y `BarraAbajoMovil.enganchar` (nuestra barra de abajo en `navBarContainer`; la de
+  Xtra se queda escondida y sigue navegando). Su manera de elegir la primera pantalla y sus pestañas se quedan sin
+  borrar, aunque ya no deciden nada.
 - `ui/main/MainActivity.kt` (además de lo de abajo): abre los vídeos con `ReproductorEnApp.fragmento` (el nuestro para
   VOD, directos y clips; el de Xtra para lo descargado y su reproductor alternativo) y pide minimizar, maximizar, cerrar
   y la ventana flotante con `ReproductorEnApp.de`, así trata igual a los dos.

@@ -167,6 +167,19 @@ object Reswitch {
     /** Píldora: botones, interruptores, pestañas e insignias. */
     val pildora = RoundedCornerShape(50)
 
+    /** El morado del icono de la app, más intenso (`docs/DISENO.md`): la «Re» de la marca del Inicio del móvil. */
+    val moradoIcono = Color(0xFFA66BFF)
+
+    /**
+     * Lo que va encima de una miniatura en el móvil (lámina `MovilInicio`), igual en claro y en oscuro: la pastilla de
+     * la duración (o lo que va, o los que lo ven) con su texto, y el velo de debajo de la barra de lo visto.
+     */
+    object sobreMiniatura {
+        val pastilla = Color(0xD90F0D13)
+        val texto = Color(0xFFEFEFF1)
+        val velo = Color(0x59000000)
+    }
+
     val letra = Typography(
         // Títulos de pantalla: Space Grotesk 700, 36 con 44 de interlínea.
         displaySmall = TextStyle(fontFamily = Grotesk, fontWeight = FontWeight.W700, fontSize = 36.sp, lineHeight = 44.sp, letterSpacing = (-0.01).em),

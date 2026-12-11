@@ -103,6 +103,7 @@ class AjustesActivity : ComponentActivity() {
                         setResult(RESULT_OK)
                         finish()
                     },
+                    abrirEnAparatos = intent.getBooleanExtra(EN_APARATOS, false),
                 )
             }
         }
@@ -115,6 +116,9 @@ class AjustesActivity : ComponentActivity() {
     }
 
     companion object {
+        /** Con este extra a true, Ajustes abre ya en «Servidor y aparatos». */
+        const val EN_APARATOS = "en_aparatos"
+
         /**
          * El enganche en `SettingsActivity.onCreate`: los menús de Xtra abren sus ajustes, y aquí se cambian siempre por
          * estos, pasándoles el encargo de devolver el resultado (así, si algo cambió, la pantalla de debajo se vuelve a
@@ -143,6 +147,8 @@ internal fun PantallaAjustes(
     alCambiar: () -> Unit,
     alCambiarCuenta: () -> Unit,
     tele: AjustesEnLaTele? = null,
+    /** Abrir ya en «Servidor y aparatos» (el aviso «Sin conexión» del Inicio del móvil). */
+    abrirEnAparatos: Boolean = false,
 ) {
     val context = LocalContext.current
     val repo = remember { Repositorio(context.applicationContext) }
@@ -150,7 +156,7 @@ internal fun PantallaAjustes(
     var dialogo by rememberSaveable { mutableStateOf<Dialogo?>(null) }
 
     // ----- Las subpantallas: se entra con «Abrir» y se sale con la flecha o el gesto de atrás (`PilaAnimada`) -----
-    var pila by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var pila by rememberSaveable { mutableStateOf(if (abrirEnAparatos) listOf(PANTALLA_APARATOS) else listOf()) }
     // La fila que abrió cada subpantalla y, al volver, la que tiene que recuperar el foco (en la tele, con el mando).
     var abiertaDesde by rememberSaveable { mutableStateOf(listOf<String>()) }
     val volverAFila = remember { mutableStateOf<String?>(null) }

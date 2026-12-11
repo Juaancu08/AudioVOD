@@ -130,7 +130,7 @@ fun PantallaPrincipal(m: Modelo) {
     var arriba by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
-        m.recargarRecientes()
+        m.inicio.recargarRecientes()
         if (retorno?.hayPendiente() == true) {
             // Se vuelve de un vídeo o de un canal: el foco va a la tarjeta que se abrió. Si no aparece, a la pestaña.
             delay(3000)
@@ -157,7 +157,7 @@ fun PantallaPrincipal(m: Modelo) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val hayPortada = m.recientes.isNotEmpty() || m.elementos.any { it.video != null }
+                val hayPortada = m.inicio.portada != null
                 pestanas.forEachIndexed { i, p ->
                     BotonPestana(p, activa = m.pestana == i, foco = focosPestana[i], abajo = if (i == 0 && hayPortada) focoContenido else null) {
                         arriba++
@@ -179,10 +179,10 @@ fun PantallaPrincipal(m: Modelo) {
                 }
             }
             when {
-                !m.servidorConfigurado -> Estado("Sin servidor", Col.Rojo)
-                m.servidorOk == true && m.resumenServidor?.bien == false -> Estado(m.resumenServidor!!.linea, Col.Rojo)
-                m.servidorOk == true -> Estado("Servidor conectado", Col.Verde)
-                m.servidorOk == false -> Estado(m.resumenServidor?.linea ?: "Servidor sin conexión", Col.Rojo)
+                !m.inicio.servidorConfigurado -> Estado("Sin servidor", Col.Rojo)
+                m.inicio.servidorOk == true && m.inicio.resumenServidor?.bien == false -> Estado(m.inicio.resumenServidor!!.linea, Col.Rojo)
+                m.inicio.servidorOk == true -> Estado("Servidor conectado", Col.Verde)
+                m.inicio.servidorOk == false -> Estado(m.inicio.resumenServidor?.linea ?: "Servidor sin conexión", Col.Rojo)
                 else -> Estado("Conectando…", Col.Texto2)
             }
         }
@@ -316,8 +316,8 @@ private fun TarjetaVod(m: Modelo, v: Video, foco: FocusRequester? = null, conCan
         ).joinToString(" · "),
         miniatura = v.miniatura,
         duracion = v.duracion.toLong(),
-        progreso = m.posicionDe(v.id)?.let { it / 1000f / v.duracion.coerceAtLeast(1) },
-        audioCompleto = m.grabacionDe(v.id) != null,
+        progreso = ReglasInicio.progreso(m.inicio.posicionDe(v.id), v.duracion),
+        audioCompleto = m.inicio.grabacionDe(v.id) != null,
         onClick = { m.reproducir(v) },
         foco = foco,
         clave = "vod:" + v.id,
@@ -352,7 +352,7 @@ private fun TarjetaElemento(m: Modelo, e: Elemento, modifier: Modifier = Modifie
         detalle = listOfNotNull(v?.canalNombre ?: e.grabacion.canal, dia.takeIf { it.isNotBlank() }).joinToString(" · "),
         miniatura = v?.miniatura,
         duracion = v?.duracion?.toLong() ?: 0,
-        progreso = v?.let { vv -> m.posicionDe(vv.id)?.let { it / 1000f / vv.duracion.coerceAtLeast(1) } },
+        progreso = v?.let { vv -> ReglasInicio.progreso(m.inicio.posicionDe(vv.id), vv.duracion) },
         // La fila entera es de grabaciones: lleva el icono todo lo que ya es un vídeo, no el directo que se está grabando.
         audioCompleto = v != null && !e.grabacion.enDirecto,
         onClick = { if (v != null) m.reproducir(v) },
@@ -378,9 +378,8 @@ private val CLAVES_INICIO = listOf("portada", "audio", "seguidos", "videos", "po
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, focoHecho: () -> Unit) {
-    val reciente = m.recientes.firstOrNull()
-    val primero = m.elementos.firstOrNull { it.video != null }
-    val video = reciente?.video ?: primero?.video
+    val portada = m.inicio.portada
+    val video = portada?.video
 
     LaunchedEffect(video != null) {
         if (video != null && focoPendiente) {
@@ -423,34 +422,34 @@ private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, foco
       CompositionLocalProvider(LocalBringIntoViewSpec provides deLado) {
         // De la portada a lo de debajo, 20 (`TeleInicio`); entre filas, 28.
         Entrada(Modifier.onGloballyPositioned { arribaDe["portada"] = 0 }.acortar(28 - 20)) {
-            Portada(m, video, reciente?.posicion ?: 0L, esReciente = reciente != null, foco = foco) {
+            Portada(m, portada, foco = foco) {
                 alcance.launch { desplaza.animateScrollTo(0) }
             }
         }
 
         // Sin servidor (sin configurar o sin conexión) no hay fila de grabaciones: lo dice el indicador de la cabecera
         // (`TeleCabecera`) y, sin vídeo que enseñar, la portada, con «Reintentar». La lámina `TeleInicio` no lleva otro aviso.
-        if (m.servidorConfigurado && (m.elementos.isNotEmpty() || (m.cargando && m.servidorOk != false))) {
+        if (ReglasInicio.filaGrabaciones(m.inicio.servidorConfigurado, m.inicio.elementos, m.inicio.cargando, m.inicio.servidorOk)) {
             Fila("audio", "Con audio completo") {
-                items(m.elementos, key = { it.grabacion.canal + "/" + it.grabacion.carpeta }) { e -> TarjetaElemento(m, e, Modifier.animateItem()) }
+                items(m.inicio.elementos, key = { it.grabacion.canal + "/" + it.grabacion.carpeta }) { e -> TarjetaElemento(m, e, Modifier.animateItem()) }
                 item(key = "proximo") {
-                    TarjetaProximo(m.elementos.firstOrNull()?.video?.canalNombre ?: m.elementos.firstOrNull()?.grabacion?.canal ?: "el canal")
+                    TarjetaProximo(ReglasInicio.canalProximo(m.inicio.elementos))
                 }
             }
         }
-        if (m.directosSeguidos.isNotEmpty()) {
+        if (m.inicio.directosSeguidos.isNotEmpty()) {
             Fila("seguidos", "En directo ahora · canales que sigues") {
-                items(m.directosSeguidos, key = { "s" + it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem()) }
+                items(m.inicio.directosSeguidos, key = { "s" + it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem()) }
             }
         }
-        if (m.videosSeguidos.isNotEmpty()) {
+        if (m.inicio.videosSeguidos.isNotEmpty()) {
             Fila("videos", "Últimos directos de tus canales") {
-                items(m.videosSeguidos, key = { "v" + it.id }) { v -> TarjetaVod(m, v, modifier = Modifier.animateItem()) }
+                items(m.inicio.videosSeguidos, key = { "v" + it.id }) { v -> TarjetaVod(m, v, modifier = Modifier.animateItem()) }
             }
         }
-        if (m.directosPopulares.isNotEmpty()) {
+        if (m.inicio.directosPopulares.isNotEmpty()) {
             Fila("populares", "Populares ahora en Twitch") {
-                items(m.directosPopulares, key = { "p" + it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem()) }
+                items(m.inicio.directosPopulares, key = { "p" + it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem()) }
             }
         }
       }
@@ -465,21 +464,21 @@ private val SinMoverseSolo = object : BringIntoViewSpec {
 }
 
 @Composable
-private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolean, foco: FocusRequester, alEnfocar: () -> Unit) {
-    if (video == null) {
+private fun Portada(m: Modelo, portada: ReglasInicio.Portada?, foco: FocusRequester, alEnfocar: () -> Unit) {
+    if (portada == null) {
         Box(Modifier.fillMaxWidth().height(220.dp).padding(horizontal = 64.dp), contentAlignment = Alignment.CenterStart) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 when {
-                    !m.servidorConfigurado -> {
+                    !m.inicio.servidorConfigurado -> {
                         Texto("Bienvenido a Reswitch", tam = 26, peso = 700, fuente = Grotesk)
                         Texto(AccesoServidor.SIN_CONFIGURAR, tam = 17, color = Col.Texto2)
-                        Boton("Reintentar", { m.reintentar() }, foco = foco, principal = true, icono = Ico.Reintentar)
+                        Boton("Reintentar", { m.inicio.reintentar() }, foco = foco, principal = true, icono = Ico.Reintentar)
                     }
-                    m.cargando -> Texto("Cargando…", tam = 22, color = Col.Texto2)
-                    m.servidorOk == false -> {
-                        Texto(m.resumenServidor?.titulo ?: "No se ha podido conectar con el servidor de grabaciones", tam = 26, peso = 700, fuente = Grotesk)
-                        Texto(m.resumenServidor?.detalle ?: "Comprueba la conexión a internet de la tele y vuelve a intentarlo.", tam = 17, color = Col.Texto2)
-                        Boton("Reintentar", { m.reintentar() }, foco = foco, principal = true, icono = Ico.Reintentar)
+                    m.inicio.cargando -> Texto("Cargando…", tam = 22, color = Col.Texto2)
+                    m.inicio.servidorOk == false -> {
+                        Texto(m.inicio.resumenServidor?.titulo ?: "No se ha podido conectar con el servidor de grabaciones", tam = 26, peso = 700, fuente = Grotesk)
+                        Texto(m.inicio.resumenServidor?.detalle ?: "Comprueba la conexión a internet de la tele y vuelve a intentarlo.", tam = 17, color = Col.Texto2)
+                        Boton("Reintentar", { m.inicio.reintentar() }, foco = foco, principal = true, icono = Ico.Reintentar)
                     }
                     else -> {
                         Texto("Todavía no hay grabaciones", tam = 26, peso = 700, fuente = Grotesk)
@@ -490,7 +489,8 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
         }
         return
     }
-    val elemento = m.elementos.firstOrNull { it.grabacion.vodId == video.id }
+    val video = portada.video
+    val elemento = portada.elemento
     Row(
         // Como poco el alto de la lámina; con insignia, barra de progreso y título en dos líneas crece, para no aplastar
         // los botones.
@@ -500,7 +500,7 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Texto(
-                if (esReciente) "SEGUIR VIENDO" else "ÚLTIMA GRABACIÓN",
+                portada.etiqueta,
                 tam = 13, peso = 700, espaciado = 0.14f, color = Col.Acento,
             )
             Texto(video.titulo, tam = 40, peso = 700, fuente = Grotesk, interlineado = 1.1f, espaciado = -0.01f, lineas = 2)
@@ -515,27 +515,20 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
             )
             if (elemento != null) {
                 LaunchedEffect(elemento.grabacion, video.duracion, elemento.huecos == null) {
-                    if (elemento.huecos == null) m.cargarHuecos(elemento.grabacion, video.duracion.toDouble())
+                    if (elemento.huecos == null) m.inicio.cargarHuecos(elemento.grabacion, video.duracion.toDouble())
                 }
-                // Contado como en el reproductor: solo lo que la grabación cubre de verdad. «Audio completo», solo si
-                // la grabación recupera todos los tramos silenciados; mientras no se sabe, nada.
-                val tramos = elemento.tramos
-                val huecos = elemento.huecos
-                val barra = if (tramos == null || huecos == null) null
-                else CaraReproductor.tramos(tramos, hayGrabacion = true, huecos = huecos.lista)
+                // Contado como en el reproductor (`ReglasInicio.recuperado`); mientras no se sabe o sin servidor, nada.
+                val r = ReglasInicio.recuperado(elemento, m.inicio.servidorOk)
                 // El alto de la insignia se reserva siempre: la portada no salta al llegar los datos.
                 Row(Modifier.height(34.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    if (barra != null && CaraReproductor.audioCompleto(barra)) InsigniaAudio()
-                    barra?.let { CaraReproductor.resumenPortada(it) }?.let { Texto(it, tam = 15, color = Col.Texto2, lineas = 1) }
+                    if (r?.completo == true) InsigniaAudio()
+                    r?.linea?.let { Texto(it, tam = 15, color = Col.Texto2, lineas = 1) }
                 }
             }
-            if (posicion > 0 && video.duracion > 0) {
+            portada.progreso?.let { progreso ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    BarraProgreso(posicion / 1000f / video.duracion, Modifier.weight(1f))
-                    Texto(
-                        "${reloj(posicion / 1000)} de ${reloj(video.duracion.toLong())}",
-                        tam = 14, color = Col.Texto2, tabular = true, lineas = 1,
-                    )
+                    BarraProgreso(progreso, Modifier.weight(1f))
+                    Texto(portada.tiempo, tam = 14, color = Col.Texto2, tabular = true, lineas = 1)
                 }
             }
             Row(
@@ -543,7 +536,7 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
                 Modifier.padding(top = 4.dp).onFocusChanged { if (it.hasFocus) alEnfocar() },
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                if (posicion > 0) {
+                if (portada.continuar) {
                     Boton("Continuar", { m.reproducir(video) }, foco = foco, principal = true, icono = Ico.Play)
                     Boton("Desde el principio", { m.reproducir(video, desdeInicio = true) }, icono = Ico.Reintentar)
                 } else {
@@ -564,8 +557,8 @@ private fun Siguiendo(m: Modelo) {
         Modifier.fillMaxSize().verticalScroll(desplazamiento()).padding(bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
-        Cabecera("Siguiendo", m.usuario?.let { "Sesión de $it" })
-        if (m.usuario == null) {
+        Cabecera("Siguiendo", m.inicio.usuario?.let { "Sesión de $it" })
+        if (m.inicio.usuario == null) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 64.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -574,19 +567,19 @@ private fun Siguiendo(m: Modelo) {
                 Texto("Para ver los canales que sigues, sus directos y la calidad 1440p", tam = 17, color = Col.Texto2)
             }
         }
-        if (m.directosSeguidos.isNotEmpty()) {
+        if (m.inicio.directosSeguidos.isNotEmpty()) {
             Fila("En directo ahora", separacion = 20) {
-                items(m.directosSeguidos, key = { it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem()) }
+                items(m.inicio.directosSeguidos, key = { it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem()) }
             }
         }
         if (m.canales.isNotEmpty()) {
-            val enVivo = m.directosSeguidos.map { it.canalLogin.lowercase() }.toSet()
+            val enVivo = m.inicio.directosSeguidos.map { it.canalLogin.lowercase() }.toSet()
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 TituloFila("Canales")
                 Rejilla(m.canales, 7, separacion = 16) { c, _ ->
                     TarjetaCanal(
                         c.copy(enDirecto = c.login.lowercase() in enVivo),
-                        nota = if (m.elementos.any { it.grabacion.canal.equals(c.login, true) }) "Se graba" else null,
+                        nota = if (m.inicio.elementos.any { it.grabacion.canal.equals(c.login, true) }) "Se graba" else null,
                         onClick = { m.abrir(Pantalla.PaginaCanal(c)) },
                     )
                 }
@@ -605,7 +598,7 @@ private fun Explorar(m: Modelo) {
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
         Cabecera("Explorar", "Lo más visto ahora en Twitch")
-        if (m.juegos.isEmpty() && m.directosPopulares.isEmpty()) {
+        if (m.juegos.isEmpty() && m.inicio.directosPopulares.isEmpty()) {
             Texto("Cargando lo más visto de Twitch…", Modifier.padding(horizontal = 64.dp), tam = 17, color = Col.Texto2)
         }
         if (m.juegos.isNotEmpty()) {
@@ -613,10 +606,10 @@ private fun Explorar(m: Modelo) {
                 items(m.juegos, key = { it.id }) { j -> TarjetaJuego(j, { m.abrir(Pantalla.PaginaJuego(j)) }) }
             }
         }
-        if (m.directosPopulares.isNotEmpty()) {
+        if (m.inicio.directosPopulares.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 TituloFila("Directos más vistos")
-                Rejilla(m.directosPopulares, 4) { d, _ -> TarjetaDirecto(m, d) }
+                Rejilla(m.inicio.directosPopulares, 4) { d, _ -> TarjetaDirecto(m, d) }
             }
         }
     }
@@ -783,7 +776,7 @@ fun PantallaCanal(m: Modelo, canal: Canal) {
     val foco = remember { FocusRequester() }
     val retorno = LocalRetorno.current
     LaunchedEffect(canal.login) {
-        m.recargarRecientes()
+        m.inicio.recargarRecientes()
         directo = try {
             m.repo.directoDe(canal.login)
         } catch (e: Exception) {
@@ -890,7 +883,7 @@ fun PantallaSesion(m: Modelo) {
                 false
             }
             if (hecho) {
-                m.sesionCambiada()
+                m.inicio.sesionCambiada()
                 m.volver()
                 break
             }

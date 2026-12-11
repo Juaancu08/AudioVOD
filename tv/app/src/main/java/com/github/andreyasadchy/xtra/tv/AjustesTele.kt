@@ -106,10 +106,10 @@ fun AjustesDeLaTele(m: Modelo) {
                 version = m.version,
                 alSalir = {},
                 // Lo que cambia las listas (el servidor, «Listas y pantallas») se ve al momento: se vuelven a pedir.
-                alCambiar = { m.reintentar() },
-                alCambiarCuenta = { m.sesionCambiada() },
+                alCambiar = { m.inicio.reintentar() },
+                alCambiarCuenta = { m.inicio.sesionCambiada() },
                 tele = AjustesEnLaTele(
-                    usuario = m.usuario,
+                    usuario = m.inicio.usuario,
                     entrar = { m.abrir(Pantalla.Sesion) },
                     cerrarSesion = { m.cerrarSesion() },
                 ),

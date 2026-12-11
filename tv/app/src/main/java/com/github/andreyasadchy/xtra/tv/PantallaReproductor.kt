@@ -161,7 +161,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
             m.alParar = null
             m.reproductor = null
             e.liberar()
-            m.recargarRecientes()
+            m.inicio.recargarRecientes()
         }
     }
     LaunchedEffect(Unit) {

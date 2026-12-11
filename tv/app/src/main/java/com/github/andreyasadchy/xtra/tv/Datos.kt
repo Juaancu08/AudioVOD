@@ -129,13 +129,15 @@ data class Clip(
     val vistas: Int,
     val juego: String?,
     val creado: String?,
+    /** El usuario del canal, para abrirlo en el reproductor del móvil con su chat; null si no se sabe. */
+    val canalLogin: String? = null,
 )
 
 data class Reciente(val video: Video, val posicion: Long, val visto: Long)
 
 /**
  * Grabación del servidor junto con lo que Twitch sabe de su VOD. [huecos], los de su lista de audio (como en el
- * reproductor), solo se piden para la portada del Inicio (`Modelo.cargarHuecos`): null hasta entonces.
+ * reproductor), solo se piden para la portada del Inicio (`DatosInicio.cargarHuecos`): null hasta entonces.
  */
 data class Elemento(val grabacion: Grabacion, val video: Video?, val tramos: List<Tramo>?, val huecos: Huecos? = null)
 
@@ -520,6 +522,25 @@ class Repositorio(private val context: Context) {
         }
     }
 
+    /**
+     * Los clips más vistos de hoy del juego [juego] (por su nombre), primero en español: Twitch no da los de todo el
+     * sitio, así que el Inicio del móvil pide los del juego del directo más visto.
+     */
+    suspend fun clipsPopulares(juego: String): List<Clip> {
+        suspend fun pedir(idiomas: List<Language>?): List<Clip> {
+            val f = xtra.graphQLRepository.loadQueryGameClips(C.OKHTTP, cabeceras(), null, null, juego, idiomas, ClipsPeriod.LAST_DAY, 4, null)
+                .data?.game?.clips
+            return f?.edges.orEmpty().mapNotNull { e ->
+                val n = e?.node ?: return@mapNotNull null
+                val slug = n.slug ?: return@mapNotNull null
+                Clip(slug, n.title.orEmpty(), n.broadcaster?.displayName ?: n.broadcaster?.login.orEmpty(),
+                    TwitchApiHelper.getClipThumbnail(n.thumbnailURL), (n.durationSeconds ?: 0).toInt(), n.viewCount ?: 0, juego,
+                    n.createdAt?.toString(), n.broadcaster?.login)
+            }
+        }
+        return pedir(listOf(Language.ES)).ifEmpty { pedir(null) }
+    }
+
     /** Las calidades de un clip, con la dirección de cada archivo (las que tienen). */
     suspend fun calidadesClip(slug: String): List<com.github.andreyasadchy.xtra.model.VideoQuality> =
         xtra.playerRepository.loadClipQualities(
@@ -810,6 +831,16 @@ class Repositorio(private val context: Context) {
             )
         }
         propias.edit { putString("recientes", a.toString()) }
+    }
+
+    /**
+     * Avisa con [alCambiar] cada vez que se guarda por dónde vas en un vídeo ([recientes]); devuelve cómo dejar de
+     * escuchar. Lo usa el Inicio del móvil para tener «Seguir viendo» al día mientras suena un vídeo.
+     */
+    fun escucharRecientes(alCambiar: () -> Unit): () -> Unit {
+        val oyente = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, clave -> if (clave == "recientes") alCambiar() }
+        propias.registerOnSharedPreferenceChangeListener(oyente)
+        return { propias.unregisterOnSharedPreferenceChangeListener(oyente) }
     }
 
     fun recientes(): List<Reciente> = try {

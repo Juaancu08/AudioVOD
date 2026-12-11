@@ -195,7 +195,6 @@ object CatalogoAjustes {
         "0" to "Con su etiqueta y otro fondo", "1" to "Solo con otro fondo", "2" to "Como un mensaje más",
     )
     private val calidadImagen = listOf("1" to "Normal (1×)", "2" to "2×", "3" to "3×", "4" to "La más nítida (4×)")
-    private val siguiendoAlAbrir = listOf("0" to "Siempre", "1" to "Si has entrado en Twitch", "2" to "Nunca")
     private fun columnas(hasta: Int) = (1..hasta).map { "$it" to if (it == 1) "1 columna" else "$it columnas" }
     private val sinVistaPrevia = listOf("all" to "Todos", "followed" to "Solo los que sigues", "disabled" to "Ninguno")
     private val nombres = listOf("0" to "El nombre y el usuario", "1" to "Solo el nombre", "2" to "Solo el usuario")
@@ -491,7 +490,6 @@ object CatalogoAjustes {
                     Interruptor("ui_followpager", "«Siguiendo» con pestañas", true, "Si no, todo en una sola lista"),
                     Interruptor("ui_savedpager", "«Guardado» con pestañas", true),
                     Interruptor("ui_gamepager", "Los juegos con pestañas", true),
-                    Eleccion("ui_startonfollowed", "Abrir la app en «Siguiendo»", "1", siguiendoAlAbrir),
                 ),
             ),
             Bloque(
@@ -702,6 +700,8 @@ object CatalogoAjustes {
         C.UI_THEME_APPBAR_LIFT to Quitado.vuelveA(true, TEMA),
         C.UI_THEME_BOTTOM_NAV_COLOR to Quitado.vuelveA(true, TEMA),
         C.UI_THEME_MATERIAL3 to Quitado.vuelveA(true, TEMA),
+        // La pantalla con la que abre la app.
+        "ui_startonfollowed" to Quitado.vuelveA("2", "La app abre siempre en el Inicio de Reswitch (pregunta 12 de «Espera por ti»).", loNecesitaReswitch = true),
         // Chat técnico.
         "chat_use_websocket" to Quitado.vuelveA(true, CHAT_TECNICO),
         "chat_use_ssl" to Quitado.vuelveA(true, CHAT_TECNICO),

@@ -57,4 +57,15 @@ class PestanasTest {
             }
         }
     }
+
+    @Test
+    fun laBarraDeAbajoEsSiguiendoExplorarYGuardadoSinPopular() {
+        val n = Pestanas.NAVEGACION
+        assertEquals(listOf("Siguiendo", "Explorar", "Guardado"), Pestanas.leer(null, n).map { it.nombre })
+        // Lo que guardó Xtra (con «Popular» y otro orden) se respeta, sin «Popular».
+        val guardado = Pestanas.leer("0:0:1,1:1:1,3:0:0,2:0:1", n)
+        assertEquals(listOf("0", "3", "2"), guardado.map { it.clave })
+        assertEquals(listOf(true, false, true), guardado.map { it.visible })
+        assertEquals("0:0:1,3:0:0,2:0:1", Pestanas.guardar(guardado))
+    }
 }
