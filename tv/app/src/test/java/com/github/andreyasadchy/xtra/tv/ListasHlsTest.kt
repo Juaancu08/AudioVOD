@@ -96,6 +96,18 @@ class ListasHlsTest {
     }
 
     @Test
+    fun mismaReglaQueLaExtension() {
+        // El mismo caso que extension-logica.test.js («los trozos se colocan con la regla de la app»): un trozo que
+        // empieza 20 ms antes del segundo 0 se queda; el de antes del VOD y el que se pisa con el anterior, no.
+        val trozos = listOf("00000.aac" to ancla - 64, "00001.aac" to ancla - 0.02, "00002.aac" to ancla + 31.98 - 10, "00003.aac" to ancla + 31.98)
+            .joinToString(",") { (f, m) -> String.format(Locale.US, "[\"%s\", %.6f, 1500]", f, m) }
+        val info = ListasHls.leerInfo("""{"v": 1, "canal": "canal", "ancla": $ancla, "ancla_exacta": true, "dt": $dt, "trozos": [$trozos]}""")
+        val lista = ListasHls.audio(base, info, duracionVideo = 64.0)!!
+        assertEquals(setOf("00001.aac", "00003.aac"), lista.marcas.keys)
+        assertEquals(listOf("${base}00001.aac", "${base}00003.aac"), segmentos(lista.texto).filter { !it.hueco }.map { it.uri })
+    }
+
+    @Test
     fun sinAnclaNoSePuedeSincronizar() {
         assertNull(ListasHls.audio(base, ListasHls.leerInfo(infoJson(3, ancla = "null")), 96.0))
     }

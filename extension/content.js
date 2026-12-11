@@ -13,7 +13,9 @@
   // Se mantiene bastante menos para que nunca llegue a recortar nada.
   const MAX_TROZOS_EN_MEMORIA = 8;
   const BYTES_EN_MEMORIA = 6 * 1024 * 1024;
-  const ESPERA_DESCARGA_MS = 20000;
+  // La descarga la corta fondo.js (20 s, y 15 s por entrada; en el peor caso entra, baja, vuelve a entrar y baja: 70 s).
+  // Este plazo, mayor que todo eso, es solo por si su respuesta no vuelve nunca.
+  const ESPERA_DESCARGA_MS = 75000;
 
   let cfg = { activo: true, ajusteMs: 0, indicador: true };
   let sesion = null;
@@ -170,14 +172,12 @@
       this.ancla = info.ancla;
       this.exacta = !!info.ancla_exacta;
       const previos = new Map(this.trozos.map(t => [t.f, t]));
-      this.trozos = info.trozos.map(([f, m, n]) => {
-        const ini = m - info.ancla;
-        const viejo = previos.get(f);
-        const t = viejo || { f, cargado: false, pidiendo: false, fallos: 0, noAntes: 0, cargadoEn: 0, bytes: 0 };
+      this.trozos = ReswitchLogica.colocarTrozos(info.trozos, info.ancla, info.dt).map(({ f, ini, fin }) => {
+        const t = previos.get(f) || { f, cargado: false, pidiendo: false, fallos: 0, noAntes: 0, cargadoEn: 0, bytes: 0 };
         t.ini = ini;
-        t.fin = ini + n * info.dt;
+        t.fin = fin;
         return t;
-      }).filter(t => t.ini >= 0).sort((a, b) => a.ini - b.ini);
+      });
       this.tramos = [];             // tramos continuos con grabación, para dibujar la línea de tiempo
       for (const t of this.trozos) {
         const u = this.tramos[this.tramos.length - 1];
@@ -186,7 +186,7 @@
       }
       if (cambioAncla) await this.vaciar();
       if (!this.audio) this.crearAudio();
-      this.estado = 'lista';
+      if (this.audio) this.estado = 'lista';   // sin él, se queda el error de crearAudio()
     }
 
     crearAudio() {
@@ -197,8 +197,7 @@
       }
       this.audio = new Audio();
       this.audio.preload = 'auto';
-      // Los ajustes finos de velocidad (±3 %) se hacen sin estirado de tiempo: el estirado es lo que
-      // deja la voz con un eco metálico; sin él, el cambio de tono es inapreciable.
+      // El tono, en sincronizar().
       this.audio.preservesPitch = false;
       this.ms = new MediaSource();
       this.url = URL.createObjectURL(this.ms);
@@ -354,7 +353,7 @@
       } catch (e) {
         tr.fallos = (tr.fallos || 0) + 1;
         tr.noAntes = Date.now() + Math.min(30000, 1000 * 2 ** (tr.fallos - 1));   // 1 s, 2 s, 4 s… hasta 30 s
-        this.anotarError(e && e.name === 'AbortError' ? 'la descarga no respondió en ' + ESPERA_DESCARGA_MS / 1000 + ' s'
+        this.anotarError(e && e.name === 'AbortError' ? 'la parte interna de la extensión no respondió'
           : (e && e.message ? e.message : String(e)));
         console.warn(PRE, 'No se pudo cargar un trozo de audio (se reintenta):', e);
       } finally {
@@ -428,6 +427,9 @@
 
     tick() {
       if (!this.viva) return;
+      // Twitch pasa a otro VOD sin recargar y con el mismo <video>: con el VOD nuevo ya en el vídeo, esta sesión no
+      // toca nada (sonaría la grabación del anterior). Se cambia ya, sin esperar al reloj de revisar().
+      if (idVod() !== this.vodId) { revisar(); return; }
       try {
         if (!this.video || !this.video.isConnected) this.engancharVideo();
         const v = this.video;
@@ -467,6 +469,10 @@
     sincronizar(v, a, t) {
       a.volume = v.volume;
       a.muted = v.muted;
+      // A 1× la corrección fina (±3 %) va sin estirado de tiempo: el estirado deja la voz con un eco metálico y, sin él,
+      // el cambio de tono es inapreciable. A otra velocidad (1,5×, 2×) el tono se conserva, como el audio de Twitch.
+      const conTono = Math.abs(v.playbackRate - 1) > 0.01;
+      if (a.preservesPitch !== conTono) a.preservesPitch = conTono;
       const sonando = !v.paused && !v.seeking && !v.ended && v.readyState >= 3;
       if (!sonando) {
         if (!a.paused) a.pause();

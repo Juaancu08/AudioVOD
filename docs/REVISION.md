@@ -110,7 +110,8 @@ dos archivos y en `<device-transfer>`, con una prueba que lo vigile (Revisión, 
 **R18 · La extensión vuelve a entrar en cada petición si el servidor rechaza un permiso recién dado** (`fondo.js:163-166`):
 cada trozo, cada pestaña. Acaba gastando el límite de entradas de toda la casa y deja sin entrar a la tele y los
 móviles. La app tiene la regla «permiso de menos de un minuto: cuenta como fallo» y `ARQUITECTURA.md` dice que la
-extensión hace lo mismo; no la tiene. *Arreglo:* la misma regla, con su prueba (Audio, 18).
+extensión hace lo mismo; no la tiene. *Arreglo:* la misma regla, con su prueba (Audio, 18). *Hecho (2026-12-12):* con
+`PERMISO_RECIENTE_MS` en `fondo.js` y su prueba (cinco pedidos con 401, una entrada).
 
 **R19 · Sobran en el repositorio público 16 capturas viejas (`capturas/`)** que nada usa, con nombres y caras del chat de
 otras personas, un mensaje privado ajeno que salía en un directo e imágenes con derechos. Sin la dirección del servidor
@@ -166,7 +167,12 @@ nuevo (`content.js:600-615`, sin confirmar en Chrome); a 1,5× o 2× la grabaci�
 para toda la velocidad, `content.js:202`); `actualizar.ps1` promete que Chrome sigue con la versión vieja entera hasta
 reiniciar, y el `fondo.js` nuevo se lee antes (sin confirmar), y la tarea de cada hora ejecuta el `actualizar.ps1`
 bajado sin comprobarlo. *Arreglo:* mirar el VOD en cada `tick`, tono solo con la corrección fina, y comprobar lo de
-`actualizar.ps1` en Chrome for Testing (Audio, 19).
+`actualizar.ps1` en Chrome for Testing (Audio, 19). *Hecho (2026-12-12):* `tick` mira el VOD y el tono se conserva fuera
+de 1×, con su prueba (`extension-cambio-vod.test.js`). Comprobado en un Chrome aparte (sin ventana, perfil propio):
+con la carpeta cambiada, la ventana de la extensión ya abre la versión nueva; el trabajador de fondo siguió con la
+vieja, pero no se consiguió pararlo, así que eso queda sin confirmar. Ahora la versión nueva solo se pone con Chrome
+cerrado (con Chrome abierto, espera al lado) y la tarea ejecuta una copia fija del actualizador, con su prueba
+(`test_actualizar_extension.py`).
 
 **R27 · `herramientas/vod_1440.py` no arranca desde el grabador 2.0.0, y pone la sesión de Twitch en la línea de
 órdenes** (`vod_1440.py:22`, `:45-49`), donde la ve cualquier programa del PC; el grabador ya lo evita. Y
@@ -210,7 +216,11 @@ ancla exacta quedaría desviada. Las pruebas, en `test_aguante.py` y `test_scrip
 **R31 · Más de la extensión:** el primer trozo se descarta si empieza milésimas antes del segundo 0 (la app tolera
 50 ms: dos reglas); `/entrar` y las listas sin plazo; dos plazos de 20 s para la misma descarga; al cerrar la sesión de
 Twitch no olvida el permiso (la app sí); el panel dice «Ponlo en el icono…» para «sin servidor», de cuando se escribía
-la dirección; `reproductor.js` no mira si Twitch responde con error (Audio, 19).
+la dirección; `reproductor.js` no mira si Twitch responde con error (Audio, 19). *Hecho (2026-12-12):* cada uno con su
+prueba: la regla de colocar trozos, una sola en las dos partes (`ReswitchLogica.colocarTrozos` y `ListasHls.audio`,
+con el mismo caso en las dos pruebas); plazo de 15 s en `/entrar` y las listas; el plazo de `content.js` solo por si
+`fondo.js` no contesta (25 s); al cerrar la sesión de Twitch se olvida el permiso; el panel usa el texto de
+`textoAcceso`; `reproductor.js` reintenta si Twitch contesta con error; y el error de formato ya no se pisa.
 
 **R32 · Código muerto y dos formas de lo mismo:** `grabador.py --servir` y `grabacion_con_hueco.py --servir` (ya no
 sirven sin la puerta; los documentos aún los explican); lo de la ruta vieja con la clave en `comun.sh` y

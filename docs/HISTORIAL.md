@@ -7,6 +7,24 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «La extensión» · 2026-12-12 (Audio 18 y 19; R18, R26 y R31)
+
+- Si el servidor rechaza un permiso recién dado, la extensión ya no vuelve a entrar en cada petición (gastaba el límite
+  de entradas de toda la casa): la regla de la app, de menos de un minuto. Al cerrar la sesión de Twitch, olvida el
+  permiso; entrar y las listas tienen plazo.
+- Al pasar a otro VOD sin recargar, ya no suena un momento la grabación del anterior; a 1,5× o 2× la grabación
+  conserva el tono. Una sola regla para colocar los trozos en la app y la extensión; el panel sin servidor dice lo que
+  pasa; si Twitch contesta con error, los tramos silenciados se vuelven a pedir.
+- El actualizador de la extensión pone la versión nueva solo con Chrome cerrado (con Chrome abierto, la ventana ya leía
+  la nueva: visto en un Chrome aparte) y la tarea de Windows, cada 10 minutos, ejecuta una copia fija suya, no la que
+  llega con cada versión. Con su prueba automática.
+
+## Capturas fuera de la historia · 2026-12-12 (pregunta 14, Revisión 6)
+
+- Las 16 capturas viejas (`capturas/`) borradas también de la historia con `git filter-repo`: `main` y las etiquetas
+  v0.1.0 a v0.5.0 reescritas y subidas a la fuerza, en un solo push, sin lanzar el flujo de publicar. Las 16 releases,
+  con los mismos archivos y huellas; la última sigue siendo la 0.5.0. Lo que GitHub guarda de antes, en Revisión 17.
+
 ## Lote «La publicación y el check» · 2026-12-12 (Revisión 7, 8 y 10; R20, R21 y R27)
 
 - La publicación en GitHub, en tres trabajos: las pruebas de la app y la extensión primero, sin secretos; compilar con

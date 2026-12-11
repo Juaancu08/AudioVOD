@@ -292,6 +292,11 @@ desde `main`; el check busca de verdad lo privado (claves, tokens, rutas, correo
 preparado con `git add`, y `vod_1440` vuelve a arrancar sin enseñar tu sesión. Para ti: Revisión 7 y 10. Lo siguiente:
 el lote 5 de la pregunta 13.
 
+**Lote «La extensión» (2026-12-12, el lote 5 de la pregunta 13; Audio 18 y 19):** la extensión ya no gasta el límite
+de entradas de la casa con un permiso rechazado, al pasar a otro VOD no suena el anterior, a 1,5× no suena aguda, los
+detalles de R31, y el actualizador pone la versión nueva solo con Chrome cerrado y con una copia fija. Para ti: Audio
+19, cuando haya versión publicada. Lo siguiente: el lote 6 de la pregunta 13.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -418,9 +423,8 @@ el lote 5 de la pregunta 13.
     6. Lo medio de la tele y el móvil: Audio 17, Actualizaciones solas 15, Revisión 5 y 11 a 14.
     7. Limpieza, documentos y archivos grandes: Revisión 15 y 16, Más adelante 1, Documentación 1. Las pruebas que
        faltan (Pruebas 7) van con cada lote.
-14. Las capturas viejas (Revisión 6) tienen caras, nombres y un mensaje privado de otras personas. Quitarlas del
-    repositorio es fácil; borrarlas también de su historia obliga a reescribirla y subirla a la fuerza. ¿Basta con
-    quitarlas o las borro también de la historia?
+14. Contestada el 2026-12-12 («sí, bórralas también de la historia»): las capturas viejas (Revisión 6) ya no están
+    en la historia de GitHub. Lo que GitHub aún guarda de antes, en Revisión 17.
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -667,17 +671,32 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > la revisión del lote: mientras el motor busca la grabación (hasta 4 s) la leyenda y la notificación dicen «sin
   > grabación»; con el servidor colgado se esperan 4 s en cada VOD, porque `AvodMovil` no apunta el fallo si se acaba
   > el tiempo; y `AvodMovil` lo usan ya la tele y el motor, pero su nombre dice «Móvil».
-- [ ] Chrome · La extensión no vuelve a entrar en cada petición si el servidor rechaza su permiso (R18)
+- [x] Chrome · La extensión no vuelve a entrar en cada petición si el servidor rechaza su permiso (R18)
   > Hecho cuando sigue la regla de la app (un permiso de menos de un minuto rechazado cuenta como fallo) y su prueba
   > hace cinco peticiones seguidas con 401 y ve una sola entrada.
-- [ ] Chrome · Cambiar de VOD sin recargar, la velocidad y los detalles de la extensión (R26 y R31)
+- [~] Chrome · Cambiar de VOD sin recargar, la velocidad y los detalles de la extensión (R26 y R31)
   > Hecho cuando el VOD nuevo no oye nada del anterior, a 1,5× la grabación no suena aguda y cada detalle de R31 está
   > arreglado; lo de `actualizar.ps1`, comprobado en Chrome for Testing.
+  > Las pruebas lo ven en el navegador simulado y en un Chrome aparte (la ventana de la extensión lee del disco la
+  > versión nueva antes de reiniciar: por eso el actualizador ya solo la pone con Chrome cerrado). Para ti, en Chrome,
+  > cuando haya una versión publicada con esto (cuando puedas): en un VOD con grabación, en un tramo silenciado, abre
+  > otro VOD desde la columna de la derecha: desde el primer segundo suena el audio del VOD nuevo, nunca el del
+  > anterior; pon el vídeo a 1,5× (si Twitch lo ofrece): las voces de la grabación suenan normales, no agudas; y,
+  > con Chrome abierto, la ventana de Reswitch dice «Versión X lista» y, tras dejar Chrome cerrado unos 10 minutos (o
+  > al encender el PC) y abrirlo, ya es la nueva.
+  > Queda sin confirmar: si el trabajador de fondo de Chrome lee el `fondo.js` nuevo antes de reiniciar (en la prueba
+  > no se consiguió pararlo). Y dos casos raros sin arreglar: con Chrome siempre en segundo plano («seguir ejecutando
+  > aplicaciones») la versión nueva solo llega al encender el PC; y si se cierra la sesión de Twitch justo mientras la
+  > extensión entra, esa entrada vuelve a guardar el permiso.
 - [ ] Tele, Móvil y Chrome · Suena también la segunda parte de una emisión cuyo audio cambió de formato a mitad (R10)
   > Desde el grabador 2.2.0, lo que llega con otro formato se guarda en otra grabación de la misma emisión (carpeta
   > `…-2`, con `sigue_a`), que no sale en `indice.json`: la app y la extensión ven solo la primera. Hecho cuando, con una grabación de
   > prueba en dos partes, la segunda suena en su sitio en el móvil, la tele y Chrome. Solo si pasa: no se sabe si
   > Twitch lo da así alguna vez.
+- [ ] Chrome · Al salir de un VOD con el reproductor pequeño de Twitch, ¿sigue la grabación?
+  > Lo vio la revisión de la extensión: al ir a otra página, Twitch deja el VOD sonando en la esquina y vuelve el audio
+  > silenciado de Twitch, porque la extensión solo actúa en `/videos/…`. Por decidir si se sigue con la grabación
+  > ahí. Y una pestaña abierta no ve los huecos que el grabador rellena después hasta recargarla (aceptable).
 
 ## Nombre e icono
 
@@ -1231,8 +1250,9 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > La revisión entera lo amplía (R22): también en el móvil son dos funciones; queda una.
 - [x] Interno · Fuera las capturas viejas del repositorio (R19)
   > Hecho cuando `capturas/` no está en git (llevan caras, nombres y un mensaje privado de otras personas).
-  > Quitadas del árbol; `.gitignore` las ignora y el check da MAL si vuelve a entrar algo en `capturas/`. Siguen en la
-  > historia del repositorio: eso es la pregunta 14.
+  > Quitadas del árbol; `.gitignore` las ignora y el check da MAL si vuelve a entrar algo en `capturas/`. Borradas
+  > también de la historia el 2026-12-12 (pregunta 14): `main` y las etiquetas v0.1.0 a v0.5.0 reescritas y subidas a
+  > la fuerza; las releases, intactas.
 - [~] Interno · Publicar con las acciones de GitHub fijadas y la firma aparte del permiso de escribir (R20)
   > Hecho cuando las acciones van por SHA, la compilación no tiene permiso de escritura, las pruebas se pasan antes de
   > compilar, la etiqueta tiene que estar en `main` y la dirección va enmascarada en el registro; probado con
@@ -1275,6 +1295,11 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Al tocar cada parte. Hecho cuando no queda nada de R32.
 - [ ] Interno · Los documentos dicen lo que hay (R33)
   > Hecho cuando `ARQUITECTURA.md` y `HERRAMIENTAS.md` no tienen nada de R33.
+- [ ] PC · Pedir al soporte de GitHub que borre los commits viejos con las capturas
+  > GitHub guarda un tiempo los commits de antes de reescribir la historia: quien tenga su número aún puede abrirlos.
+  > Hecho cuando GitHub contesta que los ha borrado. Para ti (cuando puedas): en support.github.com/contact, con tu
+  > sesión, pide que borren de Mvrex/Reswitch esos commits y sus vistas en caché. Los pasos y la lista de commits están
+  > en `privado/soporte-github-capturas.md` (no va a git).
 
 ## Funciones de Xtra en la tele
 

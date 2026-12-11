@@ -2,8 +2,10 @@
 rem Instala la extension de Chrome de Reswitch y la deja al dia sola.
 rem - Baja la ultima version publicada en GitHub a una carpeta fija (asi Chrome la reconoce como la misma extension y
 rem   conserva su configuracion).
-rem - Crea la tarea de Windows "Reswitch\Actualizar la extension", que cada hora lanza actualizar.ps1 (va dentro de la
-rem   extension): si hay version nueva, la deja en la misma carpeta y Chrome la usa.
+rem - Deja una copia fija de actualizar.ps1 junto a la carpeta y crea la tarea de Windows
+rem   "Reswitch\Actualizar la extension", que la lanza cada 10 minutos: mira en GitHub una vez por hora y, si hay version
+rem   nueva, la pone en la misma carpeta con Chrome cerrado (con Chrome abierto, la deja lista al lado). Lo hace
+rem   actualizar.ps1 -Instalar.
 rem - Siempre guia la carga en Chrome (la extension no esta en la Chrome Web Store: se carga en modo desarrollador).
 setlocal
 set "DESTINO=%LOCALAPPDATA%\AudioVOD\extension"
@@ -16,14 +18,14 @@ echo  Reswitch - instalar la extension de Chrome
 echo  ------------------------------------------
 echo  Descargando la ultima version...
 
-rem Se baja y se descomprime aparte; los archivos los pone actualizar.ps1, siempre igual (el manifiesto el ultimo).
+rem Se baja y se descomprime aparte; los archivos, la copia fija y la tarea los pone actualizar.ps1, siempre igual.
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ErrorActionPreference='Stop';" ^
   "$t = Join-Path $env:TEMP ('reswitch-instalar-' + [guid]::NewGuid()); New-Item -ItemType Directory $t | Out-Null;" ^
   "try {" ^
   "  $zip = Join-Path $t 'extension.zip'; Invoke-WebRequest -UseBasicParsing -Uri $env:URL -OutFile $zip;" ^
   "  Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $t 'nueva'));" ^
-  "  & (Join-Path $t 'nueva\actualizar.ps1') -Desde (Join-Path $t 'nueva') -Destino $env:DESTINO;" ^
+  "  & (Join-Path $t 'nueva\actualizar.ps1') -Desde (Join-Path $t 'nueva') -Destino $env:DESTINO -Instalar;" ^
   "} finally { Remove-Item $t -Recurse -Force -ErrorAction SilentlyContinue };" ^
   "Set-Clipboard -Value $env:DESTINO"
 if errorlevel 1 (
@@ -33,15 +35,6 @@ if errorlevel 1 (
   exit /b 1
 )
 
-rem La tarea que la mantiene al dia (solo para este usuario; no necesita permisos de administrador).
-rem conhost --headless: sin ventana negra cada hora.
-schtasks /create /f /tn "Reswitch\Actualizar la extension" /sc hourly ^
-  /tr "conhost.exe --headless powershell -NoProfile -ExecutionPolicy Bypass -File \"%DESTINO%\actualizar.ps1\"" >nul
-if errorlevel 1 (
-  echo  Aviso: no se pudo crear la tarea que la pone al dia sola. Vuelve a abrir este archivo con cada version nueva.
-) else (
-  echo  Se pondra al dia sola: cada hora mira si hay una version nueva.
-)
 
 echo.
 rem No se da por hecho que esta en Chrome porque exista la carpeta: se pudo quitar de Chrome y dejar la carpeta.
@@ -49,8 +42,8 @@ if "%PRIMERA%"=="0" echo  Ya estaba descargada en este equipo, pero puede que no
 echo  En Chrome se abre ahora la pagina de extensiones. Mira si sale la tarjeta
 echo  "Reswitch - audio recuperado para Twitch" con su interruptor activado:
 echo.
-echo   - Si sale, ya esta. Si Chrome estaba abierto, cierralo del todo y vuelve a abrirlo
-echo     para usar la version nueva.
+echo   - Si sale, ya esta. Si Chrome estaba abierto, la version nueva se pone sola con Chrome
+echo     cerrado: al encender el PC o si lo dejas cerrado unos 10 minutos.
 echo   - Si no sale, cargala una sola vez:
 echo      1. Arriba a la derecha, activa "Modo de desarrollador".
 echo      2. Arriba a la izquierda, pulsa "Cargar descomprimida".

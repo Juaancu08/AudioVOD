@@ -5,15 +5,15 @@
 // podrían leer los scripts de la extensión en Twitch (mundo aislado: la página no llega); no lo leen. También pinta el punto del icono mientras no se haya entrado.
 //
 // Guarda en chrome.storage.local: `acceso` ({estado, cuenta, detalle}, lo que enseñan la ventana y el panel; sin
-// secretos) y `puertas` ({<origen>: {permiso, id, huella, fallo, limite}}: lo de cada servidor, para esta parte; así
+// secretos) y `puertas` ({<origen>: {permiso, dado, id, huella, fallo, limite}}: lo de cada servidor, para esta parte; así
 // probar otra dirección no pierde lo del servidor bueno). La dirección va dentro de la extensión (direccion.js);
 // `servidorAMano` es la del modo escondido de pruebas, y `servidorPendiente`, la dirección para la que la ventana pide
 // permiso a Chrome en ese modo (la ventana se puede cerrar al preguntar; al darlo, se sigue aquí). Estados de
 // `acceso`: dentro, sin_servidor, sin_permiso (falta el permiso de Chrome para esa dirección), sin_sesion, sin_acceso
 // y error.
 //
-// La versión nueva la deja en la carpeta la tarea de Windows del instalador (actualizar.ps1) y Chrome la usa al
-// reiniciarse. No se recarga sola: chrome.runtime.reload() deja bloqueada una extensión descomprimida (comprobado el
+// La versión nueva la pone en la carpeta, con Chrome cerrado, la tarea de Windows del instalador (actualizar.ps1), y
+// Chrome la usa al abrirse. No se recarga sola: chrome.runtime.reload() deja bloqueada una extensión descomprimida (comprobado el
 // 2026-12-08 en Chrome for Testing, también sin cambiar nada) y las pestañas de Twitch abiertas, a medias.
 'use strict';
 importScripts('servidor.js', 'direccion.js');
@@ -25,12 +25,17 @@ const TWITCH = 'https://www.twitch.tv';
 // probar») y un cambio de sesión en Twitch sí lo intentan enseguida, salvo tras un «demasiados intentos».
 const ESPERA_TRAS_FALLO_MS = 10 * 60 * 1000;
 const ESPERA_TRAS_TROZO_MS = 20000;   // una descarga que no responde se corta
+const ESPERA_RESPUESTA_MS = 15000;    // lo mismo con entrar y con las listas
+// Un 401 a un permiso dado hace menos de esto no se arregla entrando otra vez (el servidor rechaza todo): es un fallo,
+// sin gastar el límite de entradas de la casa. La misma regla que la app (AccesoServidor.PERMISO_RECIENTE_MS).
+const PERMISO_RECIENTE_MS = 60000;
 
 let entrando = null;   // la entrada en marcha: los que la necesitan a la vez esperan la misma
 let otraVez = false;   // la sesión cambió durante la entrada en marcha: se entra otra vez al acabar
 
 const leer = claves => new Promise(r => chrome.storage.local.get(claves, r));
 const guardar = d => new Promise(r => chrome.storage.local.set(d, r));
+const plazo = ms => (AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
 
 async function cookie(nombre) {
   try {
@@ -79,9 +84,18 @@ async function ponerAcceso(estado, cuenta, detalle) {
 // Entra en el servidor con la sesión de Twitch de Chrome y devuelve el permiso ('' si no hay). `viejo`: el permiso que
 // acaba de fallar; si otra entrada ya trajo uno nuevo, se usa ese. `forzar`: aunque haga poco que falló.
 async function entrar(viejo, forzar) {
-  const { puerta } = await estadoGuardado();
+  const { base, puerta } = await estadoGuardado();
   if (viejo !== undefined && puerta.permiso && puerta.permiso !== viejo) return puerta.permiso;
   const ahora = Date.now();
+  if (viejo !== undefined && puerta.permiso === viejo && ahora - (puerta.dado || 0) < PERMISO_RECIENTE_MS) {
+    // Se vuelve a leer justo antes de escribir: si otra entrada ya dejó uno nuevo, se usa ese.
+    const { puertas } = await leer({ puertas: {} });
+    const p = puertas[base] || {};
+    if (p.permiso && p.permiso !== viejo) return p.permiso;
+    await cambiarPuerta(base, { permiso: undefined, dado: undefined, fallo: ahora });
+    await ponerAcceso('error', '', 'El servidor no acepta el permiso de este Chrome');
+    return '';
+  }
   const frenado = puerta.limite && ahora - puerta.limite < ESPERA_TRAS_FALLO_MS;
   const reciente = puerta.fallo && ahora - puerta.fallo < ESPERA_TRAS_FALLO_MS;
   if (!entrando && (frenado || (!forzar && reciente))) return '';
@@ -123,17 +137,19 @@ async function hacerEntrada() {
       body: JSON.stringify({ twitch: sesion, aparato }),
       cache: 'no-store',
       credentials: 'omit',
+      signal: plazo(ESPERA_RESPUESTA_MS),
     });
   } catch (e) {
-    return pasajero('No se pudo conectar con el servidor');
+    return pasajero(e && e.name === 'TimeoutError' ? 'El servidor no respondió' : 'No se pudo conectar con el servidor');
   }
   if (r.status === 200) {
-    const d = await r.json();
-    await cambiarPuerta(base, { permiso: d.permiso, id: d.id, huella: marca, fallo: undefined, limite: undefined });
+    let d;
+    try { d = await r.json(); } catch (e) { return pasajero('El servidor no respondió bien'); }
+    await cambiarPuerta(base, { permiso: d.permiso, dado: Date.now(), id: d.id, huella: marca, fallo: undefined, limite: undefined });
     return ponerAcceso('dentro', d.cuenta || login);
   }
   if (r.status === 401 || r.status === 403) {
-    await cambiarPuerta(base, { permiso: undefined, huella: marca, fallo: Date.now() });
+    await cambiarPuerta(base, { permiso: undefined, dado: undefined, huella: marca, fallo: Date.now() });
     return ponerAcceso(r.status === 403 ? 'sin_acceso' : 'sin_sesion', login);
   }
   if (r.status === 404) return pasajero('Tu servidor aún no deja entrar con Twitch');
@@ -142,6 +158,7 @@ async function hacerEntrada() {
 }
 
 // Pide una ruta de las grabaciones (bajo /audio/) con el permiso; si ya no vale, entra otra vez (una sola) y repite.
+// Si el permiso rechazado era de hace menos de un minuto, no entra: cuenta como fallo (entrar).
 async function pedir(ruta, bytes) {
   if (!S.rutaValida(ruta)) return { ok: false, error: 'ruta no válida' };
   const { base, puerta } = await estadoGuardado();
@@ -155,7 +172,7 @@ async function pedir(ruta, bytes) {
         // Las listas cambian; los trozos no (el servidor los deja guardar un año): al saltar en el vídeo no se bajan otra vez.
         cache: ruta.endsWith('.json') ? 'no-store' : 'default',
         credentials: 'omit',
-        signal: bytes && AbortSignal.timeout ? AbortSignal.timeout(ESPERA_TRAS_TROZO_MS) : undefined,
+        signal: plazo(bytes ? ESPERA_TRAS_TROZO_MS : ESPERA_RESPUESTA_MS),
       });
     } catch (e) {
       return { ok: false, error: e && e.name === 'TimeoutError' ? 'la descarga no respondió' : 'sin conexión con el servidor' };
@@ -230,12 +247,22 @@ chrome.storage.onChanged.addListener((cambios, zona) => { if (zona === 'local' &
 if (chrome.permissions && chrome.permissions.onAdded) chrome.permissions.onAdded.addListener(() => { alDarPermiso(); });
 
 // Al entrar en Twitch (o cambiar de cuenta) en este Chrome, se vuelve a entrar con esa sesión; si es la misma con la
-// que ya se entró (Twitch reescribe la cookie para alargarla), no.
-chrome.cookies.onChanged.addListener(({ removed, cookie: c }) => {
-  if (removed || !c || c.name !== 'auth-token' || !/(^|\.)twitch\.tv$/.test(c.domain) || !c.value) return;
+// que ya se entró (Twitch reescribe la cookie para alargarla), no. Al cerrar la sesión se olvida el permiso, como en la
+// app: Chrome avisa con `removed` también al reescribir la cookie (cause «overwrite»), así que eso no cuenta, ni si
+// después sigue estando.
+chrome.cookies.onChanged.addListener(({ removed, cause, cookie: c }) => {
+  if (!c || c.name !== 'auth-token' || !/(^|\.)twitch\.tv$/.test(c.domain)) return;
   (async () => {
     const { base, puerta } = await estadoGuardado();
-    if (!base || puerta.huella === (await huella(c.value))) return;
+    if (!base) return;
+    if (removed) {
+      if (cause === 'overwrite' || await cookie('auth-token')) return;
+      await cambiarPuerta(base, { permiso: undefined, dado: undefined, huella: undefined });
+      await ponerAcceso('sin_sesion');
+      return;
+    }
+    if (!c.value) return;
+    if (puerta.huella === (await huella(c.value))) return;
     if (entrando) otraVez = true;
     entrar(undefined, true);
   })();

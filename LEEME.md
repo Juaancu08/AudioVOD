@@ -41,8 +41,9 @@ pon el servidor en Reswitch ([`docs/MUDANZA.md`](docs/MUDANZA.md)).
 2. Pulsa «Cargar descomprimida» y pega la ruta, que ya está copiada.
 3. Pulsa el icono de Reswitch en la barra de Chrome: te da la bienvenida y entras con tu cuenta de Twitch.
 
-Después se pone al día sola: el instalador deja una tarea de Windows que cada hora baja la versión
-nueva a la misma carpeta, y la extensión la usa. Si alguna vez no llega, vuelve a abrir
+Después se pone al día sola: el instalador deja una tarea de Windows que cada hora mira si hay versión
+nueva y la pone en la misma carpeta con Chrome cerrado (al encender el PC, o si Chrome lleva unos 10 minutos
+cerrado); la extensión la usa al abrir Chrome. Si alguna vez no llega, cierra Chrome y vuelve a abrir
 `instalar-extension.cmd`.
 
 

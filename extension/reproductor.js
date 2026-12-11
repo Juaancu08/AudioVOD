@@ -32,9 +32,8 @@
         variables: { id: vod },
       }),
     });
-    const j = await r.json();
-    const nodos = (((j.data || {}).video || {}).muteInfo || {}).mutedSegmentConnection;
-    return ((nodos && nodos.nodes) || []).map(n => [n.offset, n.duration]);
+    if (!r.ok) throw new Error('Twitch respondió ' + r.status);
+    return L.leerSilenciados(await r.json());
   }
 
   function silenciados(vod) {

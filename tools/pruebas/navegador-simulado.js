@@ -9,11 +9,13 @@ const vm = require('node:vm');
 
 const CODIGO = fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'content.js'), 'utf8');
 const SERVIDOR_JS = fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'servidor.js'), 'utf8');
+const LOGICA_JS = fs.readFileSync(path.join(__dirname, '..', '..', 'extension', 'logica.js'), 'utf8');
 const DT = 1024 / 48000;
 const ANCLA = 62.5;
 // Lo que pide la parte interna de la extensión (fondo.js) por la página: la página manda solo la ruta.
 const SERVIDOR = 'http://servidor-de-prueba/audio';
 const VOD = '1234567890';
+const OTRO_VOD = '1234567891';   // otro VOD del mismo canal, con su grabación en otra carpeta
 
 // Una grabación de 5 trozos de 32 s (1500 tramas) sin el tercero: hueco del segundo 64 al 96 del VOD.
 function grabacion(faltan = [2]) {
@@ -37,6 +39,7 @@ function rangos(lista) {
 }
 
 // `opciones.retener`: los trozos no llegan hasta que la prueba los suelta (`soltar(nombre)`), como con un servidor lejos.
+// `opciones.sinFormato`: el navegador no puede reproducir AAC.
 function navegador(info, opciones = {}) {
   const pedidos = [];
   const retenidos = new Map();  // nombre del trozo -> lo que lo entrega
@@ -73,7 +76,7 @@ function navegador(info, opciones = {}) {
   }
 
   class MediaSource {
-    static isTypeSupported() { return true; }
+    static isTypeSupported() { return !opciones.sinFormato; }
     constructor() { this.readyState = 'open'; }
     addEventListener(ev, fn) { if (ev === 'sourceopen') queueMicrotask(fn); }
     addSourceBuffer() { return new SourceBuffer(); }
@@ -113,9 +116,11 @@ function navegador(info, opciones = {}) {
     pedidos.push(url);
     const nombre = url.slice(url.lastIndexOf('/') + 1);
     if (url === SERVIDOR + '/indice.json') {
-      return respuesta({ grabaciones: [{ canal: 'canal', carpeta: '2026-12-07', vod_id: VOD, en_directo: false }] });
+      return respuesta({ grabaciones: [{ canal: 'canal', carpeta: '2026-12-07', vod_id: VOD, en_directo: false },
+        { canal: 'canal', carpeta: '2026-12-08', vod_id: OTRO_VOD, en_directo: false }] });
     }
     if (nombre === 'info.json') return respuesta(info);
+    if (url.includes('/2026-12-08/')) return new Promise(() => {});   // la del otro VOD tarda: no llega en la prueba
     const trozo = info.trozos.find(t => t[0] === nombre);
     if (!trozo) return { ok: false, status: 404 };
     const r = { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(trozo[2]) };
@@ -151,10 +156,11 @@ function navegador(info, opciones = {}) {
     addEventListener() {},
   };
 
+  const lugar = { pathname: '/videos/' + VOD };
   const contexto = {
     console: { warn() {}, log() {} },
     document: documento,
-    location: { pathname: '/videos/' + VOD },
+    location: lugar,
     fetch: () => { throw new Error('la página no pide nada al servidor: lo pide fondo.js'); }, Audio, MediaSource, AudioContext, AbortController,
     URL: { createObjectURL: () => 'blob:audio', revokeObjectURL() {} },
     // Los plazos de las descargas retenidas no deben dejar la prueba abierta al acabar.
@@ -174,7 +180,8 @@ function navegador(info, opciones = {}) {
   contexto.window = contexto;
   contexto.addEventListener = () => {};
   vm.createContext(contexto);
-  vm.runInContext(SERVIDOR_JS, contexto, { filename: 'servidor.js' });
+  vm.runInContext(SERVIDOR_JS, contexto, { filename: 'servidor.js' });   // en el orden del manifiesto
+  vm.runInContext(LOGICA_JS, contexto, { filename: 'logica.js' });
   vm.runInContext(CODIGO, contexto, { filename: 'content.js' });
 
   const esperar = () => new Promise(r => setImmediate(r));
@@ -212,8 +219,18 @@ function navegador(info, opciones = {}) {
     for (let i = 0; i < 20; i++) await esperar();
   }
   const retenidosAhora = () => [...retenidos.keys()];
+  // Twitch pasa a otro VOD sin recargar la página y con el mismo <video>: cambia la dirección y el vídeo avisa (sin
+  // mover el reloj de la extensión, que es lo que tarda hasta 1 s).
+  async function cambiarDeVod(id, t) {
+    lugar.pathname = '/videos/' + id;
+    video.currentTime = t;
+    for (const ev of ['play', 'playing']) {
+      for (const f of escuchasVideo[ev] || []) f();
+      for (let i = 0; i < 20; i++) await esperar();
+    }
+  }
   return { video, audios, anexados, pedidos, ganancias, constantes, documento, estado, irA, tic, esperar, soltar, saltarA,
-    buscando, encontrado, retenidosAhora };
+    buscando, encontrado, retenidosAhora, cambiarDeVod, OTRO_VOD };
 }
 
 async function arrancar(info, opciones) {

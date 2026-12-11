@@ -24,17 +24,21 @@ function montar({ direccion = 'https://mi-servidor.org', cuenta = 'ses-yo', logi
   const almacen = { ...guardado };
   const cookies = { 'auth-token': cuenta, login };
   const pedidos = [];
+  // El reloj de fondo.js: lo mueve la prueba (un permiso caduca con el tiempo).
+  const reloj = { ahora: 1_800_000_000_000 };
+  class Fecha extends Date { static now() { return reloj.ahora; } }
   const servidor = {
     permisos: new Set(),
     entradas: 0,
     siguienteId: 1,
-    caducar() { this.permisos.clear(); },
+    caducar() { this.permisos.clear(); reloj.ahora += 2 * 60_000; },
   };
   const escuchas = { mensaje: null, instalada: [], arranque: [], almacen: [], cookies: [] };
 
   async function fetch(url, opciones = {}) {
     const cab = opciones.headers || {};
-    pedidos.push({ url, metodo: opciones.method || 'GET', permiso: cab.Authorization || null, cuerpo: opciones.body || null });
+    pedidos.push({ url, metodo: opciones.method || 'GET', permiso: cab.Authorization || null, cuerpo: opciones.body || null,
+      plazo: !!opciones.signal });
     const u = new URL(url);
     const json = (codigo, d) => ({ ok: codigo < 300, status: codigo, json: async () => d });
     if (u.pathname === '/entrar') {
@@ -48,6 +52,7 @@ function montar({ direccion = 'https://mi-servidor.org', cuenta = 'ses-yo', logi
       return json(200, { permiso, id: d.aparato.id || 'ap' + servidor.siguienteId++, cuenta: 'yo' });
     }
     if (!u.pathname.startsWith('/audio/')) return json(404, null);
+    if (servidor.alPedirAudio) { const f = servidor.alPedirAudio; servidor.alPedirAudio = null; f(); }
     if (!servidor.permisos.has(String(cab.Authorization).replace('Bearer ', ''))) return json(401, null);
     if (u.pathname === '/audio/indice.json') return json(200, { grabaciones: [{ canal: 'canal', carpeta: 'c1', vod_id: '1' }] });
     if (u.pathname.endsWith('.aac')) return { ok: true, status: 200, arrayBuffer: async () => new Uint8Array([0, 1, 2, 250, 255]).buffer };
@@ -77,6 +82,7 @@ function montar({ direccion = 'https://mi-servidor.org', cuenta = 'ses-yo', logi
     },
     cookies: {
       get: async ({ name }) => (cookies[name] == null ? null : { name, value: cookies[name] }),
+      remove: async ({ name }) => { delete cookies[name]; },
       onChanged: { addListener: f => escuchas.cookies.push(f) },
     },
     runtime: {
@@ -89,7 +95,7 @@ function montar({ direccion = 'https://mi-servidor.org', cuenta = 'ses-yo', logi
     action: { setBadgeBackgroundColor() {}, setBadgeText() {}, setTitle() {} },
   };
   const ctx = vm.createContext({ chrome, fetch, console: { warn() {}, log() {}, error() {} }, URL, btoa, atob, Uint8Array,
-    Promise, JSON, Object, String, Math, Array, Set, Map, Error, setTimeout, clearTimeout, Date,
+    Promise, JSON, Object, String, Math, Array, Set, Map, Error, setTimeout, clearTimeout, Date: Fecha,
     crypto: globalThis.crypto, TextEncoder, AbortSignal });
   ctx.self = ctx;
   ctx.importScripts = (...archivos) => {
@@ -103,7 +109,7 @@ function montar({ direccion = 'https://mi-servidor.org', cuenta = 'ses-yo', logi
     const asincrono = escuchas.mensaje(msj, desde, res);
     if (asincrono !== true) res(undefined);
   });
-  return { almacen, cookies, pedidos, servidor, mandar, escuchas };
+  return { almacen, cookies, pedidos, servidor, mandar, escuchas, reloj };
 }
 
 test('con la cookie de una cuenta admitida, entra y pide el índice con su permiso', async () => {
@@ -363,4 +369,89 @@ test('modo de pruebas: al dar Chrome el permiso para la dirección pendiente, se
   assert.equal(r.estado, 'dentro');
   assert.equal(m.almacen.servidorAMano, 'https://mi-servidor.org');
   assert.equal(m.almacen.servidorPendiente, undefined);
+});
+
+// R18: si el servidor rechaza un permiso que acaba de dar (la puerta y Caddy no se entienden, la hora mal…), volver a
+// entrar no lo arregla y cada entrada cuenta en el límite de toda la casa. La regla de la app: un 401 a un permiso de
+// menos de un minuto cuenta como fallo.
+test('con un servidor que rechaza todo permiso, cinco pedidos seguidos entran una sola vez', async () => {
+  const m = montar();
+  m.servidor.permisos.add = () => {};   // el servidor da permisos que nunca valen
+  for (let i = 0; i < 5; i++) {
+    const r = await m.mandar({ tipo: 'pedir', ruta: 'canal/c1/00001.aac', bytes: true });
+    assert.equal(r.ok, false);
+  }
+  assert.equal(m.servidor.entradas, 1);
+  assert.equal(m.almacen.acceso.estado, 'error');
+  assert.equal(m.almacen.puertas['https://mi-servidor.org'].permiso, undefined, 'el permiso que no vale se olvida');
+});
+
+test('un 401 a un permiso de hace más de un minuto sí vuelve a entrar', async () => {
+  const m = montar();
+  await m.mandar({ tipo: 'pedir', ruta: 'indice.json' });
+  m.servidor.permisos.clear();
+  m.reloj.ahora += 61_000;
+  const r = await m.mandar({ tipo: 'pedir', ruta: 'indice.json' });
+  assert.equal(r.ok, true);
+  assert.equal(m.servidor.entradas, 2);
+});
+
+// R31: al cerrar la sesión de Twitch en este Chrome se olvida el permiso, como en la app. Chrome avisa con «removed»
+// también cuando reescribe la cookie: entonces la cookie sigue ahí y no se olvida nada.
+test('al cerrar la sesión de Twitch se olvida el permiso; al reescribir la cookie, no', async () => {
+  const m = montar();
+  await m.mandar({ tipo: 'pedir', ruta: 'indice.json' });
+  const avisar = removed => m.escuchas.cookies.forEach(f => f({ removed, cookie: { name: 'auth-token', value: 'ses-yo', domain: '.twitch.tv' } }));
+  avisar(true);
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(m.almacen.puertas['https://mi-servidor.org'].permiso, 'permiso-1', 'la cookie sigue: era una reescritura');
+  delete m.cookies['auth-token'];
+  avisar(true);
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(m.almacen.puertas['https://mi-servidor.org'].permiso, undefined);
+  assert.equal(m.almacen.acceso.estado, 'sin_sesion');
+  const r = await m.mandar({ tipo: 'pedir', ruta: 'indice.json' });
+  assert.equal(r.ok, false);
+  assert.equal(m.servidor.entradas, 1, 'sin sesión no entra');
+});
+
+// R31: entrar y las listas también tienen plazo (antes, solo los trozos): un servidor que acepta y no contesta no deja
+// la ventana en «Conectando…» ni el VOD en «Buscando la grabación…» hasta que Chrome para la parte interna.
+test('entrar, las listas y los trozos van con plazo', async () => {
+  const m = montar();
+  await m.mandar({ tipo: 'pedir', ruta: 'indice.json' });
+  await m.mandar({ tipo: 'pedir', ruta: 'canal/c1/00001.aac', bytes: true });
+  assert.equal(m.pedidos.length, 3);
+  assert.ok(m.pedidos.every(p => p.plazo), JSON.stringify(m.pedidos.map(p => [p.url, p.plazo])));
+});
+
+test('con un servidor que rechaza todo permiso, cinco pedidos a la vez entran una sola vez', async () => {
+  const m = montar();
+  m.servidor.permisos.add = () => {};
+  const r = await Promise.all([1, 2, 3, 4, 5].map(() => m.mandar({ tipo: 'pedir', ruta: 'canal/c1/00001.aac', bytes: true })));
+  assert.ok(r.every(x => !x.ok));
+  assert.equal(m.servidor.entradas, 1);
+});
+
+test('la regla del minuto no borra un permiso nuevo que trajo otra entrada mientras tanto', async () => {
+  const m = montar();
+  await m.mandar({ tipo: 'pedir', ruta: 'indice.json' });
+  m.servidor.permisos.clear();   // el permiso-1, recién dado, deja de valer
+  // Mientras el servidor contesta 401 al viejo, una entrada por cambio de sesión deja otro permiso que sí vale.
+  m.servidor.alPedirAudio = () => {
+    const p = m.almacen.puertas;
+    m.almacen.puertas = { ...p, 'https://mi-servidor.org': { ...p['https://mi-servidor.org'], permiso: 'permiso-9', dado: m.reloj.ahora } };
+    m.servidor.permisos.add('permiso-9');
+  };
+  await m.mandar({ tipo: 'pedir', ruta: 'indice.json' });
+  assert.equal(m.almacen.puertas['https://mi-servidor.org'].permiso, 'permiso-9');
+});
+
+test('al reescribir Chrome la cookie (cause «overwrite») no se olvida el permiso aunque aún no esté la nueva', async () => {
+  const m = montar();
+  await m.mandar({ tipo: 'pedir', ruta: 'indice.json' });
+  delete m.cookies['auth-token'];   // entre el aviso de quitar y el de poner
+  m.escuchas.cookies.forEach(f => f({ removed: true, cause: 'overwrite', cookie: { name: 'auth-token', value: 'ses-yo', domain: '.twitch.tv' } }));
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(m.almacen.puertas['https://mi-servidor.org'].permiso, 'permiso-1');
 });

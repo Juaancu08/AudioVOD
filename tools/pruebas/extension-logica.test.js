@@ -38,14 +38,18 @@ test('la leyenda cuenta tramos y minutos, en singular y plural', () => {
 });
 
 test('el panel: apagado, sin servidor y sonando la grabación', () => {
-  const a = L.panel({ estado: 'apagado' }, { activo: false, servidor: 'x' });
+  const a = L.panel({ estado: 'apagado' }, { activo: false });
   assert.strictEqual(a.titular, 'Suena el audio de Twitch');
   // Apagado no se cruza nada con la grabación: no se puede culpar al servidor de lo que sí grabó.
   assert.strictEqual(a.conTramos, false);
-  const s = L.panel({ estado: 'sin_servidor' }, { activo: true, servidor: '' });
-  assert.strictEqual(s.titular, 'Falta conectar el servidor');
+  // El texto de «sin servidor» es el de fondo.js (ReswitchServidor.textoAcceso), que content.js pasa en su detalle: la
+  // dirección va dentro de la extensión y no se puede poner en el icono.
+  const s = L.panel({ estado: 'sin_servidor', detalle: 'Esta copia de Reswitch no trae la dirección del servidor' }, { activo: true });
+  assert.strictEqual(s.titular, 'Sin servidor');
+  assert.strictEqual(s.detalle, 'Esta copia de Reswitch no trae la dirección del servidor.');
+  assert.ok(!/icono/.test(s.detalle));
   assert.strictEqual(s.tono, 'mal');
-  const p = L.panel({ estado: 'lista', modo: 'propio', pausado: false, exacta: true }, { activo: true, servidor: 'x' });
+  const p = L.panel({ estado: 'lista', modo: 'propio', pausado: false, exacta: true }, { activo: true });
   assert.strictEqual(p.titular, 'Suena tu grabación');
   assert.strictEqual(p.tono, 'bien');
   assert.strictEqual(p.suena, true);
@@ -53,7 +57,7 @@ test('el panel: apagado, sin servidor y sonando la grabación', () => {
 });
 
 test('el panel: en pausa, tramo sin grabación, falta un clic y reintentando', () => {
-  const cfg = { activo: true, servidor: 'x' };
+  const cfg = { activo: true };
   assert.strictEqual(L.panel({ estado: 'lista', modo: 'propio', pausado: true, exacta: true }, cfg).titular, 'Tu grabación, en pausa');
   assert.strictEqual(L.panel({ estado: 'lista', modo: 'original', exacta: true }, cfg).titular, 'Tramo sin grabación');
   assert.strictEqual(L.panel({ estado: 'lista', faltaClic: true, exacta: true }, cfg).titular, 'Falta un clic en la página');
@@ -64,7 +68,7 @@ test('el panel: en pausa, tramo sin grabación, falta un clic y reintentando', (
 });
 
 test('el panel: los demás estados de content.js y las notas de directo y sincronía', () => {
-  const cfg = { activo: true, servidor: 'x' };
+  const cfg = { activo: true };
   assert.strictEqual(L.panel({ estado: 'buscando' }, cfg).titular, 'Buscando la grabación…');
   assert.strictEqual(L.panel({ estado: 'sin_grabacion' }, cfg).titular, 'Sin grabación de este VOD');
   assert.strictEqual(L.panel({ estado: 'sin_desfase' }, cfg).titular, 'Preparando la grabación…');
@@ -79,4 +83,34 @@ test('el VOD de cada miniatura sale de su enlace', () => {
   assert.strictEqual(L.idDeEnlace('https://www.twitch.tv/videos/2290418813?t=1h'), '2290418813');
   assert.strictEqual(L.idDeEnlace('/nocheslargas/clip/Algo'), null);
   assert.strictEqual(L.idDeEnlace(null), null);
+});
+
+// La misma regla que la app (ListasHls.audio, con el mismo caso en ListasHlsTest.mismaReglaQueLaExtension): un trozo
+// que empieza unos milésimos antes del segundo 0 se queda; lo de antes del VOD y lo solapado se salta.
+test('los trozos se colocan con la regla de la app: 50 ms de margen, sin lo de antes del VOD ni lo solapado', () => {
+  const dt = 1024 / 48000;
+  const ancla = 62.5;
+  const trozos = [
+    ['00000.aac', ancla - 64, 1500],          // antes del VOD
+    ['00001.aac', ancla - 0.02, 1500],        // 20 ms antes del segundo 0: redondeo, se queda
+    ['00002.aac', ancla + 31.98 - 10, 1500],  // se pisa 10 s con el anterior: se salta
+    ['00003.aac', ancla + 31.98, 1500],
+  ];
+  const c = plano(L.colocarTrozos(trozos, ancla, dt));
+  assert.deepStrictEqual(c.map(t => t.f), ['00001.aac', '00003.aac']);
+  assert.ok(Math.abs(c[0].ini + 0.02) < 1e-9);
+  assert.ok(Math.abs(c[1].ini - 31.98) < 1e-9);
+  assert.ok(Math.abs(c[1].fin - (31.98 + 32)) < 1e-9);
+  assert.deepStrictEqual(plano(L.colocarTrozos([['00000.aac', ancla, 0]], ancla, dt)), [], 'un trozo vacío no cuenta');
+});
+
+// Si Twitch contesta con un error (la consulta cambió, el VOD ya no existe), no se da por hecho que no silenció nada:
+// se lanza un error y reproductor.js vuelve a preguntar pasado un minuto.
+test('los tramos silenciados salen de la respuesta de Twitch; con un error, se reintenta', () => {
+  const ok = { data: { video: { muteInfo: { mutedSegmentConnection: { nodes: [{ offset: 120, duration: 360 }] } } } } };
+  assert.deepStrictEqual(plano(L.leerSilenciados(ok)), [[120, 360]]);
+  assert.deepStrictEqual(plano(L.leerSilenciados({ data: { video: { muteInfo: null } } })), []);
+  assert.throws(() => L.leerSilenciados({ errors: [{ message: 'PersistedQueryNotFound' }] }));
+  assert.throws(() => L.leerSilenciados({ data: { video: null } }));
+  assert.throws(() => L.leerSilenciados(null));
 });

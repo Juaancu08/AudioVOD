@@ -136,8 +136,8 @@ Después:
   desde Ajustes («Buscar versión nueva ahora»).
   Tras instalarse, se vuelve a abrir a mano (Android no deja que se abra sola). La 0.4.0 y anteriores aún no lo hacen:
   la primera versión con esto se pone desde Ajustes o por adb.
-- **Extensión:** avisa en su ventana; se actualiza abriendo `instalar-extension.cmd` y pulsando recargar en
-  `chrome://extensions`.
+- **Extensión:** se pone al día sola con Chrome cerrado (la tarea de Windows, cada 10 minutos); la ventana avisa con
+  «Versión X lista» mientras espera. A mano: cerrar Chrome y abrir `instalar-extension.cmd`.
 
 ## Instalar en la tele y el Chromecast
 
@@ -230,9 +230,12 @@ viejas. Nada de esto va a git: se compila, se copia el APK fuera y se deja todo 
   probar que Chrome toma una versión nueva de la carpeta al reiniciarse: Chrome for Testing (la versión de pruebas de
   Google, que sí admite `--load-extension`), bajado a una carpeta temporal y borrado al acabar. Allí también se vio que
   `chrome.runtime.reload()` deja la extensión bloqueada, aunque no cambie nada.
-- **Instalador de la extensión:** `extension/actualizar.ps1 -Destino <carpeta de pruebas>` (nunca la carpeta de verdad,
-  `%LOCALAPPDATA%\AudioVOD\extension`, de la que carga el Chrome del usuario); la tarea, con otro nombre y la misma
-  carpeta de pruebas, y se borra al acabar. `instalar-extension.cmd` entero no se lanza en este equipo: abre el Chrome
+- **Instalador de la extensión:** lo automático, `tools/pruebas/test_actualizar_extension.py` (lo lanza el check: el
+  PowerShell de Windows sobre carpetas de prueba, sin red y sin tarea, con `-SinTarea` y `-Navegador` para fingir
+  Chrome abierto o cerrado). A mano, `extension/actualizar.ps1 -Destino <carpeta de pruebas>` (nunca la carpeta de
+  verdad, `%LOCALAPPDATA%\AudioVOD\extension`, de la que carga el Chrome del usuario, ni `-Instalar` sin `-SinTarea`:
+  crearía la tarea de verdad); una tarea de prueba, con otro nombre, y se borra al acabar (también su carpeta en el
+  Programador de tareas). `instalar-extension.cmd` entero no se lanza en este equipo: abre el Chrome
   del usuario.
 - **El permiso de instalar:** una instalación nueva por adb no lo tiene; `adb shell appops set com.mvrex.reswitch
   REQUEST_INSTALL_PACKAGES allow` lo da sin pasar por la pantalla.

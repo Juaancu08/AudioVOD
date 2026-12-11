@@ -41,9 +41,8 @@ var ReswitchLogica = (() => {
     const r = (tono, titular, detalle, extra) =>
       Object.assign({ tono, titular, detalle: detalle || '', suena: false, propio: false, conTramos: false }, extra);
     if (!cfg.activo) return r('neutro', 'Suena el audio de Twitch', 'En todos los VOD, hasta que vuelvas a encender tu grabación aquí abajo.');
-    if (e.estado === 'sin_servidor') {
-      return r('mal', 'Falta conectar el servidor', 'Ponlo en el icono de Reswitch de la barra de Chrome.');
-    }
+    // El texto, el de fondo.js (ReswitchServidor.textoAcceso), que content.js trae en `detalle`.
+    if (e.estado === 'sin_servidor') return r('mal', 'Sin servidor', e.detalle ? e.detalle + '.' : '');
     switch (e.estado) {
       case 'buscando': return r('neutro', 'Buscando la grabación…');
       case 'sin_grabacion': return r('neutro', 'Sin grabación de este VOD', 'Tu servidor no grabó ese directo. Suena el audio de Twitch.');
@@ -75,10 +74,36 @@ var ReswitchLogica = (() => {
     return p;
   }
 
+  // Coloca los trozos de info.json ([nombre, marca, tramas]) en el tiempo del VOD (marca − ancla), en el orden en que
+  // vienen. La misma regla que la app (ListasHls.audio): se tolera que un trozo empiece hasta 50 ms antes del sitio
+  // libre (redondeos de la marca; Chrome recorta lo de antes del segundo 0) y se salta lo anterior al VOD y lo solapado.
+  const TOLERANCIA = 0.05;
+  function colocarTrozos(trozos, ancla, dt) {
+    const res = [];
+    let cursor = 0;
+    for (const [f, marca, tramas] of trozos || []) {
+      const ini = marca - ancla;
+      const dur = tramas * dt;
+      if (!(dur > 0) || ini < cursor - TOLERANCIA) continue;   // anterior al inicio del VOD o solapado
+      res.push({ f, ini, fin: ini + dur });
+      cursor = (ini - cursor > 0.02 ? ini : cursor) + dur;   // como el cursor de la lista HLS de la app
+    }
+    return res;
+  }
+
+  // Los tramos que Twitch silenció ([inicio, duración]) de la respuesta de su consulta. Si no trae el vídeo (un error de
+  // Twitch, el VOD borrado), lanza un error: así no se da por hecho que no silenció nada, y se vuelve a preguntar.
+  function leerSilenciados(j) {
+    const video = j && j.data && j.data.video;
+    if (!video) throw new Error('Twitch no dio los tramos silenciados');
+    const c = video.muteInfo && video.muteInfo.mutedSegmentConnection;
+    return ((c && c.nodes) || []).map(n => [n.offset, n.duration]);
+  }
+
   function idDeEnlace(href) {
     const m = String(href || '').match(/\/videos\/(\d+)/);
     return m ? m[1] : null;
   }
 
-  return { cruzar, leyenda, panel, idDeEnlace };
+  return { cruzar, leyenda, panel, colocarTrozos, leerSilenciados, idDeEnlace };
 })();

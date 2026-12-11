@@ -38,8 +38,8 @@
       ],
       "js": [
         "servidor.js",
-        "content.js",
         "logica.js",
+        "content.js",
         "reproductor.js",
         "listas.js"
       ],

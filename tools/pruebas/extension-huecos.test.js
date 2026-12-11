@@ -7,7 +7,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { grabacion, arrancar } = require('./navegador-simulado');
+const { grabacion, arrancar, navegador } = require('./navegador-simulado');
 
 test('en el hueco suena Twitch y al acabar vuelve la grabación, sincronizada', async () => {
   const n = await arrancar(grabacion());
@@ -63,4 +63,14 @@ test('una grabación que empieza tarde: antes de su primer trozo suena Twitch', 
   await n.irA(25);
   assert.equal(n.estado().modo, 'propio');
   assert.equal(n.audios[0].currentTime, 25);
+});
+
+// R31: si el navegador no puede con el formato de la grabación, el panel lo dice (antes se pisaba con «lista» y decía
+// «Cargando audio…» para siempre).
+test('sin el formato de la grabación, queda el error y no «lista»', async () => {
+  const n = navegador(grabacion(), { sinFormato: true });
+  for (let i = 0; i < 20; i++) await n.esperar();
+  const e = n.estado();
+  assert.equal(e.estado, 'error');
+  assert.match(e.detalle, /no puede reproducir el formato/);
 });

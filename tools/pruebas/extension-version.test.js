@@ -69,3 +69,13 @@ test('comparar versiones por número, no por texto', () => {
   assert.strictEqual(V.masNueva('v0.4.0', '0.4.0'), false);
   assert.strictEqual(V.masNueva('0.4.0', '0.4.1'), false);
 });
+
+// La ventana dice «Versión X lista» con la que la tarea de Windows ya bajó: la que espera al lado (pendiente.json) o,
+// si la puso el actualizador viejo directamente en la carpeta, la del manifiesto de la carpeta.
+test('la versión lista: la que espera o la de la carpeta, si es más nueva que la que se usa', () => {
+  assert.strictEqual(V.versionLista('0.6.0', '0.5.0', '0.5.0'), '0.6.0');
+  assert.strictEqual(V.versionLista('', '0.6.0', '0.5.0'), '0.6.0', 'puesta por el actualizador viejo');
+  assert.strictEqual(V.versionLista('0.6.0', '0.7.0', '0.5.0'), '0.7.0', 'la más nueva');
+  assert.strictEqual(V.versionLista('0.5.0', '0.5.0', '0.5.0'), null);
+  assert.strictEqual(V.versionLista('', '', '0.5.0'), null);
+});

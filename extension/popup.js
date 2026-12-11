@@ -216,18 +216,25 @@ $('copiar').addEventListener('click', () => {
 // Lo que tiene lógica (comparar y mirar la última, también sin el cupo de GitHub), en version.js.
 const V = ReswitchVersion;
 
-async function buscarVersion() {
+// El número de versión de un archivo de la carpeta de la extensión (lo que se elige con él, en V.versionLista).
+async function leerDeLaCarpeta(archivo) {
   try {
-    // Ya descargada en la carpeta (por la tarea de Windows): Chrome la usa al reiniciarse.
-    const enCarpeta = (await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).json()).version;
-    if (enCarpeta && V.masNueva(enCarpeta, chrome.runtime.getManifest().version)) {
-      $('nuevaTitulo').textContent = 'Versión ' + enCarpeta + ' lista';
-      $('nuevaTexto').textContent = 'Cierra Chrome del todo y vuelve a abrirlo para usarla.';
-      $('nueva').removeAttribute('href');
-      $('nueva').hidden = false;
-      return;
-    }
-  } catch (e) { /* sin el manifiesto de la carpeta: se mira en GitHub */ }
+    return (await (await fetch(chrome.runtime.getURL(archivo), { cache: 'no-store' })).json()).version || '';
+  } catch (e) {
+    return '';   // no está
+  }
+}
+
+async function buscarVersion() {
+  const enUso = chrome.runtime.getManifest().version;
+  const lista = V.versionLista(await leerDeLaCarpeta('pendiente.json'), await leerDeLaCarpeta('manifest.json'), enUso);
+  if (lista) {
+    $('nuevaTitulo').textContent = 'Versión ' + lista + ' lista';
+    $('nuevaTexto').textContent = 'Se pone sola con Chrome cerrado: al encender el PC o si lo dejas cerrado unos 10 minutos.';
+    $('nueva').removeAttribute('href');
+    $('nueva').hidden = false;
+    return;
+  }
   // Se mira como mucho una vez cada 6 horas; entre medias se usa lo último que se supo. Si no se pudo mirar, se vuelve a
   // probar al abrir la ventana otra vez.
   const { ultimaVersion } = await chrome.storage.local.get('ultimaVersion');

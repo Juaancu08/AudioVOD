@@ -51,5 +51,14 @@ var ReswitchVersion = (() => {
     }
   }
 
-  return { REPOSITORIO, MOTIVO_CUPO, MOTIVO_CONEXION, masNueva, numeroDeEnlace, buscar };
+  // La versión que la tarea de Windows ya bajó, si es más nueva que la que se usa: la que espera al lado a que se
+  // cierre Chrome (pendiente.json) o, si la puso el actualizador viejo directamente en la carpeta (antes de que la tarea
+  // pasara a la copia fija), la del manifiesto de la carpeta. Esa segunda sobra cuando todos los PC tengan la copia fija.
+  function versionLista(pendiente, enCarpeta, enUso) {
+    const nuevas = [pendiente, enCarpeta].filter(v => v && masNueva(v, enUso));
+    if (!nuevas.length) return null;
+    return nuevas.reduce((a, b) => (masNueva(b, a) ? b : a));
+  }
+
+  return { REPOSITORIO, MOTIVO_CUPO, MOTIVO_CONEXION, masNueva, numeroDeEnlace, buscar, versionLista };
 })();
