@@ -303,6 +303,9 @@ de Móvil nuevo 38.
    **Visto bueno del ayudante mientras dormías (2026-12-11), provisional: cámbialo si no te gusta.** Con a–i se
    programó la primera mitad del lote 2. En 10c, desde que «Audio completo» solo sale si no falta ningún tramo, la
    hoja se abre siempre desde su botón (la tuerca y la velocidad); la insignia es un atajo más.
+   **También provisional, decidido por el ayudante (2026-12-11):** de pie y con los botones a la vista, los avisos
+   («Sigues donde lo dejaste», «Sin conexión con tu servidor») van debajo de la raya de la información, encima del
+   chat, sin tapar título, canal, insignia ni leyenda (en la lámina, encima del título). Tumbado, como en la lámina.
 11. Decidido provisionalmente por el ayudante en el lote «Arreglos pequeños y limpieza de la lista» (dormías; cámbialo
    si no te gusta): sin conexión con el servidor, el Inicio de la tele ya no enseña el bloque «Sin conexión con el
    servidor» encima de «Populares»; lo dice solo el indicador de la cabecera y, sin vídeo en la portada, la portada con
@@ -819,8 +822,12 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   >   no se pudo medir** en el móvil virtual: la grabación de prueba sale de la pista de solo audio del VOD, que Twitch
   >   codifica distinto que el audio del vídeo, y `medir-sincronia.js` no encuentra sonidos iguales. El camino del
   >   audio es el mismo que midió la tele en el lote 1 (−0,1 a −0,4 ms); falta medirlo con el servidor de verdad y tu
-  >   cuenta (cuando puedas). Para el lote 3: los botones de la notificación y de los auriculares saltan con lo de
-  >   Xtra (`AvodMovil.saltar`), no con el motor; al quitar los enganches de `AvodMovil`, que pasen por él.
+  >   cuenta (cuando puedas). El chat del reproductor (tele y móvil) va con el aspecto de la lámina (`AspectoChat`):
+  >   Inter, nombres en negrita, márgenes y los resaltes en el morado del tema (las menciones, en su rojo); la caja para escribir en el chat de un
+  >   directo es la de Xtra y solo sale con sesión de Twitch: en el móvil virtual no hay sesión de verdad y no se pudo
+  >   ver (cuando puedas: con tu cuenta, abre un directo y mira que la caja sale debajo del chat). Para el lote 3: los
+  >   botones de la notificación y de los auriculares saltan con lo de Xtra (`AvodMovil.saltar`), no con el motor; al
+  >   quitar los enganches de `AvodMovil`, que pasen por él.
   > - Lo que se desvía de Xtra: `ExoPlayerFragment` y `PlayerFragment` (la pantalla del reproductor); su servicio,
   >   su ventana flotante y sus diálogos siguen. Con cuidado: R8 (se prueba la versión final), la memoria del servicio
   >   en el Chromecast y el reproductor pequeño, que en Xtra vive dentro de `PlayerFragment`.
@@ -879,11 +886,13 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > min recuperado». Para ti, en el Chromecast y el móvil: en un VOD al que le falte grabación de algún tramo
   > silenciado no sale «Audio completo» ni en la portada ni arriba en el reproductor; en uno grabado entero, sí
   > (cuando puedas).
-- [ ] Tele y móvil · Con el servidor caído al abrir un vídeo, la leyenda no da todos los tramos por recuperados
+- [~] Tele y móvil · Con el servidor caído al abrir un vídeo, la leyenda no da todos los tramos por recuperados
   > Visto en el lote 2a (2026-12-11): si el servidor no responde al abrir un VOD que tiene grabación, el motor no
-  > conoce los huecos de la grabación y pinta todos los tramos en morado («13 tramos silenciados recuperados»), aunque
-  > suena Twitch. Hecho cuando, sin servidor, los tramos salen como sin grabación (o sin color) y la leyenda no dice
-  > «recuperados». Pasa igual en la tele.
+  > conoce los huecos de la grabación y pintaba todos los tramos en morado («13 tramos silenciados recuperados»),
+  > aunque sonaba Twitch. Arreglado en el mismo lote (pedido por el ayudante): sin el audio del servidor (no responde
+  > al abrir o se cae a mitad) ningún tramo cuenta como recuperado, en la tele y el móvil. Probado en el móvil virtual
+  > con la puerta de pruebas parada: «Audio de Twitch», los tramos en rojo y «13 tramos silenciados sin grabación».
+  > Para ti, cuando pase de verdad: la barra y la leyenda no dicen «recuperados» si el servidor no contesta.
 - [ ] Móvil · Un clip abierto desde un enlace sale sin título ni canal
   > Visto en el lote 2a: al abrir `clips.twitch.tv/…`, Xtra pasa el clip sin título ni canal y el reproductor solo
   > puede decir «Clip». Hecho cuando el reproductor pide sus datos a Twitch y enseña título, canal y fecha.

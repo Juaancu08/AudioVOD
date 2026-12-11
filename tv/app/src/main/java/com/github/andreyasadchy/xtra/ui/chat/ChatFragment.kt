@@ -151,7 +151,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                             it.getBoolean(0, false)
                         },
                         nameDisplay = requireContext().prefs().getString(C.UI_NAME_DISPLAY, "0"),
-                        useBoldNames = com.github.andreyasadchy.xtra.tv.ChatTele.negrita(activity, requireContext().prefs().getBoolean(C.CHAT_BOLD_NAMES, false)),
+                        useBoldNames = com.github.andreyasadchy.xtra.tv.AspectoChat.negrita(this@ChatFragment, requireContext().prefs().getBoolean(C.CHAT_BOLD_NAMES, false)),
                         showNamePaints = requireContext().prefs().getBoolean(C.CHAT_SHOW_PAINTS, true),
                         showSTVBadges = requireContext().prefs().getBoolean(C.CHAT_SHOW_STV_BADGES, true),
                         showPersonalEmotes = requireContext().prefs().getBoolean(C.CHAT_SHOW_PERSONAL_EMOTES, true),
@@ -169,10 +169,10 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                             }
                         ),
                         imageLibrary = requireContext().prefs().getString(C.CHAT_IMAGE_LIBRARY, "0"),
-                        messageTextSize = com.github.andreyasadchy.xtra.tv.ChatTele.letra(activity, (requireContext().prefs().getString(C.CHAT_TEXT_SIZE, "14")?.toFloatOrNull() ?: 14f) * sizeModifier),
-                        emoteSize = com.github.andreyasadchy.xtra.tv.ChatTele.medida(activity, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, (requireContext().prefs().getString(C.CHAT_EMOTE_SIZE, "29.5")?.toFloatOrNull() ?: 29.5f) * sizeModifier, resources.displayMetrics).toInt()),
-                        badgeSize = com.github.andreyasadchy.xtra.tv.ChatTele.medida(activity, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, (requireContext().prefs().getString(C.CHAT_BADGE_SIZE, "18.5")?.toFloatOrNull() ?: 18.5f) * sizeModifier, resources.displayMetrics).toInt()),
-                        gifSize = com.github.andreyasadchy.xtra.tv.ChatTele.medida(activity, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, (requireContext().prefs().getString(C.CHAT_GIF_SIZE, "79.5")?.toFloatOrNull() ?: 79.5f) * sizeModifier, resources.displayMetrics).toInt()),
+                        messageTextSize = com.github.andreyasadchy.xtra.tv.AspectoChat.letra(this@ChatFragment, (requireContext().prefs().getString(C.CHAT_TEXT_SIZE, "14")?.toFloatOrNull() ?: 14f) * sizeModifier),
+                        emoteSize = com.github.andreyasadchy.xtra.tv.AspectoChat.medida(this@ChatFragment, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, (requireContext().prefs().getString(C.CHAT_EMOTE_SIZE, "29.5")?.toFloatOrNull() ?: 29.5f) * sizeModifier, resources.displayMetrics).toInt()),
+                        badgeSize = com.github.andreyasadchy.xtra.tv.AspectoChat.medida(this@ChatFragment, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, (requireContext().prefs().getString(C.CHAT_BADGE_SIZE, "18.5")?.toFloatOrNull() ?: 18.5f) * sizeModifier, resources.displayMetrics).toInt()),
+                        gifSize = com.github.andreyasadchy.xtra.tv.AspectoChat.medida(this@ChatFragment, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, (requireContext().prefs().getString(C.CHAT_GIF_SIZE, "79.5")?.toFloatOrNull() ?: 79.5f) * sizeModifier, resources.displayMetrics).toInt()),
                         showGifMessages = requireContext().prefs().getBoolean(C.CHAT_SHOW_GIF_MESSAGES, true),
                         emoteQuality = requireContext().prefs().getString(C.CHAT_IMAGE_QUALITY, "4") ?: "4",
                         animateGifs = requireContext().prefs().getBoolean(C.ANIMATED_EMOTES, true),
@@ -201,7 +201,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                         it.adapter = adapter
                         it.itemAnimator = null
                         it.layoutManager = LinearLayoutManager(context).apply { stackFromEnd = true }
-                        com.github.andreyasadchy.xtra.tv.ChatTele.preparar(activity, it)
+                        com.github.andreyasadchy.xtra.tv.AspectoChat.preparar(this@ChatFragment, it, (requireContext().prefs().getString(C.CHAT_TEXT_SIZE, "14")?.toFloatOrNull() ?: 14f) * sizeModifier)
                         it.addOnScrollListener(object : RecyclerView.OnScrollListener() {
                             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                                 super.onScrollStateChanged(recyclerView, newState)

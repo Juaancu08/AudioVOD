@@ -31,7 +31,7 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `AudioServidor.kt` | El audio del servidor en un VOD, el mismo en la tele y el móvil: la grabación (`AudioServidor.preparar`, una vez por vídeo), la maestra de Twitch con nuestra pista y lo que sirve `FuenteAvod` (en cada carga), y qué suena en cada momento (`EleccionAudio`, sin Android, con su prueba: huecos, interruptor y caída del servidor) |
 | `MotorServicio.kt` | El reproductor único es el del servicio de Xtra: cómo lo construye el servicio según los Ajustes del reproductor (`configurar`) y la conexión del motor con el servicio (`Conexion`), que lo cierra al soltarlo |
 | `AjustesReproductor.kt` | Sin Android, probado en el PC: lo que el reproductor hace según sus Ajustes (saltos, velocidades, calidad al empezar, 1440p, pausar solo, pantalla encendida, dónde te quedaste, carga del vídeo, directos y quitar el chat), con los valores de fábrica del catálogo. Lo lee el motor al abrir cada vídeo |
-| `ChatTele.kt` | El chat de Xtra con el aspecto del chat del reproductor de la tele (`TeleReproductor`): Inter 15, nombres en negrita, márgenes y separación de la lámina, medidos en la escala de la tele (1280 de ancho, como `Lienzo`). Solo en la actividad de tele; lo llama `ChatFragment`. Los ajustes de tamaño del chat siguen valiendo para Xtra clásico |
+| `AspectoChat.kt` | El chat de Xtra con el aspecto de nuestros reproductores: en la tele (`TeleReproductor`, Inter 15, medido en la escala de la tele, 1280 de ancho como `Lienzo`) y en el del móvil (`MovilReproductor`, Inter con 20 de interlínea para 14, márgenes 12/16); en los dos, nombres en negrita y los resaltes (primera vez, recompensas, menciones) con colores del tema. Lo llama `ChatFragment`; fuera de nuestros reproductores el chat sigue con sus Ajustes |
 | `CaraReproductor.kt` | Sin Android, probado en el PC: cómo cuenta el reproductor lo que pasa (tramos recuperados o sin grabación, la leyenda, los avisos y cuánto duran), el reloj (`reloj`) y `AVISO_SIN_SERVIDOR` |
 | `Datos.kt` | Servidor de AudioVOD (índice, info de cada grabación) y consultas a Twitch a través de Xtra |
 | `ListasHls.kt` | Sin Android, probado en el PC (`app/src/test`): lista de audio con sus huecos, lista maestra con nuestra pista y la regla de cuándo suena Twitch en un hueco |
@@ -100,9 +100,11 @@ Archivos de Xtra tocados, a propósito pocos:
 - `ui/main/MainActivity.kt`: tras `migrateSettings`, `AjustesMovil.forzar` devuelve los ajustes quitados a su valor
   seguro y `ActualizacionSola.arrancar` se encarga de las versiones nuevas; la llamada a `checkUpdates` de Xtra se quitó
   (su código se queda, sin usar).
-- `ui/chat/ChatFragment.kt`: el chat de un VOD puede pedir la posición a la actividad de tele. En la tele, el tamaño
-  de letra, los nombres en negrita y el tamaño de emotes e insignias salen de `ChatTele` (`letra`, `negrita`, `medida`),
-  y `ChatTele.preparar` pone los márgenes, la separación y la letra de la lámina; en el móvil, lo de sus Ajustes.
+- `ui/chat/ChatFragment.kt`: el chat de un VOD puede pedir la posición a su anfitrión (la actividad de tele o el
+  reproductor del móvil). En nuestros reproductores, los nombres van en negrita (`AspectoChat.negrita`); en la tele,
+  además, el tamaño de letra y de emotes e insignias es el de su lámina (`letra`, `medida`); y `AspectoChat.preparar`
+  pone los márgenes, la separación, la letra Inter y el color de los resaltes, en la tele y en el reproductor del móvil.
+  En el resto del móvil, lo de sus Ajustes.
 - `util/ContextExtensions.kt`: `applyTheme` toma su tema (su «Oscuro» o su «Claro») de `TemaMovil.temaXtra` en vez de
   sus ajustes de tema, que ya no se ven. Así las pantallas de Xtra siguen la fila «Tema» de Reswitch.
 - El icono, sustituido por el de Reswitch con `../tools/iconos/GenerarIconos.java` (nunca a mano):

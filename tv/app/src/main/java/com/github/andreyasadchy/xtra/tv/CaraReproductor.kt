@@ -42,6 +42,14 @@ object CaraReproductor {
         TramoBarra(t.inicio, t.fin, hayGrabacion && tapado != null && tapado * 2 < t.duracion)
     }
 
+    /**
+     * Los huecos con que se pintan los tramos ([tramos]): sin el audio del servidor ([sinAudio]: no se pudo pedir o no
+     * se puede colocar en el VOD) o con el servidor caído, null (ninguno se recupera); mientras se pide ([huecos] aún
+     * null), ninguno, como si los recuperara todos.
+     */
+    fun huecosBarra(sinAudio: Boolean, hayServidor: Boolean, huecos: List<Tramo>?): List<Tramo>? =
+        if (sinAudio || !hayServidor) null else huecos.orEmpty()
+
     fun leyenda(tramos: List<TramoBarra>): Leyenda {
         val rec = tramos.count { it.recuperado }
         val sin = tramos.size - rec

@@ -77,6 +77,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -297,10 +298,12 @@ fun CaraMovil(f: ReproductorMovil) {
             val fuera = modo == Modo.PIE && visibles
             when {
                 aviso == null -> {}
-                fuera && e.aviso != null -> Aviso(aviso, Modifier.offset(12.dp, arriba + altoVideoPie + 8.dp))
+                // De pie y con los botones a la vista, debajo de la raya de la información, sin tapar título, canal, insignia
+                // ni leyenda (decidido por el ayudante el 2026-12-11; en la lámina, encima del título).
+                fuera && e.aviso != null -> Aviso(aviso, Modifier.offset(12.dp, arriba + altoVideoPie + altoInfo + 8.dp))
                 fuera -> {}
                 modo == Modo.PIE -> Aviso(aviso, Modifier.offset(12.dp, arriba + altoVideoPie - 12.dp).graphicsLayer { translationY = -size.height })
-                else -> Aviso(aviso, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = if (visibles) 128.dp else 20.dp))
+                else -> Aviso(aviso, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = if (visibles) 128.dp else 20.dp), ancho = 720.dp)
             }
         }
     }
@@ -474,8 +477,13 @@ private fun BarraMovil(e: EstadoReproductor, vertical: Boolean, tocar: () -> Uni
         Modifier.fillMaxWidth().padding(horizontal = if (vertical) 6.dp else 4.dp),
         verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(reloj(pos / 1000), style = TextStyle(fontFamily = Inter, fontSize = letra, lineHeight = if (vertical) 16.sp else 20.sp, fontFeatureSettings = "tnum"), color = SobreVideo.Texto)
-        Text("/ ${reloj(dur / 1000)}", style = TextStyle(fontFamily = Inter, fontSize = letra, lineHeight = if (vertical) 16.sp else 20.sp, fontFeatureSettings = "tnum"), color = SobreVideo.Texto2)
+        // Con una sombra suave para leerse sobre las partes claras del vídeo (el velo de la lámina deja ahí el 68 % de la luz).
+        val estilo = TextStyle(
+            fontFamily = Inter, fontSize = letra, lineHeight = if (vertical) 16.sp else 20.sp, fontFeatureSettings = "tnum",
+            shadow = Shadow(Color(0xCC000000), blurRadius = 6f),
+        )
+        Text(reloj(pos / 1000), style = estilo, color = SobreVideo.Texto)
+        Text("/ ${reloj(dur / 1000)}", style = estilo, color = SobreVideo.Texto2)
         if (!vertical && e.tramosBarra.isNotEmpty()) {
             Spacer(Modifier.weight(1f))
             Leyenda(e.tramosBarra, SobreVideo.Morado, SobreVideo.Rojo, SobreVideo.Texto2, Arrangement.spacedBy(14.dp))
@@ -680,9 +688,9 @@ private fun BotonCentro(ico: Ico, etiqueta: String, tam: Int, icono: Int, numero
 
 /** Un aviso: el punto morado, lo principal en negrita y el detalle en gris («Sigues donde lo dejaste · 1:12:40»). */
 @Composable
-private fun Aviso(texto: Pair<String, String?>, modifier: Modifier) {
+private fun Aviso(texto: Pair<String, String?>, modifier: Modifier, ancho: Dp = 388.dp) {
     Row(
-        modifier.widthIn(max = 388.dp).heightIn(min = 36.dp).clip(RoundedCornerShape(18.dp)).background(SobreVideo.Aviso)
+        modifier.widthIn(max = ancho).heightIn(min = 36.dp).clip(RoundedCornerShape(18.dp)).background(SobreVideo.Aviso)
             .border(1.dp, SobreVideo.Morado, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 8.dp)
             .semantics { contentDescription = texto.first + (texto.second?.let { ". $it" } ?: "") },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -186,4 +186,24 @@ class CaraReproductorTest {
         assertEquals("3,1 mil personas viendo · 2:14:05", CaraReproductor.lineaDirecto(3100, 8045))
         assertEquals("12 personas viendo", CaraReproductor.lineaDirecto(12, null))
     }
+
+    @Test
+    fun sinElAudioDelServidorNingunTramoSeRecupera() {
+        // El motor pasa los huecos sin saber (null) si el servidor no responde o se cae: todos sin grabación.
+        val t = CaraReproductor.tramos(tramos, hayGrabacion = true, huecos = null)
+        assertTrue(t.none { it.recuperado })
+        assertEquals("3 tramos silenciados sin grabación", CaraReproductor.leyenda(t).sinGrabacion)
+        assertNull(CaraReproductor.leyenda(t).recuperados)
+    }
+
+    @Test
+    fun losHuecosDeLaBarraSegunElServidor() {
+        val h = listOf(Tramo(70.0, 110.0))
+        // Con el audio del servidor, sus huecos; mientras se pide, ninguno (todos recuperados, provisional).
+        assertEquals(h, CaraReproductor.huecosBarra(sinAudio = false, hayServidor = true, huecos = h))
+        assertEquals(emptyList<Tramo>(), CaraReproductor.huecosBarra(sinAudio = false, hayServidor = true, huecos = null))
+        // Sin el audio (no se pudo pedir o no se coloca) o con el servidor caído, sin saber: ninguno recuperado.
+        assertNull(CaraReproductor.huecosBarra(sinAudio = true, hayServidor = true, huecos = h))
+        assertNull(CaraReproductor.huecosBarra(sinAudio = false, hayServidor = false, huecos = h))
+    }
 }

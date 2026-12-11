@@ -54,7 +54,8 @@ usuario y de su hermano.
   usuario, al irse a dormir: «sobre las propuestas, haz las que me hubieses recomendado a mí». Decidido además por el
   constructor en el lote 2a: el lote 2 va en dos mitades; lo descargado y el reproductor alternativo de Xtra siguen con
   la pantalla de Xtra; y, con algún tramo sin grabar, el interruptor dice «Con los tramos que se grabaron» en vez de
-  «Completo, sin silencios».
+  «Completo, sin silencios». Y, decidido por el ayudante: de pie y con los botones a la vista, los avisos van debajo de
+  la información (encima del chat), sin tapar título, canal, insignia ni leyenda.
 - **Reproductor único y seguir sobre Xtra (2026-12-09).** El usuario prefiere un reproductor único nuestro para la tele
   y el móvil, sobre el motor de Xtra, en lugar de rehacer la app sin Xtra (tarea en «Móvil nuevo»). Palabras del
   usuario: «apunta el reproductor único en la lista».

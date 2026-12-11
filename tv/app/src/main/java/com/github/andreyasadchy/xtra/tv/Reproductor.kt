@@ -269,6 +269,7 @@ class EstadoReproductor(
             if (eleccion?.caer(modo != Modo.TWITCH) == true) {
                 // Si falla con nuestro audio, se sigue solo con Twitch para no dejar al usuario sin vídeo.
                 hayServidor = false
+                pintarTramos()
                 aviso = CaraReproductor.avisoSinServidor()
                 recargar()
             } else if (enVivo && reintentosVivo < 4) {
@@ -306,8 +307,13 @@ class EstadoReproductor(
         trabajoCarga = scope.launch { cargar(null) }
     }
 
+    /**
+     * Los tramos con su color. Sin el audio del servidor (no se pudo pedir, se ha caído o no se puede colocar en el VOD)
+     * no se recupera ninguno: `CaraReproductor.tramos` con los huecos sin saber. Mientras se pide, como si los
+     * recuperara todos.
+     */
     private fun pintarTramos() {
-        tramosBarra = CaraReproductor.tramos(tramos, hayGrabacion, if (sinLista) null else audio?.huecos.orEmpty())
+        tramosBarra = CaraReproductor.tramos(tramos, hayGrabacion, CaraReproductor.huecosBarra(sinLista || sinGrabacion, hayServidor, audio?.huecos))
     }
 
     /** «Volver a cargar» (el móvil): el mismo vídeo, por donde iba. */
@@ -395,6 +401,7 @@ class EstadoReproductor(
                 }
             }
             hayServidor = audio != null && eleccion?.caido != true
+            pintarTramos()
             val inicio = reanudarEn ?: vod.desde ?: repo.inicio(video.id, ajustes, desdeInicio)
             if (liberado) return
             // Al abrirlo por donde ibas, se dice (si no hay ya un aviso más importante, como la caída del servidor).
