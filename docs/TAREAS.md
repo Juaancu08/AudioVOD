@@ -281,6 +281,11 @@ instalación fallida ya no para el actualizador, abrir un enlace con un vídeo p
 el «instalar» de Xtra que otra app podía usar, el permiso del servidor no sale del aparato en las copias y fuera de git
 las capturas viejas. Para ti: Actualizaciones solas 14 y Revisión 2. Lo siguiente: el lote 3 de la pregunta 13.
 
+**Lote «El grabador» (2026-12-11, el lote 3 de la pregunta 13; Servidor 7 a 10):** el grabador sigue guardando tras
+26 h de directo, con un cambio de formato del audio sigue en una grabación aparte, arranca con el disco lleno para
+hacer sitio, y los detalles del grabador y la puerta (R30): grabador 2.2.0 y puerta 1.0.1. Ponerlos en el servidor es
+un paso aparte, con tu sí y sin directo. Lo siguiente: el lote 4 de la pregunta 13.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -662,6 +667,11 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [ ] Chrome · Cambiar de VOD sin recargar, la velocidad y los detalles de la extensión (R26 y R31)
   > Hecho cuando el VOD nuevo no oye nada del anterior, a 1,5× la grabación no suena aguda y cada detalle de R31 está
   > arreglado; lo de `actualizar.ps1`, comprobado en Chrome for Testing.
+- [ ] Tele, Móvil y Chrome · Suena también la segunda parte de una emisión cuyo audio cambió de formato a mitad (R10)
+  > Desde el grabador 2.2.0, lo que llega con otro formato se guarda en otra grabación de la misma emisión (carpeta
+  > `…-2`, con `sigue_a`), que no sale en `indice.json`: la app y la extensión ven solo la primera. Hecho cuando, con una grabación de
+  > prueba en dos partes, la segunda suena en su sitio en el móvil, la tele y Chrome. Solo si pasa: no se sabe si
+  > Twitch lo da así alguna vez.
 
 ## Nombre e icono
 
@@ -1150,15 +1160,19 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > recuperado» llega en menos de un segundo. En el Chromecast, mirar
   > también que el vídeo en 1440p no va a saltos (ahora guarda 20 s más en memoria). Medir: `docs/HERRAMIENTAS.md`,
   > «Medir los saltos».
-- [ ] Servidor · La grabación sigue guardando tras 25 h de directo (R9, grave en maratones)
+- [~] Servidor · La grabación sigue guardando tras 25 h de directo (R9, grave en maratones)
   > Hecho cuando el grabador corrige la vuelta de la marca de tiempo (TS y fMP4), con su prueba con muestras que la dan.
-  > Ponerlo en el servidor, con tu sí y sin directo.
-- [ ] Servidor · Un cambio de formato del audio no pierde el resto de la emisión (R10, grave si pasa)
-  > Hecho cuando, con otro formato, el grabador abre una grabación nueva y sigue guardando, con su prueba.
-- [ ] Servidor · Con el disco lleno, el grabador arranca y hace sitio (R11, grave si pasa)
-  > Hecho cuando, con `indice.json` imposible de escribir, el grabador arranca y libera grabaciones viejas, con su prueba.
-- [ ] Servidor · Los detalles del grabador y la puerta (R30)
-  > Hecho cuando cada caso de R30 en `docs/REVISION.md` está arreglado; quitar una cuenta vale siempre, con su prueba.
+  > Ponerlo en el servidor, con tu sí y sin directo (grabador 2.2.0; sus pruebas, en `test_aguante.py`). Para ti,
+  > cuando haya un maratón de más de 26 h: su VOD suena con «Audio completo» también pasadas las 26 h (cuando puedas).
+- [~] Servidor · Un cambio de formato del audio no pierde el resto de la emisión (R10, grave si pasa)
+  > Hecho cuando, con otro formato, el grabador abre una grabación nueva y sigue guardando, con su prueba, y está puesto
+  > en el servidor (grabador 2.2.0). Que esa segunda parte suene es Audio 20.
+- [~] Servidor · Con el disco lleno, el grabador arranca y hace sitio (R11, grave si pasa)
+  > Hecho cuando, con `indice.json` imposible de escribir, el grabador arranca y libera grabaciones viejas, con su prueba,
+  > y está puesto en el servidor (grabador 2.2.0).
+- [~] Servidor · Los detalles del grabador y la puerta (R30)
+  > Hecho cuando cada caso de R30 en `docs/REVISION.md` está arreglado; quitar una cuenta vale siempre, con su prueba,
+  > y está puesto en el servidor (grabador 2.2.0, puerta 1.0.1).
 
 ## Pruebas
 

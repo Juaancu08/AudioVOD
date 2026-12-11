@@ -51,15 +51,26 @@ basta. *Arreglo:* marcarlo caído solo si el error viene del servidor; si no, re
 **R9 · El grabador deja de guardar hacia las 25–26 h de directo.** La marca de tiempo del audio da la vuelta (33 bits
 en TS, `formatos.py:268`, a las 26,5 h; 32 bits en fMP4 con `tfdt` v0, `:198-199`, a las 24,8 h) y desde ahí cada trozo
 se descarta por «línea de tiempo distinta» (`grabador.py:605-609`). Solo en maratones; sin confirmar qué formato da
-Twitch hoy. *Arreglo:* corregir la vuelta, con su prueba (Servidor, 7).
+Twitch hoy. *Arreglo:* corregir la vuelta, con su prueba (Servidor, 7). *Hecho (2026-12-11, grabador 2.2.0, sin poner
+aún en el servidor):* cada trozo dice cada cuánto da la vuelta su marca y `formatos.desenrollar` la pone donde debería
+caer (lo que dice la lista o lo ya grabado); igual en el relleno con el VOD y en el ancla exacta. Pruebas en
+`test_aguante.py` (TS con y sin el tiempo de la lista, fMP4 de 32 bits, reconexión, relleno y ancla tras la vuelta).
+La app ya enmascara la marca a 33 bits al ponerla en el audio, y la extensión solo resta el ancla: las dos valen.
 
 **R10 · Un cambio de formato del audio a mitad de emisión pierde el resto de la grabación.** El `dt` queda fijado en
 `info.json` y todo lo que llega después se descarta, no solo «ese tramo» como dice el aviso (`grabador.py:594-598`).
-Frecuencia sin confirmar. *Arreglo:* con otro formato, abrir una grabación nueva (Servidor, 8).
+Frecuencia sin confirmar. *Arreglo:* con otro formato, abrir una grabación nueva (Servidor, 8). *Hecho (2026-12-11,
+sin poner aún en el servidor):* la de antes se cierra y lo que llega sigue en otra de la misma emisión (carpeta `…-2`,
+con `sigue_a`, la misma hora, el mismo VOD y la misma ancla), también si el grabador se reinició entre medias; al
+reconectar vuelve a la de su formato. `indice.json` publica solo la primera (en directo mientras se graba cualquier
+parte): la segunda queda guardada, se limpia y se repasa, pero aún no suena (Audio, 20).
 
 **R11 · Con el disco lleno, el grabador no arranca.** `Indice.__init__` escribe `indice.json` sin capturar el fallo
 (`grabador.py:138`); systemd lo relanza cada 10 s y `liberar()`, que haría sitio, nunca llega a correr. *Arreglo:*
-capturarlo para que el bucle libere (Servidor, 9).
+capturarlo para que el bucle libere (Servidor, 9). *Hecho (2026-12-11, sin poner aún en el servidor):* arranca
+aunque no pueda escribir, lo que quedó en directo cuenta como terminado para poder borrarlo, el bucle libera antes de
+limpiar y `limpiar` solo escribe si borra; lo escrito a medias se borra (`disco.py`, y al arrancar los restos de un
+apagado brusco). Con su prueba, también del bucle entero (`main`) con el disco lleno.
 
 **R12 · Si una instalación falla, el actualizador se queda bloqueado hasta que se cierra la app.** `instalando` nunca
 vuelve a `false` (`ActualizacionSola.kt:82, 226, 236-243`; el receptor solo avisa, `Actualizador.kt:253-260`): ni se
@@ -177,7 +188,16 @@ petición (`puerta.py:145` apunta la marca antes de leer; `comun.sh:383-388` dej
 sin canales, bucle de reinicios; se pide `videos/None` al buscar el ancla exacta; dos rellenos pueden pisarse
 `info.json`; hasta 2 min sin audio con fallos 5xx antes de reconectar; cuatro escrituras atómicas distintas; volver
 atrás no deshace lo nuevo de una actualización (y el comentario de `actualizar.sh:151` lo dice al revés); textos viejos
-(«secreto SERVIDOR»). *Arreglo:* uno a uno, con prueba los de la puerta y el ancla (Servidor, 10).
+(«secreto SERVIDOR»). *Arreglo:* uno a uno, con prueba los de la puerta y el ancla (Servidor, 10). *Hecho
+(2026-12-11, grabador 2.2.0 y puerta 1.0.1, sin poner aún en el servidor):* la puerta solo apunta la marca de
+`cuentas.json` si lo ha leído, y las cuentas se escriben con sus permisos puestos antes del cambio; sin canales en
+`config.json` el grabador sigue en marcha; el VOD y el relleno leen y escriben siempre en la grabación viva; un relleno
+a la vez por carpeta; la lista del directo pide otra dirección tras 3 fallos o 20 s; una sola escritura atómica
+(`servidor/disco.py`, con el temporal ya con sus permisos, y una prueba que vigila que no haya otra; también
+`quitar_dominio`); volver atrás para la puerta si la trajo la actualización y, al volver otra vez, la deja activada
+(las cuentas se quedan: las pone el usuario; con prueba, con `systemctl` de mentira); los textos. Sin confirmar, y muy
+improbable: si el directo da la marca en 32 bits (fMP4) y el VOD en 33 (TS) y se empezó a grabar pasada la vuelta, el
+ancla exacta quedaría desviada. Las pruebas, en `test_aguante.py` y `test_scripts.py`.
 
 **R31 · Más de la extensión:** el primer trozo se descarta si empieza milésimas antes del segundo 0 (la app tolera
 50 ms: dos reglas); `/entrar` y las listas sin plazo; dos plazos de 20 s para la misma descarga; al cerrar la sesión de
@@ -190,7 +210,10 @@ sirven sin la puerta; los documentos aún los explican); lo de la ruta vieja con
 `Ico.Enlace`, `AVISO_SIN_SERVIDOR` (solo en pruebas); cinco copias de «pedir el foco con reintentos» en la tele; el
 modo combinado monta el acceso al servidor aparte de `AudioServidor`; dos reglas de «cerca del final» (60 s y 15 s);
 el nombre de una calidad en dos sitios; dos sitios eligen el tema de Xtra; `CaraMovil` («solo pinta») lee y escribe
-Ajustes; `fonttools` en `requisitos.txt` sin usar. *Arreglo:* al tocar cada parte (Revisión, 15).
+Ajustes; `fonttools` en `requisitos.txt` sin usar. *Arreglo:* al tocar cada parte (Revisión, 15). *Hecho en parte
+(2026-12-11):* fuera `grabador.py --servir` (los documentos apuntan a `tools/puerta_local.py`), y `primera_marca` ya
+no es un segundo camino (usa `audio_de_trozo`); fuera también `tools/grabacion_con_hueco.py --servir`, con una
+prueba de que la herramienta arranca.
 
 **R33 · Documentos que no dicen lo que hay:** `ARQUITECTURA.md` (el móvil «reutilizará» `AjustesReproductor` y ya lo
 usa; la fila de Ajustes de la tele; `DialogoAjustes`; la fila de la extensión en «Dónde va lo nuevo» sin `fondo.js`,

@@ -7,6 +7,18 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «El grabador» · 2026-12-11 (Servidor 7 a 10; R9, R10, R11, R30 y parte de R32)
+
+- El grabador sigue guardando tras 26 h de directo: la marca de tiempo del audio da la vuelta (26,5 h en TS, 24,8 h en
+  fMP4 de 32 bits) y ahora se guarda «desenrollada», también al rellenar con el VOD y en el ancla (R9).
+- Si el formato del audio cambia a mitad de emisión, lo que llega sigue en otra grabación de la misma emisión en vez de
+  perderse (R10). Aún no suena: la app y la extensión ven solo la primera (Audio 20).
+- Con el disco lleno, el grabador arranca igual y borra lo más antiguo para hacer sitio (R11).
+- Los detalles del grabador y la puerta (R30): quitar una cuenta vale siempre, sin canales sigue en marcha, la lista
+  del directo pide otra dirección a los 3 fallos o 20 s, una sola escritura atómica (`disco.py`) y volver atrás para la
+  puerta si la trajo la actualización. Fuera `--servir` del grabador y de `grabacion_con_hueco.py` (R32). Grabador 2.2.0 y puerta 1.0.1, sin poner aún en el
+  servidor.
+
 ## Lote «La app que se cae o no se actualiza, y lo privado» · 2026-12-11 (Actualizaciones solas 14 y 16, Revisión 2, 6 y 9; R12, R13, R16, R17 y R19)
 
 - Una instalación que falla o se cancela ya no deja el actualizador parado: «Actualizar» vuelve a funcionar, la

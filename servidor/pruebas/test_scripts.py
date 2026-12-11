@@ -54,9 +54,10 @@ class Comun(unittest.TestCase):
         (self.dir / "etc" / "clave").write_text("0123abcd\n")
         (self.dir / "etc" / "config.json").write_text(json.dumps({"carpeta": (self.dir / "datos").as_posix()}))
 
-    def bash(self, orden):
+    def bash(self, orden, **mas):
         d = self.dir.as_posix()
         entorno = dict(os.environ, ETC=d + "/etc", CADDYFILE=d + "/Caddyfile", APP=d + "/app")
+        entorno.update(mas)
         # En Windows la ruta lleva «C:», que en PATH partiría en dos: se pasa a /c/… con cygpath
         guion = ('B="%s/bin"; command -v cygpath >/dev/null && B="$(cygpath -u "$B")"; export PATH="$B:$PATH"; '
                  'source "%s/comun.sh"; %s') % (d, SERVIDOR.as_posix(), orden)
@@ -176,6 +177,74 @@ class Comun(unittest.TestCase):
         d = json.loads((self.dir / "etc" / "cuentas.json").read_text())
         self.assertEqual(d, {"cuentas": {"111": "yo2"}})
         self.assertNotEqual(self.bash("poner_cuenta abc yo").returncode, 0)   # el número, no el nombre
+
+    @unittest.skipIf(os.name == "nt", "los permisos de Linux")
+    def test_cuentas_nunca_sin_permisos(self):
+        # Los permisos van puestos antes de cambiar el archivo (R30): nunca hay un instante en que la puerta no pueda
+        # leerlo o en que lo pueda leer cualquiera
+        r = self.bash("poner_cuenta 111 yo")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.dir / "etc" / "cuentas.json").stat().st_mode & 0o777, 0o640)
+        self.assertEqual([p.name for p in (self.dir / "etc").iterdir() if p.name.endswith(".tmp")], [])
+
+    def falso(self, nombre, guion):
+        f = self.dir / "bin" / nombre
+        f.write_text("#!/bin/sh\n" + guion + "\n", newline="\n")
+        f.chmod(0o755)
+
+    def test_volver_deshace_lo_que_trajo_la_actualizacion(self):
+        # La actualización trajo la puerta: volver la para y quita su servicio (las cuentas, que pone el usuario, se
+        # quedan), y volver otra vez la repone activada, para que arranque sola tras un reinicio. systemctl y
+        # journalctl son de mentira: nada sale de la carpeta de la prueba.
+        d = self.dir
+        app, sysd = d / "app", d / "systemd"
+        for c in (app / "anterior", app / "venv" / "bin", sysd):
+            c.mkdir(parents=True)
+        self.falso("systemctl", 'echo "$@" >> "%s/systemctl.log"' % d.as_posix())
+        self.falso("journalctl", 'echo "Grabador 2.1.0 Grabador 2.2.0"')
+        py = app / "venv" / "bin" / "python"
+        py.write_text('#!/bin/sh\nexec "%s" "$@"\n' % Path(sys.executable).as_posix(), newline="\n")
+        py.chmod(0o755)
+        (app / "grabador.py").write_text('print("2.2.0")\n')
+        (app / "anterior" / "grabador.py").write_text('print("2.1.0")\n')
+        (app / "anterior" / "config.json").write_text((d / "etc" / "config.json").read_text())
+        (app / "anterior" / "audio-vod.service").write_text("antes\n")
+        (app / "anterior" / "no-habia").write_text("audio-vod-puerta.service\ncuentas.json\n", newline="\n")
+        (sysd / "audio-vod.service").write_text("ahora\n")
+        (sysd / "audio-vod-puerta.service").write_text("la puerta\n")
+        (d / "etc" / "cuentas.json").write_text('{"cuentas": {"111": "yo"}}')
+        # Las rutas, como las ve bash: «C:» partiría en dos la lista de AJENOS («ruta:nombre»)
+        def ruta(x):
+            x = x.as_posix()
+            return subprocess.run([BASH, "-c", 'cygpath -u "$1" 2>/dev/null || echo "$1"', "_", x],
+                                  capture_output=True, text=True).stdout.strip() or x
+        entorno = dict(SYSTEMD=ruta(sysd), ETC=ruta(d / "etc"), APP=ruta(app), CADDYFILE=ruta(d / "Caddyfile"),
+                       ESPERA_ARRANQUE="0")
+
+        r = self.bash("volver_sin_preguntar", **entorno)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue((d / "etc" / "cuentas.json").exists(), r.stdout + r.stderr)
+        self.assertFalse((sysd / "audio-vod-puerta.service").exists())
+        self.assertIn("disable --now audio-vod-puerta", (d / "systemctl.log").read_text())
+        self.assertEqual((sysd / "audio-vod.service").read_text(), "antes\n")
+        self.assertEqual((app / "grabador.py").read_text(), 'print("2.1.0")\n')
+
+        r = self.bash("volver_sin_preguntar", **entorno)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((d / "etc" / "cuentas.json").read_text(), '{"cuentas": {"111": "yo"}}')
+        self.assertEqual((sysd / "audio-vod-puerta.service").read_text(), "la puerta\n")
+        self.assertEqual((sysd / "audio-vod.service").read_text(), "ahora\n")
+        self.assertEqual((app / "grabador.py").read_text(), 'print("2.2.0")\n')
+        registro = (d / "systemctl.log").read_text().splitlines()
+        self.assertIn("enable audio-vod-puerta", registro)
+        self.assertGreater(registro.index("restart audio-vod-puerta"), registro.index("enable audio-vod-puerta"))
+
+    def test_quitar_un_dominio(self):
+        (self.dir / "etc" / "dominios").write_text("uno.org\ndos.org\n", newline="\n")
+        r = self.bash("quitar_dominio uno.org; quitar_dominio nada.org")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.dir / "etc" / "dominios").read_text().split(), ["dos.org"])
+        self.assertEqual([p.name for p in (self.dir / "etc").iterdir() if p.name.endswith(".tmp")], [])
 
     def test_red_sin_enfriarse_entre_trozos(self):
         # Sin esto, tras unos segundos sin pedir nada la conexión vuelve a empezar despacio: un trozo de audio pasa de

@@ -9,7 +9,8 @@
 #   sudo bash actualizar.sh --aunque-haya-directo   igual, aunque haya un directo: el grabador nuevo rellena el hueco
 #                                           del reinicio con el VOD en curso (solo con el sí del usuario)
 #   sudo bash actualizar.sh --volver        vuelve a lo de antes de la última actualización: grabador, config.json,
-#                                           dominios y Caddy (también admite --aunque-haya-directo)
+#                                           dominios y Caddy, y para la puerta si la trajo esa actualización; también
+#                                           admite --aunque-haya-directo
 #   sudo bash actualizar.sh --comprobar     comprueba Caddy y la puerta, sin cambiar nada
 #   sudo bash actualizar.sh --quitar-lo-viejo [DOMINIO]…   quita la dirección vieja con la clave y esos dominios
 #                                           (DuckDNS), sin tocar el grabador; comprueba y, si falla, vuelve solo
@@ -40,15 +41,9 @@ done
 set -- ${ARGS[@]+"${ARGS[@]}"}
 # shellcheck source=comun.sh
 source "$AQUI/comun.sh"
-ANTERIOR="$APP/anterior"
-# Lo que guarda una actualización para poder volver, además del grabador: su sitio y su nombre en $ANTERIOR
-AJENOS=("$SYSTEMD/audio-vod.service:audio-vod.service" "$SYSTEMD/audio-vod-puerta.service:audio-vod-puerta.service"
-        "$ETC/config.json:config.json" "$ETC/cuentas.json:cuentas.json" "$ETC/dominios:dominios" "$CADDYFILE:Caddyfile")
 # Uno a la vez: el temporizador de streamlink y uno lanzado a mano no se pisan
 exec 9>/run/audio-vod-actualizar.lock
 flock -n 9 || { echo "Ya hay otro actualizar.sh en marcha." >&2; exit 1; }
-
-version_de() { "$APP/venv/bin/python" "$1/grabador.py" --version 2>/dev/null || true; }
 
 actualizar() {
   if [[ "$AQUI" == "$APP" ]]; then
@@ -105,56 +100,6 @@ falla_y_vuelve() {
   exit 1
 }
 
-# Guarda en la carpeta $1 el grabador y lo de AJENOS que exista
-guardar_en() {
-  local f a
-  mkdir -p "$1"
-  for f in "${ARCHIVOS[@]}"; do [[ -f "$APP/$f" ]] && cp -p "$APP/$f" "$1/$f"; done
-  for a in "${AJENOS[@]}"; do [[ -f "${a%%:*}" ]] && cp -p "${a%%:*}" "$1/${a#*:}"; done
-  return 0
-}
-
-quitar_dominio() {
-  dominios >/dev/null || true
-  grep -vxF "$1" "$ETC/dominios" > "$ETC/dominios.nuevo" || true
-  mv "$ETC/dominios.nuevo" "$ETC/dominios"
-}
-
-volver_sin_preguntar() {
-  if [[ ! -f "$ANTERIOR/grabador.py" ]]; then
-    echo "No hay un grabador anterior guardado en $ANTERIOR." >&2
-    return 1
-  fi
-  local f a caddy_cambia=0
-  # Lo de ahora pasa a ser «el anterior»: volver dos veces deja lo que había
-  local cambio
-  cambio="$(mktemp -d)"
-  guardar_en "$cambio"
-  for f in "${ARCHIVOS[@]}"; do
-    # install deja un archivo nuevo: no pisa este mismo script mientras se ejecuta
-    [[ -f "$ANTERIOR/$f" ]] && install -m 644 "$ANTERIOR/$f" "$APP/$f"
-  done
-  for a in "${AJENOS[@]}"; do
-    [[ -f "$ANTERIOR/${a#*:}" ]] || continue
-    cmp -s "$ANTERIOR/${a#*:}" "${a%%:*}" && continue
-    [[ "${a#*:}" == Caddyfile ]] && caddy_cambia=1
-    cp -p "$ANTERIOR/${a#*:}" "${a%%:*}"   # cp -p: config.json conserva su dueño y permisos (lleva la sesión)
-  done
-  if [[ "$caddy_cambia" == 1 ]]; then
-    systemctl reload caddy && echo "    Caddy: el de antes, recargado" || echo "    (Caddy no recargó el de antes)" >&2
-  fi
-  # Lo que el de antes no traía (formatos.py, cloudflare_dns.py…) se queda: no estorba y vale para volver otra vez
-  rm -rf "$ANTERIOR"
-  mv "$cambio" "$ANTERIOR"
-  chmod 755 "$ANTERIOR"
-  systemctl daemon-reload
-  # La puerta, con su código y sus cuentas de antes (si no había, se para)
-  if [[ -f "$SYSTEMD/audio-vod-puerta.service" ]]; then
-    systemctl restart audio-vod-puerta || echo "    (la puerta de antes no arranca)" >&2
-  fi
-  arrancar_y_comprobar "$(version_de "$APP")"
-}
-
 volver() {
   negarse_si_hay_directo
   echo "==> Volviendo al grabador anterior"
@@ -192,12 +137,13 @@ cloudflare() {
   echo
   [[ -n "$token" && -n "$zona" && -n "$nombre" ]] || { echo "Falta algún dato; no se guarda nada." >&2; exit 1; }
   umask 077
-  TOKEN="$token" ZONA="$zona" NOMBRE="$nombre" python3 - "$ETC/cloudflare.json" <<'EOF'
+  TOKEN="$token" ZONA="$zona" NOMBRE="$nombre" python3 - "$COMUN" "$ETC/cloudflare.json" <<'EOF'
 import json, os, sys
-json.dump({"token": os.environ["TOKEN"], "zona_id": os.environ["ZONA"], "nombre": os.environ["NOMBRE"]},
-          open(sys.argv[1], "w"))
+sys.path.insert(0, sys.argv[1])
+from disco import escribir_atomico
+escribir_atomico(sys.argv[2], json.dumps({"token": os.environ["TOKEN"], "zona_id": os.environ["ZONA"],
+                                          "nombre": os.environ["NOMBRE"]}).encode(), modo=0o600)
 EOF
-  chmod 600 "$ETC/cloudflare.json"
   chown root:root "$ETC/cloudflare.json"
   echo "Guardado en $ETC/cloudflare.json (solo root). Probando:"
   python3 "$APP/cloudflare_dns.py" && echo "    bien: el registro apunta a este servidor"
@@ -276,7 +222,7 @@ case "${1:-}" in
     quitar_dominio "$2"
     poner_caddy ;;
   --quitar-cuenta) quitar_cuenta "${2:-}"; echo "Cuenta ${2:-} quitada." ;;
-  *) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 1 ;;
 esac
 exit
 }

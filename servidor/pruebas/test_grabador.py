@@ -78,8 +78,9 @@ class Fmp4(unittest.TestCase):
 
     def test_lee_las_tramas_y_su_marca(self):
         tramas = M.crudas(10)
-        primera, durt, leidas = F.muestras_fmp4(M.seg_fmp4(48000 * 500, tramas))
+        primera, durt, leidas, bits = F.muestras_fmp4(M.seg_fmp4(48000 * 500, tramas))
         self.assertEqual(primera, 48000 * 500)
+        self.assertEqual(bits, 64)
         self.assertEqual(durt, 1024)
         self.assertEqual(leidas, tramas)
 

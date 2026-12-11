@@ -166,9 +166,11 @@ def info_init(init):
 
 
 def muestras_fmp4(seg):
-    """Devuelve (marca inicial en ticks, duración de trama en ticks o None, [tramas AAC crudas])."""
+    """Devuelve (marca inicial en ticks, duración de trama en ticks o None, [tramas AAC crudas], bits de la marca: 32
+    con `tfdt` de versión 0, que da la vuelta, o 64)."""
     tramas = []
     primera = durt = None
+    bits = 64
     for t, a, z, p0 in cajas(seg):
         if t != b"moof":
             continue
@@ -198,7 +200,7 @@ def muestras_fmp4(seg):
         base = struct.unpack(">Q", seg[tfdt[0] + 4:tfdt[0] + 12])[0] if v == 1 else \
             struct.unpack(">I", seg[tfdt[0] + 4:tfdt[0] + 8])[0]
         if primera is None:
-            primera = base
+            primera, bits = base, (64 if v == 1 else 32)
         q = trun[0]
         tf = struct.unpack(">I", seg[q:q + 4])[0] & 0xFFFFFF
         n = struct.unpack(">I", seg[q + 4:q + 8])[0]
@@ -228,7 +230,7 @@ def muestras_fmp4(seg):
                 durt = dur
             tramas.append(bytes(seg[pos:pos + tam]))
             pos += tam
-    return primera, durt, tramas
+    return primera, durt, tramas, bits
 
 
 def cab_adts(perfil, fi, ch, n):
@@ -286,29 +288,38 @@ def tramas_ts(data):
     return pts0, hz, tramas
 
 
+VUELTA_TS = 2 ** 33 / 90000   # s: la marca de MPEG-TS es de 33 bits y da la vuelta a las 26,5 h
+
+
 def audio_de_trozo(datos, ii):
-    """Audio de un trozo de Twitch: (marca de la primera trama en s, duración de trama en s, [tramas ADTS]).
+    """Audio de un trozo de Twitch: (marca de la primera trama en s, duración de trama en s, [tramas ADTS], cada
+    cuántos s da la vuelta la marca o None si no la da). La marca va tal cual viene: `desenrollar` la pone en su vuelta.
 
     `ii` es lo que da `info_init()` del trozo de inicio si el trozo es fMP4, o None si es MPEG-TS. Sin audio: (None,
-    None, []).
+    None, [], None).
     """
     if ii is not None:
         escala, perfil, fi, ch, hz = ii
-        primera, durt, crudas = muestras_fmp4(datos)
+        primera, durt, crudas, bits = muestras_fmp4(datos)
         if not crudas:
-            return None, None, []
+            return None, None, [], None
         return primera / escala, (durt / escala) if durt else 1024.0 / hz, \
-            [cab_adts(perfil, fi, ch, len(x)) + x for x in crudas]
+            [cab_adts(perfil, fi, ch, len(x)) + x for x in crudas], (2 ** 32 / escala) if bits == 32 else None
     m, hz, tramas = tramas_ts(datos)
     if not tramas or m is None:
-        return None, None, []
-    return m, 1024.0 / hz, tramas
+        return None, None, [], None
+    return m, 1024.0 / hz, tramas, VUELTA_TS
+
+
+def desenrollar(m, cerca_de, vuelta):
+    """La marca `m`, que da la vuelta cada `vuelta` s, en la vuelta que la deja más cerca de `cerca_de` (donde debería
+    caer: lo ya grabado o lo que dice la lista). Así lo grabado tras un maratón de más de 25 h sigue en línea recta y
+    «marca − ancla» es su segundo del VOD. Sin referencia o sin vuelta, tal cual."""
+    if m is None or cerca_de is None or not vuelta:
+        return m
+    return m + round((cerca_de - m) / vuelta) * vuelta
 
 
 def primera_marca(datos, init):
-    """Marca interna (s) de la primera trama de audio de un trozo, sea fMP4 o TS."""
-    if init is not None:
-        escala = info_init(init)[0]
-        primera, _, _ = muestras_fmp4(datos)
-        return None if primera is None else primera / escala
-    return tramas_ts(datos)[0]
+    """Marca interna (s) de la primera trama de audio de un trozo, sea fMP4 o TS (la usa `herramientas/vod_1440.py`)."""
+    return audio_de_trozo(datos, None if init is None else info_init(init))[0]

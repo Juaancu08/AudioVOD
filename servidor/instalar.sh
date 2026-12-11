@@ -91,7 +91,7 @@ cat <<EOF
 Listo. El grabador ya vigila el canal "$CANAL".
 
   Dirección del servidor:        https://$(dominios | head -1)  (la app y la extensión la llevan dentro al
-                                 compilarse: secreto SERVIDOR de GitHub; se entra con la cuenta de Twitch)
+                                 compilarse: secreto RESWITCH_SERVIDOR de GitHub; se entra con la cuenta de Twitch)
 
   Ver qué hace el grabador:      sudo journalctl -u audio-vod -f
   Admitir tu cuenta de Twitch:   sudo bash $APP/actualizar.sh --cuenta NÚMERO NOMBRE

@@ -7,16 +7,15 @@ la misma que usa después el VOD, así que la extensión puede colocar cada troz
 en el segundo exacto del VOD.
 
 Solo necesita Python 3.8+ y el programa `streamlink` (que se encarga de pedir a
-Twitch la dirección de la emisión). La lectura de los formatos está en `formatos.py`.
+Twitch la dirección de la emisión). La lectura de los formatos está en `formatos.py`
+y la escritura a disco en `disco.py`.
 
 Uso:
     python3 grabador.py --config config.json
-    python3 grabador.py --canal nombre --carpeta datos --servir 8787   (pruebas en el PC)
+    python3 grabador.py --canal nombre --carpeta datos      (pruebas en el PC; se sirve con tools/puerta_local.py)
     python3 grabador.py --version
 """
 import argparse
-import functools
-import http.server
 import json
 import logging
 import math
@@ -31,10 +30,11 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from formatos import audio_de_trozo, info_init, iso_a_unix, parse_lista, primera_marca
+from disco import escribir_atomico
+from formatos import audio_de_trozo, desenrollar, info_init, iso_a_unix, parse_lista
 
 # Sube con cada cambio del grabador: la enseñan el registro y `estado.json`, y la comprueba `actualizar.sh`.
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 
 CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko"  # identificador público de la web de Twitch
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
@@ -45,6 +45,10 @@ HORAS_REPASO_VOD = 72             # horas durante las que se sigue buscando el V
 RELLENO_MAX = 1800                # s de audio que se rellenan con el VOD como mucho en cada intento
 RELLENO_DESVIO = 5                # s de diferencia entre la marca de un trozo del VOD y donde debería ir: no se usa
 RELLENO_SIN_EXITO = {}            # carpeta -> (intentos seguidos sin poner nada, cuándo el último)
+RELLENANDO = {}                   # carpeta -> candado: un solo relleno a la vez por carpeta, sea cual sea el objeto
+RELLENANDO_LOCK = threading.Lock()
+LISTA_FALLOS = 3                  # fallos seguidos de la lista del directo antes de pedir otra dirección…
+LISTA_SIN_RESPUESTA = 20          # …o s sin lista
 log = logging.getLogger("grabador")
 
 
@@ -85,16 +89,6 @@ def unix_a_nombre(t):
 
 # ---------------------------------------------------------------- disco
 
-def escribir_atomico(ruta, datos):
-    """Escribe entero o nada: a un temporal, forzado a disco, y después lo cambia por el bueno."""
-    tmp = ruta.with_name(ruta.name + ".tmp")
-    with open(tmp, "wb") as f:
-        f.write(datos)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, ruta)
-
-
 def tamano(carpeta):
     """Lo que ocupa una carpeta, en bytes."""
     return sum(f.stat().st_size for f in Path(carpeta).rglob("*") if f.is_file())
@@ -105,13 +99,15 @@ def leer_info(carpeta):
 
 
 def huecos(info):
-    """Tramos sin audio [desde, hasta) en marcas: del principio del VOD al primer trozo (si el ancla es exacta) y entre
-    trozos. Lo que falta al final, si sigue el directo, todavía no es un hueco."""
+    """Tramos sin audio [desde, hasta) en marcas: del principio del VOD al primer trozo (si el ancla es exacta y no es
+    la continuación de otra grabación, R10) y entre trozos. Lo que falta al final, si sigue el directo, todavía no es
+    un hueco."""
     dt = info.get("dt")
     if not dt or not info["trozos"]:
         return []
     salida = []
-    fin = info["ancla"] if info.get("ancla_exacta") and info.get("ancla") is not None else None
+    fin = info["ancla"] if info.get("ancla_exacta") and info.get("ancla") is not None and not info.get("sigue_a") \
+        else None
     for _, m, n in sorted(info["trozos"], key=lambda t: t[1]):
         if fin is not None and m - fin > 1.5 * dt:
             salida.append((fin, m))
@@ -126,28 +122,50 @@ class Indice:
         self.raiz = raiz
         self.lock = threading.Lock()
         self.datos = {}
+        # Lo escrito a medias en un apagado brusco (nadie escribe aún): fuera, para que no ocupe ni cuente
+        for tmp in list(raiz.glob(".*.tmp")) + list(raiz.glob("*/*/.*.tmp")):
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
         for f in sorted(raiz.glob("*/*/info.json")):
             try:
                 info = json.loads(f.read_text("utf-8"))
-                if info.get("en_directo"):  # quedó a medias en un apagado
-                    info["en_directo"] = False
-                    escribir_atomico(f, json.dumps(info, separators=(",", ":")).encode())
-                self.datos[f.parent.parent.name + "/" + f.parent.name] = self._resumen(info, f.parent.name)
+                resumen = self._resumen(info, f.parent.name)
             except Exception as e:
                 log.warning("No se pudo leer %s: %s", f, e)
-        self._escribir()
+                continue
+            if info.get("en_directo"):  # quedó a medias en un apagado
+                info["en_directo"] = resumen["en_directo"] = False
+                try:
+                    escribir_atomico(f, json.dumps(info, separators=(",", ":")).encode())
+                except OSError as e:   # disco lleno: cuenta igual como terminada, para que se pueda borrar
+                    log.error("No se pudo cerrar %s: %s", f, e)
+            self.datos[f.parent.parent.name + "/" + f.parent.name] = resumen
+        # Con el disco lleno no se puede escribir, pero hay que arrancar: el bucle principal es el que hace sitio (R11)
+        try:
+            self._escribir()
+        except OSError as e:
+            log.error("No se pudo escribir indice.json al arrancar (%s); sigo para hacer sitio", e)
 
     @staticmethod
     def _resumen(info, carpeta):
         r = {"canal": info["canal"], "carpeta": carpeta, "inicio": info["inicio"],
              "vod_id": info.get("vod_id"), "en_directo": bool(info.get("en_directo"))}
+        if info.get("sigue_a"):   # otra parte de la misma emisión (R10): no se publica (ver _escribir)
+            r["sigue_a"] = info["sigue_a"]
         if info.get("rellenos"):   # segundos de audio puestos desde el VOD en curso (S11)
             r["rellenado_s"] = round(sum(n for nombre, _, n in info["trozos"] if nombre in info["rellenos"])
                                      * (info.get("dt") or 0))
         return r
 
     def _escribir(self):
-        lista = sorted(self.datos.values(), key=lambda g: -g["inicio"])
+        # Solo la primera parte de cada emisión: las siguientes (otro formato del audio, R10) se guardan, se limpian y
+        # se repasan, pero la app y la extensión aún no saben ponerlas (Audio, 20) y saldrían repetidas. La primera
+        # cuenta como en directo mientras se grabe cualquiera de sus partes.
+        vivas = {(g["canal"], g["sigue_a"]) for g in self.datos.values() if g.get("sigue_a") and g["en_directo"]}
+        lista = [dict(g, en_directo=g["en_directo"] or (g["canal"], g["carpeta"]) in vivas)
+                 for g in sorted(self.datos.values(), key=lambda g: (-g["inicio"], g["carpeta"])) if not g.get("sigue_a")]
         escribir_atomico(self.raiz / "indice.json",
                          json.dumps({"v": 1, "grabaciones": lista}, separators=(",", ":")).encode())
 
@@ -177,16 +195,20 @@ class Indice:
     def _borrar(self, clave, motivo, *args):
         shutil.rmtree(self.raiz / clave, ignore_errors=True)
         del self.datos[clave]
+        RELLENANDO.pop(str(self.raiz / clave), None)
+        RELLENO_SIN_EXITO.pop(str(self.raiz / clave), None)
         log.info(motivo, clave, *args)
 
     def limpiar(self, maximo):
         """Guarda las `maximo` grabaciones más recientes entre todos los canales (las en curso cuentan, pero nunca se
-        borran): lo demás, fuera. Con 0, no borra nada."""
+        borran): lo demás, fuera. Con 0, no borra nada. Solo escribe el índice si ha borrado algo (con el disco lleno,
+        escribir fallaría)."""
         if maximo <= 0:
             return
         with self.lock:
             orden = sorted(self.datos.items(), key=lambda par: -par[1]["inicio"])
             sobran = len(orden) - maximo
+            borradas = 0
             for clave, g in reversed(orden):
                 if sobran <= 0:
                     break
@@ -194,7 +216,9 @@ class Indice:
                     self._borrar(clave, "Borrada la grabación más antigua %s (se guardan las %d más recientes)",
                                  maximo)
                     sobran -= 1
-            self._escribir()
+                    borradas += 1
+            if borradas:
+                self._escribir()
 
     def liberar(self, pct_maximo):
         """Si el disco está lleno al `pct_maximo` % o más, borra las grabaciones terminadas más antiguas hasta bajar
@@ -224,30 +248,53 @@ class Indice:
         return libre
 
 
+def mismo_dt(a, b):
+    return a is None or b is None or abs(a - b) <= 1e-6
+
+
 class Grabacion:
-    def __init__(self, raiz, canal, inicio, seg_trozo, indice):
+    def __init__(self, raiz, canal, inicio, seg_trozo, indice, dt=None):
+        """La grabación de esta emisión: la que ya existe (tras un corte o un reinicio) con el mismo formato de audio
+        (`dt`), o una nueva. Si la emisión ya tiene una grabación con otro formato (R10: cambió a mitad, también si el
+        grabador se reinició entre medias), la nueva es otra parte de ella: su misma hora, su VOD y su ancla."""
         self._preparar(indice, seg_trozo)
         base = raiz / canal
         base.mkdir(parents=True, exist_ok=True)
-        self.carpeta = None
-        for d in base.iterdir():  # ¿ya existe una grabación de esta misma emisión?
+        self.carpeta = primera = None
+        for d in sorted(base.iterdir()):  # ¿ya existe una grabación de esta misma emisión y este formato?
             try:
                 info = leer_info(d)
-                if abs(info["inicio"] - inicio) < 120:
-                    self.carpeta, self.info = d, info
-                    break
             except Exception:
                 continue
+            if abs(info["inicio"] - inicio) >= 120:
+                continue
+            if mismo_dt(info.get("dt"), dt):
+                self.carpeta, self.info = d, info
+                break
+            if primera is None and not info.get("sigue_a"):
+                primera = (d, info)
+        if self.carpeta is None and primera is not None:
+            inicio = primera[1]["inicio"]
         if self.carpeta is None:
-            self.carpeta = base / unix_a_nombre(inicio)
+            nombre = unix_a_nombre(inicio)
+            for k in range(1, 100):   # la primera parte se llama por su hora; las siguientes, «-2», «-3»…
+                self.carpeta = base / (nombre if k == 1 else "%s-%d" % (nombre, k))
+                try:
+                    leer_info(self.carpeta)   # es de otra parte (otro formato): la siguiente
+                except Exception:
+                    break
             self.carpeta.mkdir(parents=True, exist_ok=True)
             roto = self.carpeta / "info.json"
             if roto.exists():  # no se pudo leer: se aparta en vez de pisarlo, por si hay que rescatarlo a mano
                 aparte = roto.with_name("info.json.roto-%d" % time.time())
-                os.replace(roto, aparte)
+                roto.rename(aparte)
                 log.error("[%s] %s no se podía leer; queda aparte como %s", canal, roto, aparte.name)
             self.info = {"v": 1, "canal": canal, "inicio": round(inicio, 3), "vod_id": None,
-                         "ancla": None, "ancla_exacta": False, "dt": None, "trozos": []}
+                         "ancla": None, "ancla_exacta": False, "dt": dt, "trozos": []}
+            if primera is not None:
+                for k in ("vod_id", "ancla", "ancla_exacta"):
+                    self.info[k] = primera[1].get(k)
+                self.info["sigue_a"] = primera[0].name
         self.info["en_directo"] = True
         self.clave = canal + "/" + self.carpeta.name
         self.guardar()
@@ -260,7 +307,6 @@ class Grabacion:
         self.buf_m = 0.0
         self.buf_n = 0
         self.ultimo_intento_vod = 0.0
-        self.rellenando = threading.Lock()   # un solo relleno a la vez
 
     @classmethod
     def abrir(cls, carpeta, indice):
@@ -446,6 +492,7 @@ class Canal:
 
     def resolver_vod(self, grab):
         """Busca el VOD de esta emisión y lee su primer trozo para fijar el desfase exacto."""
+        grab = self.viva(grab)   # si el canal volvió a abrir la carpeta, se lee y se escribe en la suya
         try:
             if not grab.info.get("vod_id"):
                 u = gql("query($l:String!){user(login:$l){videos(first:8,type:ARCHIVE)"
@@ -458,10 +505,10 @@ class Canal:
                             mejor = (abs(t - grab.info["inicio"]), e["node"]["id"])
                 if not mejor:
                     return
-                g = self.viva(grab)
-                with g.lock:
-                    g.info["vod_id"] = mejor[1]
-                    g.guardar()
+                grab = self.viva(grab)
+                with grab.lock:
+                    grab.info["vod_id"] = mejor[1]
+                    grab.guardar()
                 log.info("[%s] Esta emisión es el VOD %s", self.nombre, mejor[1])
             if not grab.info.get("ancla_exacta"):
                 url = self.streamlink("https://www.twitch.tv/videos/%s" % grab.info["vod_id"], anotar=False)
@@ -471,13 +518,15 @@ class Canal:
                 if not lista["segs"]:
                     return
                 s0 = lista["segs"][0]
-                init = http_get(s0["mapa"]) if s0["mapa"] else None
-                marca = primera_marca(http_get(s0["uri"], timeout=60), init)
+                marca, _, _, vuelta = audio_de_trozo(http_get(s0["uri"], timeout=60), self.inicio_de(s0, {}))
                 if marca is None:
                     return
                 g = self.viva(grab)
                 with g.lock:
                     antes = g.info.get("ancla")
+                    # Si lo grabado empezó pasada la vuelta de la marca (R9), el ancla estimada va en esa vuelta: la
+                    # exacta se pone en la misma, para que «marca − ancla» siga siendo el segundo del VOD
+                    marca = desenrollar(marca, antes, vuelta)
                     g.info["ancla"] = round(marca, 5)
                     g.info["ancla_exacta"] = True
                     g.guardar()
@@ -503,12 +552,15 @@ class Canal:
         """Rellena los huecos de la grabación con el audio del VOD, que Twitch genera mientras dura el directo y no
         silencia hasta que lo procesa al acabar. Las marcas de tiempo del VOD son las mismas que las del directo (el
         audio va recodificado, pero trama a trama en el mismo sitio). Lo silenciado (-muted) no se usa nunca."""
-        if SIN_ESPACIO.is_set() or not grab.rellenando.acquire(blocking=False):
-            return
+        grab = self.viva(grab)
         clave = str(grab.carpeta)
+        with RELLENANDO_LOCK:   # el candado es de la carpeta: el canal y el repaso pueden tener cada uno su objeto
+            candado = RELLENANDO.setdefault(clave, threading.Lock())
+        if SIN_ESPACIO.is_set() or not candado.acquire(blocking=False):
+            return
         fallos, ultimo = RELLENO_SIN_EXITO.get(clave, (0, 0.0))
         if time.time() - ultimo < min(120 * 2 ** fallos, 6 * 3600):   # tras intentos sin nada, cada vez más espera
-            grab.rellenando.release()
+            candado.release()
             return
         puestas = 0
         try:
@@ -530,7 +582,9 @@ class Canal:
                     margen = s["dur"] + 1
                     if t0 + s["dur"] <= a - margen or t0 >= b + margen or "muted" in s["uri"].rsplit("/", 1)[-1]:
                         continue
-                    m0, dt_vod, tramas = audio_de_trozo(http_get(s["uri"], timeout=60), self.inicio_de(s, inits))
+                    m0, dt_vod, tramas, vuelta = audio_de_trozo(http_get(s["uri"], timeout=60),
+                                                                self.inicio_de(s, inits))
+                    m0 = desenrollar(m0, t0, vuelta)   # el VOD de un maratón también da la vuelta (R9)
                     bajado += s["dur"]
                     if tramas and abs(m0 - t0) > RELLENO_DESVIO:
                         # Otra línea de tiempo (una reconexión, Twitch renumerando): mejor un hueco que audio fuera de
@@ -550,7 +604,7 @@ class Canal:
             log.warning("[%s] No se pudo rellenar un hueco con el VOD: %s", self.nombre, e)
         finally:
             RELLENO_SIN_EXITO[clave] = (0, 0.0) if puestas else (fallos + 1, time.time())
-            grab.rellenando.release()
+            candado.release()
 
     def rellenar_aparte(self, grab):
         threading.Thread(target=self.rellenar, args=(grab,), daemon=True).start()
@@ -572,7 +626,7 @@ class Canal:
         if SIN_ESPACIO.is_set():
             self.aviso("Disco casi lleno: no se guarda audio hasta que haya espacio libre.")
             return
-        m, dt, tramas = audio_de_trozo(http_get(s["uri"]), self.inicio_de(s, self.inits))
+        m, dt, tramas, vuelta = audio_de_trozo(http_get(s["uri"]), self.inicio_de(s, self.inits))
         if not tramas:
             return
 
@@ -587,15 +641,22 @@ class Canal:
                 inicio = iso_a_unix(emision["createdAt"])
             else:
                 inicio = time.time()
-            self.grab = Grabacion(self.raiz, self.nombre, inicio, self.cfg["segundos_por_trozo"], self.indice)
+            self.grab = Grabacion(self.raiz, self.nombre, inicio, self.cfg["segundos_por_trozo"], self.indice, dt)
             log.info("[%s] Grabando en %s", self.nombre, self.grab.carpeta)
+        elif not mismo_dt(self.grab.info["dt"], dt):
+            self.otra_parte(dt)
         g = self.grab
         with g.lock:
             if g.info["dt"] is None:
                 g.info["dt"] = dt
-            elif abs(g.info["dt"] - dt) > 1e-6:
-                self.aviso("El formato de audio cambió a mitad de emisión; se descarta ese tramo.")
-                return
+            # La marca da la vuelta a las 25-26 h (R9): se pone en la vuelta de donde debería caer (por la lista; si
+            # no, por la hora del trozo, que vale aunque haya habido un corte largo; si no, tras lo ya grabado)
+            if g.info["ancla"] is not None and t_lista is not None:
+                m = desenrollar(m, g.info["ancla"] + t_lista, vuelta)
+            elif g.info["ancla"] is not None and s["pdt"] is not None:
+                m = desenrollar(m, g.info["ancla"] + (s["pdt"] - g.info["inicio"]), vuelta)
+            elif g.buf_n or g.info["trozos"]:
+                m = desenrollar(m, g.fin(), vuelta)
             if g.info["ancla"] is None:
                 if t_lista is not None:
                     g.info["ancla"] = round(m - t_lista, 5)
@@ -620,21 +681,36 @@ class Canal:
                 g.ultimo_intento_vod = time.time()
                 self.rellenar_aparte(g)
 
+    def otra_parte(self, dt):
+        """El formato del audio cambió a mitad de emisión (R10): la grabación de antes se cierra y lo que llega sigue en
+        otra de la misma emisión (o en la de ese formato, si ya la hubo), con el mismo VOD y la misma ancla."""
+        antes = self.grab
+        log.error("[%s] El formato del audio cambió a mitad de emisión (%.6f -> %.6f s por trama): sigo grabando en "
+                  "una grabación aparte.", self.nombre, antes.info["dt"], dt)
+        self._anotar("El formato del audio cambió a mitad de emisión: sigue en una grabación aparte")
+        antes.terminar()   # guardada: la nueva parte lee de ella su VOD y su ancla
+        self.grab = Grabacion(self.raiz, self.nombre, antes.info["inicio"], self.cfg["segundos_por_trozo"],
+                              self.indice, dt)
+        log.info("[%s] Grabando en %s", self.nombre, self.grab.carpeta)
+
     def sesion(self, url, emision):
         """Graba desde la lista del directo. Devuelve por qué acabó: fin, caducada, sin_respuesta o parada."""
         ultimo = -1
         fallos = 0
+        ultima_lista = time.time()
         while not PARAR.is_set():
             try:
                 txt = http_get(url, intentos=1).decode("utf-8", "replace")
                 fallos = 0
+                ultima_lista = time.time()
             except Exception as e:
                 if isinstance(e, urllib.error.HTTPError) and e.code in (403, 404, 410):
                     # La dirección caducó: se pide otra en el acto en vez de esperar ocho fallos
                     log.info("[%s] La dirección del directo caducó (%d); pido otra.", self.nombre, e.code)
                     return "caducada"
                 fallos += 1
-                if fallos >= 8:
+                # Con fallos o sin respuesta, otra dirección pronto: cada segundo de espera es audio que no se graba
+                if fallos >= LISTA_FALLOS or time.time() - ultima_lista > LISTA_SIN_RESPUESTA:
                     log.info("[%s] La lista dejó de responder (%s).", self.nombre, e)
                     return "sin_respuesta"
                 PARAR.wait(2)
@@ -750,18 +826,9 @@ def migrar_config(ruta):
     if nuevo == datos:
         return False
     st = ruta.stat()
-    tmp = ruta.with_name(ruta.name + ".tmp")
-    # El temporal nace ya con los permisos del bueno: lleva la sesión de Twitch
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, st.st_mode & 0o777)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write(json.dumps(nuevo, indent=2, ensure_ascii=False) + "\n")
-    os.chmod(tmp, st.st_mode & 0o7777)
-    if hasattr(os, "chown"):
-        try:
-            os.chown(tmp, st.st_uid, st.st_gid)
-        except PermissionError:
-            pass
-    os.replace(tmp, ruta)
+    # Con los permisos y el dueño del bueno desde antes de cambiarlo: lleva la sesión de Twitch
+    escribir_atomico(ruta, (json.dumps(nuevo, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
+                     modo=st.st_mode & 0o7777, dueno=(st.st_uid, st.st_gid))
     return True
 
 
@@ -833,24 +900,6 @@ def estado(vigilante, libre, arranque, ahora=None):
             "canales": {n: dict(c.estado) for n, c in sorted(vigilante.canales.items())}}
 
 
-# ---------------------------------------------------------------- servidor de pruebas
-
-class Manejador(http.server.SimpleHTTPRequestHandler):
-    def end_headers(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Cache-Control", "no-cache")
-        super().end_headers()
-
-    def log_message(self, *a):
-        pass
-
-
-def servir(raiz, puerto):
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", puerto), functools.partial(Manejador, directory=str(raiz)))
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    log.info("Sirviendo las grabaciones en http://localhost:%d/ (solo para pruebas en este equipo)", puerto)
-
-
 # ---------------------------------------------------------------- principal
 
 def main():
@@ -859,7 +908,6 @@ def main():
     ap.add_argument("--canal", action="append", help="canal a vigilar (se puede repetir)")
     ap.add_argument("--carpeta", help="carpeta donde guardar las grabaciones")
     ap.add_argument("--streamlink", help="ruta del programa streamlink")
-    ap.add_argument("--servir", type=int, metavar="PUERTO", help="sirve las grabaciones en localhost (pruebas)")
     ap.add_argument("--detalle", action="store_true", help="registro más detallado")
     ap.add_argument("--version", action="store_true", help="dice la versión y sale")
     ap.add_argument("--migrar-config", metavar="RUTA", help="pone al día config.json (lo usa actualizar.sh) y sale")
@@ -883,7 +931,11 @@ def main():
     logging.basicConfig(level=logging.DEBUG if a.detalle else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
     if not cfg["canales"]:
-        ap.error("Indica al menos un canal (en la configuración o con --canal).")
+        if not a.config:
+            ap.error("Indica al menos un canal (en la configuración o con --canal).")
+        # Sin canales en config.json se sigue: se relee cada minuto, y la limpieza y estado.json siguen en marcha
+        # (salir haría que systemd lo relanzara cada 10 s para siempre)
+        log.warning("No hay canales en %s: espero a que se añada alguno.", a.config)
 
     raiz.mkdir(parents=True, exist_ok=True)
     indice = Indice(raiz)
@@ -894,8 +946,6 @@ def main():
     signal.signal(signal.SIGINT, parar)
     signal.signal(signal.SIGTERM, parar)
 
-    if a.servir:
-        servir(raiz, a.servir)
     vigilante = Vigilante(cfg, raiz, indice)
     vigilante.poner(cfg["canales"])
     log.info("Grabaciones en %s", raiz)
@@ -907,9 +957,7 @@ def main():
     libre = None
     while not PARAR.is_set():
         ahora = time.time()
-        if ahora - ultima_limpieza > 3600:
-            ultima_limpieza = ahora
-            indice.limpiar(cfg["grabaciones_maximas"])
+        # Primero el espacio: con el disco lleno es lo único que hace sitio (R11)
         if ahora - ultimo_espacio > 60:
             ultimo_espacio = ahora
             try:
@@ -922,6 +970,12 @@ def main():
                     SIN_ESPACIO.clear()
             except Exception as e:
                 log.warning("No se pudo comprobar el espacio en disco: %s", e)
+        if ahora - ultima_limpieza > 3600:
+            ultima_limpieza = ahora
+            try:
+                indice.limpiar(cfg["grabaciones_maximas"])
+            except Exception as e:   # nada aquí puede tumbar el grabador
+                log.warning("No se pudo limpiar las grabaciones antiguas: %s", e)
         if a.config and ahora - ultima_config > 60:   # cambiar canales u opciones sin reiniciar
             ultima_config = ahora
             try:

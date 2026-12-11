@@ -216,10 +216,11 @@ viejas. Nada de esto va a git: se compila, se copia el APK fuera y se deja todo 
 
 ## Una grabación de prueba con un hueco
 
-`python tools/grabacion_con_hueco.py --vod <id> --carpeta <carpeta vacía> --servir 8787` baja los primeros minutos
-de audio de un VOD público con el propio grabador, quita un trozo del medio (dice en qué segundos queda el hueco) y
-sirve la carpeta apuntando cada archivo que se pide. No toca el servidor de verdad. La extensión la ve en
-`http://localhost:8787` y la tele y el móvil virtuales en `http://10.0.2.2:8787`, con una copia de la app compilada con
+`python tools/grabacion_con_hueco.py --vod <id> --carpeta <carpeta vacía>` baja los primeros minutos de audio de un
+VOD público con el propio grabador y quita un trozo del medio (dice en qué segundos queda el hueco). No toca el servidor
+de verdad. Para oírla, esa carpeta con la puerta de pruebas (`tools/puerta_local.py --carpeta <carpeta> --puerto 8787`,
+en «Probar la extensión»): la extensión la ve en `http://127.0.0.1:8787` y la tele y el móvil virtuales en
+`http://10.0.2.2:8787`, con una copia de la app compilada con
 `cleartextTrafficPermitted="true"` en `network_security_config.xml` (sin guardarla en git). Para ver en el registro
 qué audio carga cada vez y medir la sincronía, esa copia se compila también sin las líneas que quitan `Log.d` en
 `proguard-rules.pro`. Al entrar en un hueco y al salir, la app anota en el registro «hueco en el segundo N: suena
@@ -235,7 +236,7 @@ pruebas, que hace en el PC lo mismo que el servidor (Caddy y `puerta.py`) y nunc
 python tools/puerta_local.py --carpeta <carpeta con indice.json> --puerto 8787
 ```
 
-La carpeta, la de `tools/grabacion_con_hueco.py` (sin `--servir`). En la extensión, con el modo escondido (Alt+S en
+La carpeta, la de `tools/grabacion_con_hueco.py`. En la extensión, con el modo escondido (Alt+S en
 su ventana), la dirección `http://127.0.0.1:8787`. Twitch se finge: con la cookie `auth-token` de twitch.tv a `prueba-yo` entra una cuenta
 admitida, con `prueba-otro` una sin acceso, y cualquier otra es una sesión que Twitch no acepta. Con
 `--twitch-de-verdad --cuenta <número>` la sesión se comprueba con Twitch y solo entra esa cuenta: para probar con la
@@ -261,12 +262,12 @@ de verdad:** nada se cambia sin el sí del usuario y nunca durante un directo.
 |---|---|
 | Ver qué hace | `sudo journalctl -u audio-vod -f`; su estado, en `estado.json` (junto a `indice.json`) |
 | Cambiar canales u opciones | `sudo nano /etc/audio-vod/config.json`: el grabador lo relee solo en un minuto, sin cortar lo que graba |
-| Poner un grabador nuevo | Copiar `servidor/` entera (con `pruebas/`) y `sudo bash servidor/actualizar.sh`: se niega con un directo, pasa las pruebas, guarda lo de ahora (grabador, `config.json`, dominios y Caddyfile), pone el grabador, la puerta y Caddy, comprueba que responden y, si algo falla, vuelve solo a todo lo de antes |
+| Poner un grabador nuevo | Copiar `servidor/` entera (con `pruebas/`) y `sudo bash servidor/actualizar.sh`: se niega con un directo, pasa las pruebas, guarda lo de ahora (grabador, `config.json`, dominios y Caddyfile), pone el grabador, la puerta y Caddy, comprueba que responden y, si algo falla, vuelve solo a todo lo de antes (y para la puerta si la trajo) |
 | Poner varias cosas en un solo paso | `sudo bash servidor/actualizar.sh --poner --cuenta <número> <nombre> --cuenta … --quitar-dominio <nombre>`: lo mismo, y en el mismo paso (con la misma vuelta atrás) admite las cuentas y quita los dominios |
 | Comprobar que responde | `sudo bash /opt/audio-vod/actualizar.sh --comprobar`: Caddy 2.5 o más, la puerta en marcha, `/audio/` y `/aparatos` sin permiso dan 401 sin caché, y la dirección vieja con la clave sirve mientras exista (y da 404 una vez quitada) |
 | Quitar lo viejo (al publicar la versión con la dirección dentro) | `sudo bash /opt/audio-vod/actualizar.sh --quitar-lo-viejo <dominio de DuckDNS>`: quita la dirección con la clave y ese dominio, sin tocar el grabador (vale con directo), comprueba y, si falla, vuelve solo. Para deshacerlo: `--volver-lo-viejo` |
 | Ponerlo aunque haya un directo | `sudo bash servidor/actualizar.sh --aunque-haya-directo`, solo con el sí del usuario: el reinicio deja un hueco de unos 15 s que el grabador nuevo rellena con el VOD en curso a los pocos minutos |
-| Volver a lo de antes | `sudo bash /opt/audio-vod/actualizar.sh --volver` (con un directo, solo añadiendo `--aunque-haya-directo`): grabador, servicios, `config.json`, cuentas, dominios y Caddyfile de antes de la última actualización |
+| Volver a lo de antes | `sudo bash /opt/audio-vod/actualizar.sh --volver` (con un directo, solo añadiendo `--aunque-haya-directo`): grabador, servicios, `config.json`, cuentas, dominios y Caddyfile de antes de la última actualización; si la puerta la trajo esa actualización, se para (las cuentas se quedan) |
 | Que la red no se enfríe entre trozos | `sudo bash /opt/audio-vod/actualizar.sh --red` (`--quitar-red` lo vuelve al valor normal de Linux): sin reiniciar nada, vale con directo. Tras unos segundos sin pedir nada, Linux vuelve a empezar cada conexión despacio y un trozo de audio tras un salto tarda 0,52 s en vez de 0,12-0,2 s. `instalar.sh` ya lo pone |
 | Añadir o quitar un dominio | `sudo bash /opt/audio-vod/actualizar.sh --dominio <nombre>` o `--quitar-dominio <nombre>`: reescribe Caddy y lo recarga sin cortar |
 | Instalar en una máquina nueva | `sudo bash servidor/instalar.sh <canal> <dominio> [otro dominio]` |
@@ -274,7 +275,8 @@ de verdad:** nada se cambia sin el sí del usuario y nunca durante un directo.
 Lo que no se puede probar en este PC (systemd, Caddy de verdad) lo comprueba `actualizar.sh` al ponerlo: si algo
 falla, vuelve a lo de antes. Las pruebas del grabador y de lo que hacen los scripts sin systemd están en
 `servidor/pruebas` y las pasa el check. Para probar el grabador de verdad en el PC, con un directo público cualquiera:
-`python servidor/grabador.py --canal <canal> --carpeta <carpeta> --servir 8787` (con `streamlink` instalado).
+`python servidor/grabador.py --canal <canal> --carpeta <carpeta>` (con `streamlink` instalado), y para oírlo, esa
+carpeta con la puerta de pruebas (`tools/puerta_local.py`, en «Probar la extensión»).
 
 **El dominio propio en Cloudflare.** El servidor pone él mismo su IP en el registro del dominio cada 5 minutos
 (`cloudflare_dns.py`). El token lo crea y lo pone el usuario, sin que pase por Claude:

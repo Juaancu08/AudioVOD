@@ -55,11 +55,17 @@ pip install streamlink
 ```
 
 ```powershell
-python servidor\grabador.py --canal NOMBRE_DEL_CANAL --carpeta datos --servir 8787
+python servidor\grabador.py --canal NOMBRE_DEL_CANAL --carpeta datos
 ```
 
-Déjalo abierto mientras el canal está en directo. Luego instala la extensión (paso 3) y pon como
-dirección `http://localhost:8787`. Abre el VOD de ese directo (Twitch lo publica mientras aún se
+Déjalo abierto mientras el canal está en directo. Para oírlo, sirve esa carpeta con la puerta de
+pruebas, que hace en el PC lo mismo que el servidor:
+
+```powershell
+python tools\puerta_local.py --carpeta datos --puerto 8787
+```
+
+Luego instala la extensión (paso 3) y pon como dirección `http://127.0.0.1:8787`. Abre el VOD de ese directo (Twitch lo publica mientras aún se
 emite) y ve a un momento posterior a cuando arrancaste el grabador. Chrome puede pedirte permiso
 para que twitch.tv acceda a tu red local: acéptalo.
 

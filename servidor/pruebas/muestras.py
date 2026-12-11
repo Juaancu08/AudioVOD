@@ -85,10 +85,12 @@ def init_fmp4(escala=HZ):
     return caja(b"ftyp", b"iso6") + caja(b"moov", completa(b"mvhd", 0, 0, b"\x00" * 96), vide, soun)
 
 
-def seg_fmp4(marca_ticks, tramas, dur=1024):
+def seg_fmp4(marca_ticks, tramas, dur=1024, tfdt_v=1):
+    """`tfdt_v=0` guarda la marca en 32 bits, que dan la vuelta (a 48 kHz, a las 24,8 h)."""
     def moof(desp):
         tfhd = completa(b"tfhd", 0, 0x020008, struct.pack(">II", 1, dur))
-        tfdt = completa(b"tfdt", 1, 0, struct.pack(">Q", marca_ticks))
+        tfdt = completa(b"tfdt", 1, 0, struct.pack(">Q", marca_ticks)) if tfdt_v == 1 else \
+            completa(b"tfdt", 0, 0, struct.pack(">I", marca_ticks & 0xFFFFFFFF))
         trun = completa(b"trun", 0, 0x000201, struct.pack(">Ii", len(tramas), desp),
                         *[struct.pack(">I", len(t)) for t in tramas])
         return caja(b"moof", completa(b"mfhd", 0, 0, struct.pack(">I", 1)), caja(b"traf", tfhd, tfdt, trun))

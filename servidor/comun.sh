@@ -6,8 +6,14 @@ APP="${APP:-/opt/audio-vod}"
 ETC="${ETC:-/etc/audio-vod}"
 CADDYFILE="${CADDYFILE:-/etc/caddy/Caddyfile}"
 SYSTEMD="${SYSTEMD:-/etc/systemd/system}"
+# La carpeta de este archivo (la del repositorio al instalar o actualizar; $APP después): ahí está disco.py
+COMUN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Lo que se copia a $APP: el grabador y sus herramientas
-ARCHIVOS=(grabador.py formatos.py cloudflare_dns.py puerta.py comun.sh actualizar.sh)
+ARCHIVOS=(grabador.py formatos.py disco.py cloudflare_dns.py puerta.py comun.sh actualizar.sh)
+# Lo que guarda una actualización para poder volver, además del grabador: su sitio y su nombre en $ANTERIOR
+ANTERIOR="$APP/anterior"
+AJENOS=("$SYSTEMD/audio-vod.service:audio-vod.service" "$SYSTEMD/audio-vod-puerta.service:audio-vod-puerta.service"
+        "$ETC/config.json:config.json" "$ETC/cuentas.json:cuentas.json" "$ETC/dominios:dominios" "$CADDYFILE:Caddyfile")
 # La puerta (entrar con Twitch y el permiso de cada aparato) escucha solo aquí; Caddy le pasa lo de fuera
 PUERTA="127.0.0.1:8090"
 APARATOS="${APARATOS:-/var/lib/audio-vod/puerta/aparatos.json}"
@@ -77,6 +83,19 @@ dominios() {
 anadir_dominio() {
   dominios >/dev/null || true
   grep -qxF "$1" "$ETC/dominios" 2>/dev/null || echo "$1" >> "$ETC/dominios"
+}
+
+quitar_dominio() {
+  dominios >/dev/null || true
+  python3 - "$COMUN" "$ETC/dominios" "$1" <<'EOF'
+import os, sys
+sys.path.insert(0, sys.argv[1])
+from disco import escribir_atomico
+ruta, quitar = sys.argv[2:]
+texto = open(ruta, encoding="utf-8").read() if os.path.exists(ruta) else ""
+lineas = [l for l in texto.splitlines() if l.strip() != quitar]
+escribir_atomico(ruta, ("\n".join(lineas) + "\n" if lineas else "").encode("utf-8"), modo=0o644)
+EOF
 }
 
 # El Caddyfile del grabador, a la salida estándar
@@ -370,22 +389,28 @@ quitar_cuenta() {
   cuentas_cambiar "$1" ""
 }
 
+# Los permisos (640) y el grupo de la puerta van puestos antes de cambiar el archivo: la puerta nunca lo encuentra sin
+# poder leerlo (se quedaría con la lista de antes). Sin el grupo (solo en las pruebas), se avisa: la puerta no podría
+# leerlo y no admitiría a nadie.
 cuentas_cambiar() {
-  python3 - "$ETC/cuentas.json" "$1" "$2" <<'EOF'
+  python3 - "$COMUN" "$ETC/cuentas.json" "$1" "$2" <<'EOF'
 import json, os, sys
-ruta, numero, nombre = sys.argv[1:]
+sys.path.insert(0, sys.argv[1])
+from disco import escribir_atomico
+ruta, numero, nombre = sys.argv[2:]
 d = json.load(open(ruta, encoding="utf-8")) if os.path.exists(ruta) else {"cuentas": {}}
 if nombre:
     d["cuentas"][numero] = nombre
 else:
     d["cuentas"].pop(numero, None)
-tmp = ruta + ".nuevo"
-json.dump(d, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-os.replace(tmp, ruta)
+try:
+    import grp
+    dueno = (-1, grp.getgrnam("audio-vod").gr_gid)
+except (ImportError, KeyError):
+    dueno = None
+    print("    (aviso: no se pudo dar %s al grupo audio-vod)" % ruta, file=sys.stderr)
+escribir_atomico(ruta, json.dumps(d, ensure_ascii=False, indent=1).encode("utf-8"), modo=0o640, dueno=dueno)
 EOF
-  chmod 640 "$ETC/cuentas.json"
-  # Sin poder leerlo, la puerta no admitiría a nadie: si el grupo no existe (solo en las pruebas), se avisa
-  chown root:audio-vod "$ETC/cuentas.json" 2>/dev/null || echo "    (aviso: no se pudo dar $ETC/cuentas.json al grupo audio-vod)" >&2
 }
 
 # Copia el grabador de la carpeta $1 a $APP
@@ -414,7 +439,7 @@ arrancar_y_comprobar() {
   local version="$1" desde registro
   desde="$(date '+%Y-%m-%d %H:%M:%S')"
   systemctl restart audio-vod
-  sleep 8
+  sleep "${ESPERA_ARRANQUE:-8}"
   registro="$(journalctl -u audio-vod --since "$desde" --no-pager 2>&1 || true)"
   if ! systemctl is-active --quiet audio-vod; then
     echo "El grabador no sigue en marcha tras arrancar." >&2
@@ -427,4 +452,67 @@ arrancar_y_comprobar() {
     tail -20 <<< "$registro" >&2
     return 1
   fi
+}
+
+# ---------------------------------------------------------------- volver a lo de antes (actualizar.sh)
+
+version_de() { "$APP/venv/bin/python" "$1/grabador.py" --version 2>/dev/null || true; }
+
+# Guarda en la carpeta $1 el grabador y lo de AJENOS que exista; lo que no existe queda apuntado en $1/no-habia (volver
+# quita de ahí solo el servicio de la puerta)
+guardar_en() {
+  local f a
+  mkdir -p "$1"
+  : > "$1/no-habia"
+  for f in "${ARCHIVOS[@]}"; do [[ -f "$APP/$f" ]] && cp -p "$APP/$f" "$1/$f"; done
+  for a in "${AJENOS[@]}"; do
+    if [[ -f "${a%%:*}" ]]; then cp -p "${a%%:*}" "$1/${a#*:}"; else echo "${a#*:}" >> "$1/no-habia"; fi
+  done
+  return 0
+}
+
+# Vuelve a lo guardado en $ANTERIOR: el grabador y lo de AJENOS que había. Si antes no había puerta (la trajo la
+# actualización), la para y quita su servicio; lo demás que no había se queda (las cuentas las pone el usuario después
+# de actualizar: borrarlas las perdería). Lo de ahora pasa a ser «el anterior»: volver dos veces deja lo que había.
+volver_sin_preguntar() {
+  if [[ ! -f "$ANTERIOR/grabador.py" ]]; then
+    echo "No hay un grabador anterior guardado en $ANTERIOR." >&2
+    return 1
+  fi
+  local f a caddy_cambia=0
+  local cambio
+  cambio="$(mktemp -d)"
+  guardar_en "$cambio"
+  for f in "${ARCHIVOS[@]}"; do
+    # install deja un archivo nuevo: no pisa este mismo script mientras se ejecuta
+    [[ -f "$ANTERIOR/$f" ]] && install -m 644 "$ANTERIOR/$f" "$APP/$f"
+  done
+  for a in "${AJENOS[@]}"; do
+    if [[ -f "$ANTERIOR/${a#*:}" ]]; then
+      cmp -s "$ANTERIOR/${a#*:}" "${a%%:*}" && continue
+      [[ "${a#*:}" == Caddyfile ]] && caddy_cambia=1
+      cp -p "$ANTERIOR/${a#*:}" "${a%%:*}"   # cp -p: config.json conserva su dueño y permisos (lleva la sesión)
+    elif [[ "${a#*:}" == audio-vod-puerta.service && -f "${a%%:*}" ]] &&
+         grep -qxF "${a#*:}" "$ANTERIOR/no-habia" 2>/dev/null; then
+      systemctl disable --now audio-vod-puerta >/dev/null 2>&1 || echo "    (no se pudo parar la puerta)" >&2
+      rm -f "${a%%:*}"
+      echo "    la puerta: quitada (antes no estaba)"
+    fi
+  done
+  if [[ "$caddy_cambia" == 1 ]]; then
+    systemctl reload caddy && echo "    Caddy: el de antes, recargado" || echo "    (Caddy no recargó el de antes)" >&2
+  fi
+  # Lo que el de antes no traía de ARCHIVOS (disco.py, cloudflare_dns.py…) se queda: no estorba y vale para volver
+  # otra vez
+  rm -rf "$ANTERIOR"
+  mv "$cambio" "$ANTERIOR"
+  chmod 755 "$ANTERIOR"
+  systemctl daemon-reload
+  # La puerta, con su código y sus cuentas de antes, y activada para que arranque sola tras un reinicio del servidor
+  # (al volver dos veces, la repuesta venía de un «disable»); si antes no había puerta, se ha parado arriba
+  if [[ -f "$SYSTEMD/audio-vod-puerta.service" ]]; then
+    systemctl enable audio-vod-puerta >/dev/null 2>&1 || true
+    systemctl restart audio-vod-puerta || echo "    (la puerta de antes no arranca)" >&2
+  fi
+  arrancar_y_comprobar "$(version_de "$APP")"
 }

@@ -1,17 +1,15 @@
-"""Fabrica en el PC una grabación de prueba con un hueco y la sirve, sin tocar el servidor de verdad.
+"""Fabrica en el PC una grabación de prueba con un hueco, sin tocar el servidor de verdad.
 
 Toma un VOD público de Twitch, baja su pista de solo audio de los primeros minutos y la guarda en trozos con el propio
 grabador (`servidor/grabador.py`: mismas marcas de tiempo, ancla exacta, info.json e indice.json). Después quita un
-trozo del medio, que deja un hueco, y sirve la carpeta en http://127.0.0.1:<puerto>/ apuntando cada archivo que se pide.
+trozo del medio, que deja un hueco.
 
-    python tools/grabacion_con_hueco.py --vod <id> --carpeta <carpeta> [--minutos 6] [--quitar 3] [--servir 8787]
+    python tools/grabacion_con_hueco.py --vod <id> --carpeta <carpeta> [--minutos 6] [--quitar 3]
 
-La tele y el móvil virtuales la ven en http://10.0.2.2:<puerto> (con una copia de la app que admita http, ver
-docs/HERRAMIENTAS.md); la extensión, en http://localhost:<puerto>.
+Para oírla, la carpeta se sirve con la puerta de pruebas (`tools/puerta_local.py`), que hace en el PC lo mismo que el
+servidor (ver docs/HERRAMIENTAS.md).
 """
 import argparse
-import functools
-import http.server
 import sys
 import time
 import urllib.parse
@@ -48,7 +46,7 @@ def fabricar(vod, raiz, minutos, quitar):
     for s in lista["segs"]:
         if s["rel"] >= minutos * 60:
             break
-        m, dt, tramas = F.audio_de_trozo(g.http_get(s["uri"], timeout=60), g.Canal.inicio_de(s, inits))
+        m, dt, tramas, _ = F.audio_de_trozo(g.http_get(s["uri"], timeout=60), g.Canal.inicio_de(s, inits))
         if ancla is None:
             ancla = m   # como resolver_vod(): la marca del primer audio del VOD
         grab.info["dt"] = dt
@@ -66,26 +64,17 @@ def fabricar(vod, raiz, minutos, quitar):
           % (grab.carpeta, len(trozos), hueco[0], hueco[1]), flush=True)
 
 
-class Apuntador(g.Manejador):
-    def log_message(self, formato, *args):
-        print(time.strftime("%H:%M:%S"), self.command, self.path, args[1] if len(args) > 1 else "", flush=True)
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--vod", required=True, help="id de un VOD público de Twitch")
     ap.add_argument("--carpeta", required=True, help="carpeta vacía donde dejar la grabación")
     ap.add_argument("--minutos", type=float, default=6, help="minutos del principio del VOD que se graban")
     ap.add_argument("--quitar", type=int, default=3, help="número del trozo que se quita (0 es el primero)")
-    ap.add_argument("--servir", type=int, metavar="PUERTO", help="sirve la carpeta y apunta lo que se pide")
     a = ap.parse_args()
     raiz = Path(a.carpeta).resolve()
-    if not (raiz / "indice.json").exists():
-        fabricar(a.vod, raiz, a.minutos, a.quitar)
-    if a.servir:
-        srv = http.server.ThreadingHTTPServer(("127.0.0.1", a.servir), functools.partial(Apuntador, directory=str(raiz)))
-        print("Sirviendo en http://127.0.0.1:%d/" % a.servir, flush=True)
-        srv.serve_forever()
+    if (raiz / "indice.json").exists():
+        raise SystemExit("Ya hay una grabación en %s: usa una carpeta vacía" % raiz)
+    fabricar(a.vod, raiz, a.minutos, a.quitar)
 
 
 if __name__ == "__main__":

@@ -14,16 +14,16 @@ en 127.0.0.1: desde fuera se llega a través de Caddy. Las rutas y el puerto los
 `audio-vod-puerta`). Sin dependencias: solo Python 3.
 
 `cuentas.json` (lo pone `actualizar.sh --cuenta`; se relee solo al cambiar): `{"cuentas": {"<número>": "<nombre>"}}`.
+
+Escribe con `disco.py`, de la misma carpeta.
 """
 import argparse
 import hashlib
 import hmac
 import json
 import logging
-import os
 import re
 import secrets
-import tempfile
 import threading
 import time
 import urllib.error
@@ -31,7 +31,9 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.0.0"
+from disco import escribir_atomico
+
+VERSION = "1.0.1"
 VALIDATE = "https://id.twitch.tv/oauth2/validate"
 TIPOS = ("movil", "tele", "pc")
 # Solo las sesiones de las apps de Twitch que usan nuestros aparatos: la web (la extensión, con la de Chrome) y la de
@@ -71,24 +73,6 @@ def huella(permiso):
     return hashlib.sha256(permiso.encode()).hexdigest()
 
 
-def escribir_atomico(ruta, texto):
-    ruta = Path(ruta)
-    fd, tmp = tempfile.mkstemp(dir=ruta.parent, prefix=".aparatos-")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(texto)
-            f.flush()
-            os.fsync(f.fileno())
-        os.chmod(tmp, 0o600)
-        os.replace(tmp, ruta)
-    except BaseException:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
-
-
 class Limitador:
     """Como mucho `intentos` llamadas por dirección IP en `segundos`."""
 
@@ -119,7 +103,7 @@ class Puerta:
         self.reloj = reloj
         self.limitador = Limitador(reloj=reloj)
         self.cerrojo = threading.RLock()
-        self._cuentas, self._marca_cuentas = {}, None
+        self._cuentas, self._marca_cuentas, self._marca_rota = {}, None, None
         self.aparatos = []
         if self.ruta_aparatos.exists():
             self.aparatos = json.loads(self.ruta_aparatos.read_text("utf-8")).get("aparatos", [])
@@ -129,7 +113,8 @@ class Puerta:
 
     def cuentas(self):
         """Las cuentas admitidas. Si cuentas.json no se puede leer, se sigue con la última lista buena (avisando una
-        vez por cada versión rota del archivo); si no existe, no se admite a nadie."""
+        vez por cada versión rota del archivo) y se vuelve a intentar en la siguiente: un fallo de un instante (los
+        permisos a medio poner) no deja la lista vieja hasta reiniciar; si no existe, no se admite a nadie."""
         try:
             st = self.ruta_cuentas.stat()
         except FileNotFoundError:
@@ -142,19 +127,21 @@ class Puerta:
         marca = (st.st_mtime_ns, st.st_size, st.st_ino)
         with self.cerrojo:
             if marca != self._marca_cuentas:
-                self._marca_cuentas = marca
                 try:
                     d = json.loads(self.ruta_cuentas.read_text("utf-8")).get("cuentas", {})
                     self._cuentas = {str(k): str(v) for k, v in d.items()}
+                    self._marca_cuentas, self._marca_rota = marca, None   # leído: hasta que cambie no se relee
                 except (OSError, ValueError, AttributeError) as e:
-                    log.error("cuentas.json no se puede leer (%s): sigo con la última lista buena", e)
+                    if marca != self._marca_rota:
+                        self._marca_rota = marca
+                        log.error("cuentas.json no se puede leer (%s): sigo con la última lista buena", e)
             return self._cuentas
 
     # ---------- aparatos ----------
 
     def guardar(self):
         escribir_atomico(self.ruta_aparatos, json.dumps({"v": 1, "aparatos": self.aparatos}, ensure_ascii=False,
-                                                        indent=1))
+                                                        indent=1).encode("utf-8"), modo=0o600)
         self._escrito = {a["id"]: a.get("uso", 0) for a in self.aparatos}
 
     def entrar(self, sesion, aparato):

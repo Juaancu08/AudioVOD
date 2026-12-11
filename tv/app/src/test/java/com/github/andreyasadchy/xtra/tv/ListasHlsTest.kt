@@ -140,6 +140,30 @@ class ListasHlsTest {
         assertNull(ListasHls.maestraConAudio(maestra.replace("TYPE=VIDEO,GROUP-ID=\"720p60\"", "TYPE=AUDIO,GROUP-ID=\"a\""), FuenteAvod.URI_AUDIO))
     }
 
+    /**
+     * Tras un maratón de más de 26,5 h, el grabador guarda la marca «desenrollada» (pasa de 2^33/90000 s) y, si empezó a
+     * grabar ya pasada la vuelta, el ancla queda negativa (R9). Cada trozo sigue en «marca − ancla».
+     */
+    @Test
+    fun lasMarcasDeUnMaratonQuedanEnSuSegundo() {
+        val vuelta = (1L shl 33) / 90000.0
+        fun lista(ancla: Double, primera: Double): String {
+            val trozos = (0 until 3).joinToString(",") { i ->
+                String.format(Locale.US, "[\"%05d.aac\", %.6f, 1500]", i, primera + i * 32.0)
+            }
+            return String.format(Locale.US, "{\"v\": 1, \"canal\": \"canal\", \"ancla\": %.6f, \"ancla_exacta\": true, " +
+                "\"dt\": $dt, \"trozos\": [$trozos]}", ancla)
+        }
+        // Grabado desde el principio: marcas de más de una vuelta
+        val desdeElPrincipio = ListasHls.audio(base, ListasHls.leerInfo(lista(ancla, ancla + vuelta + 100.0)), vuelta + 300.0)!!
+        assertEquals(vuelta + 100.0, segmentos(desdeElPrincipio.texto).first { !it.hueco }.inicio, 1e-3)
+        // Empezó a grabar pasada la vuelta: marcas pequeñas, ancla negativa
+        val tarde = ListasHls.audio(base, ListasHls.leerInfo(lista(ancla - vuelta, ancla + 100.0)), vuelta + 300.0)!!
+        assertEquals(vuelta + 100.0, segmentos(tarde.texto).first { !it.hueco }.inicio, 1e-3)
+        // Y la etiqueta de tiempo de cada trozo vuelve a los 33 bits del vídeo
+        assertEquals(((ancla + 100.0) * 90000).toLong(), marca(FuenteAvod.etiquetaId3(ancla + vuelta + 100.0)))
+    }
+
     @Test
     fun laEtiquetaDeTiempoDeCadaTrozo() {
         val e = FuenteAvod.etiquetaId3(1.0)
