@@ -68,7 +68,8 @@ interface ReproductorEnApp {
     }
 
     private class DeXtra(private val f: PlayerFragment) : ReproductorEnApp {
-        override fun minimize() = f.minimize()
+        // Un reproductor de Xtra restaurado aún sin vista no se puede minimizar: su `minimize` usa la vista y se cae (R13).
+        override fun minimize() { if (f.view != null) f.minimize() }
         override fun maximize() = f.maximize()
         override fun close(deleteStates: Boolean) = f.close(deleteStates)
         override fun playPause() = f.playPause()

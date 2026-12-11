@@ -238,8 +238,8 @@ object Actualizador {
  */
 class ReceptorInstalacion : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+        when (ActualizacionSola.trasInstalar(intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE))) {
+            TrasInstalar.PREGUNTAR -> {
                 @Suppress("DEPRECATION")
                 val confirmar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
@@ -250,10 +250,11 @@ class ReceptorInstalacion : BroadcastReceiver() {
                 if (ActualizacionSola.enPrimerPlano) context.startActivity(pregunta)
                 else ActualizacionSola.confirmacionPendiente = pregunta
             }
-            PackageInstaller.STATUS_SUCCESS -> {}
-            else -> {
+            TrasInstalar.ACABADA -> {}
+            TrasInstalar.FALLIDA -> {
                 val motivo = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 Log.w("AudioVOD", "instalación fallida: $motivo")
+                ActualizacionSola.alFallar()
                 if (ActualizacionSola.enPrimerPlano) {
                     Toast.makeText(context, "No se ha podido instalar la actualización", Toast.LENGTH_LONG).show()
                 }

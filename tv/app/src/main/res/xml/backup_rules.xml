@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- AudioVOD: lo que es de este aparato no va en la copia (R17; lo vigila CopiaSeguridadTest): la sesión de Twitch
+     (prefs2), el permiso del servidor (audiovod_puerta) y la instalación a medias de una versión (reswitch_actualizacion). -->
 <full-backup-content>
     <include domain="sharedpref" path="."/>
     <exclude domain="sharedpref" path="prefs2.xml"/>
+    <exclude domain="sharedpref" path="audiovod_puerta.xml"/>
+    <exclude domain="sharedpref" path="reswitch_actualizacion.xml"/>
     <include domain="database" path="."/>
 </full-backup-content>

@@ -20,7 +20,7 @@ import java.security.MessageDigest
  * aparato (`servidor/puerta.py`). Todo lo que se pide de `/audio/…` lleva ese permiso; si ya no vale (401), se vuelve a
  * entrar una vez. Lo que tiene lógica, en `AccesoServidor` (probado en el PC); lo mismo hace la extensión en `fondo.js`.
  *
- * Guarda en las preferencias `audiovod_tv`: `puerta_origen` (el servidor del permiso), `puerta_permiso` y `puerta_alta`
+ * Guarda en las preferencias [PREFERENCIAS] (`audiovod_puerta`): `puerta_origen` (el servidor del permiso), `puerta_permiso` y `puerta_alta`
  * (cuándo se dio), `puerta_id@<origen>` (para no duplicar el aparato al volver a entrar), `puerta_huella` (huella de la sesión con la que se entró: si cambia,
  * se entra otra vez; la sesión no se guarda), `puerta_estado`, `puerta_cuenta`, `puerta_detalle` (lo que enseñan los
  * Ajustes; sin secretos), `puerta_fallo` y `puerta_limite` (cuándo falló y cuándo dijo «demasiados intentos»).
@@ -37,7 +37,52 @@ object Puerta {
 
     private val cerrojo = Any()
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("audiovod_tv", Context.MODE_PRIVATE)
+    /**
+     * Las preferencias del permiso de este aparato: aparte de las demás para que no vayan en la copia de seguridad de
+     * Google ni al pasar los datos a otro móvil (`res/xml/backup_rules.xml` y `data_extraction_rules.xml`, R17; lo
+     * vigila `CopiaSeguridadTest`).
+     */
+    const val PREFERENCIAS = "audiovod_puerta"
+
+    @Volatile
+    private var mudadas = false
+
+    /** Aparte de [cerrojo], que se tiene durante la entrada (una petición): la mudanza no espera a la red. */
+    private val cerrojoMudanza = Any()
+
+    private fun prefs(context: Context): android.content.SharedPreferences {
+        val p = context.applicationContext.getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE)
+        if (!mudadas) synchronized(cerrojoMudanza) {
+            if (!mudadas) {
+                mudar(context, p)
+                mudadas = true
+            }
+        }
+        return p
+    }
+
+    /**
+     * Hasta la 0.5.0 el permiso iba en `audiovod_tv`, con los demás ajustes: al actualizar se pasa aquí una vez, con su
+     * `id`. En una instalación nueva no: ese permiso viene de la copia de seguridad (o del paso de móvil) de otro aparato
+     * hecha con la 0.5.0 o antes, y se tira; este aparato entra con el suyo.
+     */
+    private fun mudar(context: Context, p: android.content.SharedPreferences) {
+        val viejas = context.applicationContext.getSharedPreferences("audiovod_tv", Context.MODE_PRIVATE)
+        val claves = viejas.all.filterKeys { it.startsWith("puerta_") }
+        if (claves.isEmpty()) return
+        val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+        val instalacionNueva = info != null && info.firstInstallTime == info.lastUpdateTime
+        if (!instalacionNueva) p.edit {
+            for ((k, v) in claves) when (v) {
+                is String -> putString(k, v)
+                is Long -> putLong(k, v)
+                is Int -> putInt(k, v)
+                is Boolean -> putBoolean(k, v)
+                is Float -> putFloat(k, v)
+            }
+        }
+        viejas.edit { claves.keys.forEach { remove(it) } }
+    }
 
     private fun sesion(context: Context) = context.tokenPrefs().getString(C.GQL_TOKEN2, null).orEmpty()
 

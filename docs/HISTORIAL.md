@@ -7,6 +7,18 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «La app que se cae o no se actualiza, y lo privado» · 2026-12-11 (Actualizaciones solas 14 y 16, Revisión 2, 6 y 9; R12, R13, R16, R17 y R19)
+
+- Una instalación que falla o se cancela ya no deja el actualizador parado: «Actualizar» vuelve a funcionar, la
+  cabecera deja de decir «se instala al salir» y se reintenta sola a la hora (R12). La regla, en
+  `ActualizacionSola.trasInstalar` con su prueba (`RespuestaInstaladorTest`).
+- Abrir un enlace con un vídeo por restaurar ya no puede cerrar la app (R13).
+- Fuera el «instalar actualización» de Xtra que otra app podía usar para abrir pantallas de Reswitch (R16).
+- El permiso del servidor y su `id` van aparte (`audiovod_puerta`) y no salen del aparato ni en la copia de Google ni
+  al pasar a otro móvil; tampoco la sesión de Twitch al pasar a otro móvil (R17, con `CopiaSeguridadTest`).
+- Fuera de git las 16 capturas viejas con datos de otras personas; el check no deja que vuelvan (R19). Siguen en la
+  historia del repositorio (pregunta 14).
+
 ## Lote «El audio que suena solo o sin grabación» · 2026-12-11 (Audio 13 a 16; R5 a R8 y parte de R24)
 
 - «Apagar a una hora» pausa con el motor donde iba; antes el servicio vaciaba el reproductor y el vídeo podía volver a

@@ -52,6 +52,11 @@ class VersionNueva(private val app: Application, private val alcance: CoroutineS
     fun instalar() {
         val v = nueva ?: return
         if (progreso != null) return
+        // Android ya está instalando la descargada por `ActualizacionSola`: se dice, en vez de no hacer nada.
+        if (ActualizacionSola.instalando) {
+            Toast.makeText(app, "Instalando la ${ActualizacionSola.lista ?: v.numero}…", Toast.LENGTH_SHORT).show()
+            return
+        }
         // Ya descargada por `ActualizacionSola`: se instala sin bajarla otra vez.
         if (ActualizacionSola.lista == v.numero && ActualizacionSola.instalarYa()) return
         if (!Actualizador.puedeInstalar(app)) {

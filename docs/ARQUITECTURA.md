@@ -74,9 +74,12 @@ n_tramas]], en_directo, actualizado, rellenos}`; `rellenos` son los nombres de l
 (y `indice.json` lleva entonces `rellenado_s`, los segundos rellenados).
 
 **En cada aparato Android:** preferencias `audiovod_tv`: `servidor_a_mano` (solo en el modo escondido de pruebas: otra dirección; la que se usa sin ella va dentro de la app, `BuildConfig.RESWITCH_SERVIDOR`; la `servidor` de antes se borra al abrir),
-`puerta_*` (el permiso del aparato para ese servidor, su `id`, la huella de la sesión con la que entró y cómo fue la
-última entrada, para Ajustes; ver `Puerta.kt`), `recientes` (seguir viendo) y `tramos_<vod>` (tramos silenciados en
-caché). La sesión de Twitch es la de Xtra (`GQL_TOKEN2`) y no se copia a ningún otro sitio.
+`recientes` (seguir viendo) y `tramos_<vod>` (tramos silenciados en caché); preferencias `audiovod_puerta`: `puerta_*`
+(el permiso del aparato para ese servidor, su `id`, la huella de la sesión con la que entró y cómo fue la última
+entrada, para Ajustes; ver `Puerta.kt`; hasta la 0.5.0 iban en `audiovod_tv`: al actualizar se pasan solas y, en una instalación nueva, se tiran, porque vienen de la copia de otro aparato). La sesión de Twitch es
+la de Xtra (`GQL_TOKEN2`) y no se copia a ningún otro sitio. Ni la sesión, ni el permiso, ni la instalación a medias de
+una versión (`reswitch_actualizacion`) van en la copia de seguridad de Google ni al pasar a otro móvil
+(`res/xml/backup_rules.xml` y `data_extraction_rules.xml`; lo vigila `CopiaSeguridadTest`).
 
 **En Chrome:** `chrome.storage.local` de la extensión: `servidorAMano` (solo en el modo escondido de pruebas; la `servidor` de antes se borra al instalarse), `acceso`
 (`{estado, cuenta, detalle}`: dentro, sin_servidor, sin_permiso, sin_sesion, sin_acceso o error; sin secretos),

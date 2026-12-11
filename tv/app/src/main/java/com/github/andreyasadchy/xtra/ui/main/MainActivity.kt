@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
-import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
@@ -449,6 +448,7 @@ class MainActivity : AppCompatActivity() {
                 viewModel.playbackStates.collectLatest { states ->
                     val savedState = states.firstOrNull()
                     if (savedState != null) {
+                        supportFragmentManager.executePendingTransactions() // AudioVOD: R13
                         ReproductorEnApp.de(playerFragment)?.close()
                         val fragment = ReproductorEnApp.fragmento(prefs, savedState)
                         startPlayer(fragment)
@@ -465,6 +465,7 @@ class MainActivity : AppCompatActivity() {
                     val offset = pair?.second
                     if (video != null) {
                         if (!video.id.isNullOrBlank()) {
+                            supportFragmentManager.executePendingTransactions() // AudioVOD: R13, el restaurado aún sin vista
                             ReproductorEnApp.de(playerFragment)?.also {
                                 it.minimize()
                                 it.close()
@@ -792,22 +793,8 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
-            INTENT_INSTALL_UPDATE -> {
-                val extras = intent.extras
-                if (extras?.getInt(PackageInstaller.EXTRA_STATUS) == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        extras.getParcelable(Intent.EXTRA_INTENT, Intent::class.java)
-                    } else {
-                        @Suppress("DEPRECATION")
-                        extras.getParcelable(Intent.EXTRA_INTENT)
-                    }?.let {
-                        tokenPrefs().edit {
-                            putLong(C.UPDATE_LAST_CHECKED, System.currentTimeMillis())
-                        }
-                        startActivity(it)
-                    }
-                }
-            }
+            // AudioVOD: fuera la rama INTENT_INSTALL_UPDATE del actualizador de Xtra (R16): esta actividad está exportada y
+            // abría el Intent que le pasara cualquier app. Las versiones nuevas van por ReceptorInstalacion.
             INTENT_LIVE_NOTIFICATION -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(KEY_VIDEO, Stream::class.java)
@@ -985,10 +972,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun closePlayer() {
-        supportFragmentManager.beginTransaction()
-            .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
-            .remove(supportFragmentManager.findFragmentById(R.id.playerContainer)!!)
-            .commit()
+        supportFragmentManager.findFragmentById(R.id.playerContainer)?.let { // AudioVOD: R13, sin `!!`
+            supportFragmentManager.beginTransaction()
+                .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
+                .remove(it)
+                .commit()
+        }
         playerFragment = null
         viewModel.isPlayerOpened = false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {

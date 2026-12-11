@@ -274,7 +274,12 @@ cada arreglo, en su objetivo. El orden de arreglo, en la pregunta 13.
 **Lote «El audio que suena solo o sin grabación» (2026-12-11, Audio 13 a 16), el primero de los arreglos de la
 revisión:** «Apagar a una hora» pausa donde iba, una pausa se respeta al recargar y al bloquear nada más abrir, la tele
 abre un VOD con su grabación aunque el Inicio aún no tenga el índice, y un corte de red ya no deja el audio de Twitch
-hasta el final. Para ti: Audio 13 a 16. Lo siguiente: el lote 2 de la pregunta 13.
+hasta el final. Para ti: Audio 13 a 16.
+
+**Lote «La app que se cae o no se actualiza, y lo privado» (2026-12-11, el lote 2 de la pregunta 13):** una
+instalación fallida ya no para el actualizador, abrir un enlace con un vídeo por restaurar ya no cierra la app, fuera
+el «instalar» de Xtra que otra app podía usar, el permiso del servidor no sale del aparato en las copias y fuera de git
+las capturas viejas. Para ti: Actualizaciones solas 14 y Revisión 2. Lo siguiente: el lote 3 de la pregunta 13.
 
 **Espera por ti.**
 
@@ -468,15 +473,19 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > cómo comprobar en `chrome://extensions` que sale Reswitch.
   > Para ti: al abrir `instalar-extension.cmd` con la carpeta ya puesta, dice que mires si sale la tarjeta de Reswitch y,
   > si no, los pasos de «Cargar descomprimida» (cuando puedas).
-- [ ] Tele y móvil · Una instalación que falla no deja el actualizador bloqueado (R12, grave)
+- [~] Tele y móvil · Una instalación que falla no deja el actualizador bloqueado (R12, grave)
   > Hecho cuando, tras una instalación fallida o cancelada, «Actualizar» de Ajustes vuelve a funcionar, la cabecera no
   > dice «se instala al salir» y se reintenta sola en 1 h; la regla de qué hacer con cada respuesta de Android, con su
   > prueba.
+  > La regla, en `ActualizacionSola.trasInstalar` (`RespuestaInstaladorTest`); un fallo de la que se instala sola tira
+  > la descarga y vuelve a mirar a la hora. Para ti, con la versión nueva (cuando puedas): si Android pregunta
+  > «¿Actualizar esta app?» y cancelas, «Actualizar» de Ajustes vuelve a descargarla e instalarla.
 - [ ] Interno · La descarga de una versión nueva no vuelve a empezar ni gasta el cupo de GitHub cada vez que vuelves (R15)
   > Hecho cuando salir y volver a la app no hace otra consulta a GitHub si se miró hace menos de 6 h y la descarga sigue
   > aunque se salga.
-- [ ] Interno · Fuera la rama de instalar de Xtra en `MainActivity`, que otra app puede usar (R16)
+- [x] Interno · Fuera la rama de instalar de Xtra en `MainActivity`, que otra app puede usar (R16)
   > Hecho cuando `MainActivity` no atiende `INSTALL_UPDATE` y la actualización sigue funcionando con `ReceptorInstalacion`.
+  > Quitada; lo que la usaba era el actualizador de Xtra, que ya no se llama.
 
 ## Conectar fácil
 
@@ -1174,7 +1183,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Decidido por ti el 2026-12-11: va antes de Siguiendo, Explorar, Guardado y el buscador (Móvil nuevo 49). Hecho
   > cuando todo lo nuestro está leído línea a línea y cada hallazgo, comprobado en el código, está en
   > `docs/REVISION.md` con su arreglo y su tarea, en su objetivo.
-- [ ] Móvil · La interfaz de móvil se cerró una vez al abrir un enlace de Twitch
+- [~] Móvil · La interfaz de móvil se cerró una vez al abrir un enlace de Twitch
   > Visto por Claude el 2026-12-07 en el móvil virtual, justo después de forzar el cierre de la app por adb; no se
   > repitió. El fallo está dentro de Xtra (`PlayerFragment.minimize`). Hecho cuando se sabe si pasa en uso normal y,
   > si pasa, deja de pasar. Visto otra vez el 2026-12-11 en el móvil virtual: al abrir un enlace de un VOD justo tras
@@ -1182,6 +1191,11 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > desde `minimize`, llamado por `MainActivity.onCreate`).
   > La revisión entera (R13) vio la causa: se minimiza o cierra un fragmento que aún no tiene vista, con el de Xtra y
   > con el nuestro (`closePlayer`). Hecho también cuando no se minimiza ni cierra un fragmento sin vista.
+  > Arreglado así: antes de minimizar y cerrar, `MainActivity` termina de poner el restaurado; un reproductor de Xtra sin
+  > vista no se minimiza (por cualquier camino) y `closePlayer` no se cae sin fragmento. En este lote no salió a
+  > voluntad en el móvil virtual (23 intentos con la versión de antes, en caliente, en frío y tras instalar) y con el
+  > arreglo abrir un enlace con un vídeo por restaurar funciona. Para ti, en el móvil (cuando puedas): abre un VOD, cierra
+  > Reswitch del todo y abre otro VOD desde un enlace de Twitch: se abre el del enlace, sin cerrarse.
 - [ ] Móvil · El reproductor alternativo de Xtra y las descargas de directos siguen usando los servidores contra anuncios
   > Lo vio la revisión del lote «Audio». El reproductor normal ya pide las listas como la tele; el alternativo
   > (`MediaPlayerService`) y las descargas (`StreamDownloadService`, `DownloadViewModel`) no, y su ajuste está
@@ -1195,8 +1209,10 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Lo vio la revisión del lote A de la tele: pueden decir cosas distintas un momento. Hecho cuando la fila de Ajustes
   > usa el estado del `Modelo` de la tele (`resumenServidor`) en vez de pedirlo otra vez.
   > La revisión entera lo amplía (R22): también en el móvil son dos funciones; queda una.
-- [ ] Interno · Fuera las capturas viejas del repositorio (R19)
+- [x] Interno · Fuera las capturas viejas del repositorio (R19)
   > Hecho cuando `capturas/` no está en git (llevan caras, nombres y un mensaje privado de otras personas).
+  > Quitadas del árbol; `.gitignore` las ignora y el check da MAL si vuelve a entrar algo en `capturas/`. Siguen en la
+  > historia del repositorio: eso es la pregunta 14.
 - [ ] Interno · Publicar con las acciones de GitHub fijadas y la firma aparte del permiso de escribir (R20)
   > Hecho cuando las acciones van por SHA, la compilación no tiene permiso de escritura, las pruebas se pasan antes de
   > compilar, la etiqueta tiene que estar en `main` y la dirección va enmascarada en el registro; probado con
@@ -1205,8 +1221,11 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Hecho cuando el check busca también claves SSH, tokens, rutas de este PC, correos y el usuario SSH, mira lo ya
   > preparado con `git add`, da MAL sin `privado/` salvo que se pida, importa las herramientas de Python y mira la
   > sintaxis de los `.ps1`. Con una prueba de cada patrón que falle a propósito.
-- [ ] Interno · El permiso del aparato fuera de la copia de seguridad de Google y del paso a otro móvil (R17)
+- [x] Interno · El permiso del aparato fuera de la copia de seguridad de Google y del paso a otro móvil (R17)
   > Hecho cuando las reglas de copia excluyen `audiovod_tv.xml` (también al pasar de móvil) y una prueba lo vigila.
+  > El permiso pasa a sus propias preferencias (`audiovod_puerta`, movido solo desde `audiovod_tv` al abrir), y son
+  > esas las que se excluyen: así los demás ajustes de `audiovod_tv` («Audio de mi servidor») siguen en la copia. Fuera
+  > también, al pasar a otro móvil, la sesión de Twitch, y la instalación a medias de una versión. `CopiaSeguridadTest`.
 - [ ] PC · `vod_1440` arreglada o quitada, sin la sesión de Twitch en la línea de órdenes (R27)
   > Hecho cuando `descargar_1440.cmd` funciona (o se quita con lo que la acompaña), la sesión va en un archivo temporal y
   > `secreto-servidor.ps1` no deja la dirección en el historial del portapapeles.

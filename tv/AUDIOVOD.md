@@ -116,7 +116,16 @@ Archivos de Xtra tocados, a propósito pocos:
   (`AjustesActivity.desviar`, que le pasa el encargo de devolver el resultado). Sus pantallas ya no se ven nunca.
 - `ui/main/MainActivity.kt`: tras `migrateSettings`, `AjustesMovil.forzar` devuelve los ajustes quitados a su valor
   seguro y `ActualizacionSola.arrancar` se encarga de las versiones nuevas; la llamada a `checkUpdates` de Xtra se quitó
-  (su código se queda, sin usar).
+  (su código se queda, sin usar), y también la rama `INTENT_INSTALL_UPDATE` de `handleIntent` (R16: la actividad está
+  exportada y abría el `Intent` que le pasara cualquier app; `MainViewModel` y `SettingsViewModel` aún construyen ese
+  `Intent` en su actualizador, que no se llama: si una novedad de Xtra lo vuelve a usar, su instalación no haría nada).
+  Antes de minimizar y cerrar el reproductor para abrir un
+  enlace, o de cambiarlo por uno restaurado, `executePendingTransactions()`: el restaurado podía no tener vista aún y
+  `PlayerFragment.minimize` se caía (R13); y `closePlayer` no usa `!!` si no hay fragmento.
+- `res/xml/backup_rules.xml` y `res/xml/data_extraction_rules.xml`: fuera de la copia de Google y del paso a otro móvil
+  (`<device-transfer>`, nuevo) el permiso del servidor (`audiovod_puerta.xml`) y la instalación a medias de una versión
+  (`reswitch_actualizacion.xml`), además de la sesión de Twitch (`prefs2.xml`), que Xtra ya sacaba de la copia (R17).
+  Lo vigila `CopiaSeguridadTest`.
 - `ui/chat/ChatFragment.kt`: el chat de un VOD puede pedir la posición a su anfitrión (la actividad de tele o el
   reproductor del móvil). En nuestros reproductores, los nombres van en negrita (`AspectoChat.negrita`); en la tele,
   además, el tamaño de letra y de emotes e insignias es el de su lámina (`letra`, `medida`); y `AspectoChat.preparar`

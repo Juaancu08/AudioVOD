@@ -48,7 +48,8 @@ function Invoke-Paso([string]$nombre, [string]$carpeta, [scriptblock]$orden) {
 
 # --- Repositorio: es público, así que nada privado puede estar dentro
 if (-not (Invoke-Paso 'Repositorio: nada privado en git' $root {
-    $dentro = @(git ls-files -- privado tv/local.properties servidor/config.json)
+    # capturas/: las capturas viejas llevaban caras, nombres y un mensaje privado de otras personas (R19); no vuelven.
+    $dentro = @(git ls-files -- privado tv/local.properties servidor/config.json capturas)
     # Ninguna clave de firma (la de Reswitch vive solo en privado/firma); la única permitida es la de pruebas de Xtra,
     # que es pública y firma las compilaciones de depuración.
     # Se miran también los archivos nuevos sin ignorar, que entrarían con el próximo commit (.gitignore ya las ignora).

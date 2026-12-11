@@ -5,6 +5,7 @@ import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -54,6 +55,17 @@ object ActualizacionSola {
      */
     fun sinPreguntar(sdk: Int, permiso: Boolean): Boolean = sdk >= Build.VERSION_CODES.S && permiso
 
+    /**
+     * Qué hacer con la respuesta de Android a una instalación (la recibe `ReceptorInstalacion`). Todo lo que no sea
+     * «hay que preguntar» ni «instalada» es un fallo (cancelada, sin espacio, APK roto…) y suelta el actualizador
+     * ([alFallar]).
+     */
+    fun trasInstalar(estado: Int): TrasInstalar = when (estado) {
+        PackageInstaller.STATUS_PENDING_USER_ACTION -> TrasInstalar.PREGUNTAR
+        PackageInstaller.STATUS_SUCCESS -> TrasInstalar.ACABADA
+        else -> TrasInstalar.FALLIDA
+    }
+
     /** El número de la versión publicada más nueva que la instalada, si se sabe (se recuerda al cerrar la app). */
     var nueva by mutableStateOf<String?>(null)
         private set
@@ -79,7 +91,9 @@ object ActualizacionSola {
     private var vigilancia: Job? = null
     private var alSalir: Job? = null
     private var descargando = false
-    private var instalando = false
+    /** Se ha pedido a Android que instale la versión descargada y aún no ha contestado. */
+    var instalando = false
+        private set
 
     private fun guardado(context: Context) = context.getSharedPreferences("reswitch_actualizacion", Context.MODE_PRIVATE)
 
@@ -248,6 +262,20 @@ object ActualizacionSola {
         }
     }
 
+    /**
+     * Android no ha podido instalar la versión descargada (o se canceló su pregunta): se tira la descarga, se suelta
+     * «Actualizar» de Ajustes y se vuelve a probar sola dentro de una hora. Solo si la que falló es la nuestra
+     * ([instalando]): el fallo de una instalación a mano (`VersionNueva`) no toca la que espera a que se salga. Si el
+     * proceso es nuevo (Android cerró la app entre medias), no hay nada que soltar: `arrancar` ya limpia.
+     */
+    fun alFallar() {
+        if (!::app.isInitialized || !instalando) return
+        instalando = false
+        alSalir?.cancel()
+        limpiar()
+        guardado(app).edit { putLong("ultima_vez", System.currentTimeMillis() - CADA_MS + REINTENTO_MS) }
+    }
+
     /** El reproductor del móvil (el de Xtra) sigue abierto: su servicio está en marcha. */
     private fun reproductorDelMovil(): Boolean {
         val am = app.getSystemService(ActivityManager::class.java) ?: return false
@@ -257,3 +285,6 @@ object ActualizacionSola {
         }
     }
 }
+
+/** Lo que pide cada respuesta de Android a una instalación ([ActualizacionSola.trasInstalar]). */
+enum class TrasInstalar { PREGUNTAR, ACABADA, FALLIDA }

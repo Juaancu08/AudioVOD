@@ -13,6 +13,9 @@ __pycache__/
 # Datos de la instalación concreta: el repositorio es público
 /privado/
 
+# Capturas sueltas: llevaban datos de otras personas (R19). Las de cada lote van a la carpeta de notas, no a git.
+/capturas/
+
 # Claves de firma: la de Reswitch vive solo en privado/firma. La única en git es la de pruebas de Xtra (pública).
 *.jks
 *.keystore
