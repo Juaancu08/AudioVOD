@@ -243,7 +243,8 @@ los VOD, los directos y los clips con nuestro reproductor (lámina `MovilReprodu
 el vídeo con sus botones, la barra con los tramos y su leyenda, debajo el título, la insignia y el chat, la hoja
 «Calidad y opciones» y el reproductor pequeño con su ✕. Tumbado, la ventana flotante, la notificación y seguir sonando
 con la pantalla apagada siguen funcionando. El lote 2 se partió en dos (no cabía en una sesión): la segunda mitad (2b)
-trae el menú ⋮, el temporizador, los gestos y los botones que se eligen en Ajustes. Sin publicar. Qué mirar, en la nota
+trae el menú ⋮, el temporizador, los gestos y los botones que se eligen en Ajustes. **Entre 2a y 2b no se publica
+ninguna versión:** el móvil perdería el menú ⋮ y el temporizador que hoy tiene con el reproductor de Xtra. Qué mirar, en la nota
 de Móvil nuevo 38.
 
 **Espera por ti.**
