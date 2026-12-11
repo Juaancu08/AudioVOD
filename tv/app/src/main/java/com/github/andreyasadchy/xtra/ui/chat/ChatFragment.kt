@@ -423,7 +423,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                                 if (raid != null) {
                                     if (!viewModel.raidClosed) {
                                         if (raid.openStream) {
-                                            if (requireContext().prefs().getBoolean(C.CHAT_RAIDS_AUTO_SWITCH, true) && parentFragment is PlayerFragment) {
+                                            if (requireContext().prefs().getBoolean(C.CHAT_RAIDS_AUTO_SWITCH, true) && com.github.andreyasadchy.xtra.tv.ReproductorEnApp.de(parentFragment) != null) {
                                                 (requireActivity() as? MainActivity)?.startStream(
                                                     Stream(
                                                         channelId = raid.targetId,
@@ -693,6 +693,8 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                                         (parentFragment as? PlayerFragment)?.updateLiveStatus(it.live, it.serverTime, channelLogin)
                                     }
                                     (parentFragment as? PlayerFragment)?.updateViewerCount(it.viewers)
+                                    // AudioVOD: el reproductor nuestro del móvil también dice cuánta gente lo ve.
+                                    (parentFragment as? com.github.andreyasadchy.xtra.tv.ReproductorMovil)?.espectadores(it.viewers)
                                 }
                             }
                         }
@@ -866,15 +868,18 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         }
     }
 
-    // AudioVOD: el chat de un VOD también se usa en la interfaz de tele, donde no hay PlayerFragment;
-    // allí la actividad anfitriona da la posición y la velocidad del reproductor.
+    // AudioVOD: el chat de un VOD también se usa en la interfaz de tele y en el reproductor nuestro del móvil, donde no
+    // hay PlayerFragment; allí el anfitrión (la actividad de tele o el reproductor) da la posición y la velocidad.
     private fun posicionReproductor(): () -> Long? =
         (parentFragment as? PlayerFragment)?.let { it::getCurrentPosition }
-            ?: { (activity as? com.github.andreyasadchy.xtra.tv.AnfitrionChat)?.posicionChat() }
+            ?: { anfitrion()?.posicionChat() }
 
     private fun velocidadReproductor(): () -> Float? =
         (parentFragment as? PlayerFragment)?.let { it::getCurrentSpeed }
-            ?: { (activity as? com.github.andreyasadchy.xtra.tv.AnfitrionChat)?.velocidadChat() }
+            ?: { anfitrion()?.velocidadChat() }
+
+    private fun anfitrion() = parentFragment as? com.github.andreyasadchy.xtra.tv.AnfitrionChat
+        ?: activity as? com.github.andreyasadchy.xtra.tv.AnfitrionChat
 
     fun isActive(): Boolean? {
         return viewModel.isActive()
@@ -1065,7 +1070,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                 channelImage = channelImage
             )
         )
-        (parentFragment as? PlayerFragment)?.minimize()
+        com.github.andreyasadchy.xtra.tv.ReproductorEnApp.de(parentFragment)?.minimize()
     }
 
     override fun onTranslateMessageClicked(chatMessage: ChatMessage, languageTag: String?) {

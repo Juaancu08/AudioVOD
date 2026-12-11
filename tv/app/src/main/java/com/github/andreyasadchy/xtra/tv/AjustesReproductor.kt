@@ -84,6 +84,22 @@ class AjustesReproductor private constructor(private val valores: Map<String, An
     /** Si la pantalla se queda encendida: con el vídeo en marcha o cargando, y en pausa si se ha pedido. */
     fun pantallaEncendida(reproduciendo: Boolean, cargando: Boolean) = reproduciendo || cargando || pantallaEnPausa
 
+    // ----- Al salir de la app (móvil) -----
+
+    /**
+     * Si el vídeo sigue sonando cuando el reproductor del móvil deja de verse: al salir de la app o con la pantalla
+     * apagada; desde la ventana flotante, al cerrarla o con la pantalla apagada. Si no, se pausa. Como Xtra.
+     */
+    fun sigueSonando(enVentana: Boolean, pantallaEncendida: Boolean): Boolean = when {
+        !enVentana && pantallaEncendida -> si(C.PLAYER_BACKGROUND_AUDIO)
+        !enVentana -> si(C.PLAYER_BACKGROUND_AUDIO_LOCKED)
+        pantallaEncendida -> si(C.PLAYER_BACKGROUND_AUDIO_PIP_CLOSED)
+        else -> si(C.PLAYER_BACKGROUND_AUDIO_PIP_LOCKED)
+    }
+
+    /** «No pintar la imagen»: sonando fuera de la app, sin dibujar el vídeo (gasta menos). */
+    val sinImagenFuera: Boolean = si(C.PLAYER_DISABLE_BACKGROUND_VIDEO)
+
     // ----- Dónde te quedaste -----
 
     /** Si no, cada vídeo empieza por el principio y no se guarda por dónde vas (ni en el aparato ni en Twitch). */

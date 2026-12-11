@@ -1,6 +1,8 @@
 package com.github.andreyasadchy.xtra.tv
 
+import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Lo que enseña el reproductor (lámina `TeleReproductor` de Design), sin Android: lo lee la prueba en el PC. El motor
@@ -15,14 +17,20 @@ object CaraReproductor {
     /** La leyenda de la línea del tiempo: una línea por color, o null si no hay tramos de ese color. */
     data class Leyenda(val recuperados: String?, val sinGrabacion: String?)
 
-    /** Un aviso flotante y cuánto dura en pantalla. Cada uno es distinto aunque diga lo mismo (no es `data`). */
-    class Aviso(val texto: String, val ms: Long)
+    /**
+     * Un aviso flotante y cuánto dura en pantalla: lo [principal] (en negrita en el móvil) y su [detalle]. Cada uno es
+     * distinto aunque diga lo mismo (no es `data`).
+     */
+    class Aviso(val principal: String, val detalle: String?, val ms: Long, private val separador: String = " · ") {
+        /** Todo seguido, como lo dice la tele. */
+        val texto: String get() = principal + (detalle?.let { separador + it } ?: "")
+    }
 
     /** Lo que tiene que haber avanzado un vídeo para que abrirlo por ahí se cuente como «seguir donde lo dejaste». */
     private const val MINIMO_SEGUIR_MS = 10_000L
 
     /** Nuevo cada vez: si el servidor vuelve a caerse con el aviso puesto, sus 8 s empiezan de nuevo. */
-    fun avisoSinServidor() = Aviso(AVISO_SIN_SERVIDOR, 8000)
+    fun avisoSinServidor() = Aviso("Sin conexión con tu servidor", "suena el audio de Twitch", 8000, separador = ": ")
 
     /**
      * Cada tramo silenciado con su color: recuperado si hay grabación y menos de la mitad del tramo cae en un hueco de
@@ -75,6 +83,28 @@ object CaraReproductor {
      */
     fun audioCompleto(tramos: List<TramoBarra>): Boolean = tramos.all { it.recuperado }
 
+    /** La insignia de arriba del reproductor (tele y móvil): qué audio suena, si toca decirlo. */
+    enum class Insignia { COMPLETO, TWITCH }
+
+    /**
+     * «Audio completo» solo si suena la grabación y recupera todos los tramos silenciados ([audioCompleto]); «Audio de
+     * Twitch» si hay grabación pero suena Twitch (apagada, en un hueco o con el servidor caído); sin grabación, o
+     * sonando la grabación con algún tramo sin grabar, ninguna: ya lo dicen la barra y la leyenda.
+     */
+    fun insignia(hayGrabacion: Boolean, suenaServidor: Boolean, tramos: List<TramoBarra>): Insignia? = when {
+        !hayGrabacion -> null
+        !suenaServidor -> Insignia.TWITCH
+        audioCompleto(tramos) -> Insignia.COMPLETO
+        else -> null
+    }
+
+    /** Lo que dice el interruptor «Audio de tu servidor» de la hoja de opciones del móvil, debajo de su nombre. */
+    fun detalleAudio(encendido: Boolean, tramos: List<TramoBarra>): String = when {
+        !encendido -> "Apagado: suena el de Twitch, con silencios"
+        audioCompleto(tramos) -> "Completo, sin silencios"
+        else -> "Con los tramos que se grabaron"
+    }
+
     /** La segunda parte del aviso «Tramo silenciado en Twitch»: qué se está oyendo. */
     fun detalleTramo(suenaServidor: Boolean, hayGrabacion: Boolean): String = when {
         suenaServidor -> "Suena desde tu servidor"
@@ -84,11 +114,29 @@ object CaraReproductor {
 
     /** Al abrir un vídeo por donde ibas, 4 s: «Sigues donde lo dejaste · 1:12:40». */
     fun avisoSeguir(posicionMs: Long): Aviso? =
-        if (posicionMs < MINIMO_SEGUIR_MS) null else Aviso("Sigues donde lo dejaste · ${reloj(posicionMs / 1000)}", 4000)
+        if (posicionMs < MINIMO_SEGUIR_MS) null else Aviso("Sigues donde lo dejaste", reloj(posicionMs / 1000), 4000)
+
+    /** Debajo del vídeo de un directo (móvil): «3,1 mil personas viendo · 2:14:05» ([enDirectoS], cuánto lleva). */
+    fun lineaDirecto(espectadores: Int, enDirectoS: Long?): String =
+        "${cifra(espectadores)} personas viendo" + (enDirectoS?.let { " · " + reloj(it) } ?: "")
 }
 
 /** Aviso al caerse el servidor con un vídeo en marcha, o si no responde al abrirlo (tele y móvil). */
 const val AVISO_SIN_SERVIDOR = "Sin conexión con tu servidor: suena el audio de Twitch"
+
+/** Las fechas de Twitch («2026-11-22T20:00:00Z»), en hora universal. */
+internal val formatoIso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+
+/** Segundos desde la fecha de Twitch [iso] hasta [ahoraMs]; null si no hay fecha o no se entiende. */
+fun segundosDesde(iso: String?, ahoraMs: Long = System.currentTimeMillis()): Long? {
+    if (iso.isNullOrBlank()) return null
+    val t = try {
+        synchronized(formatoIso) { formatoIso.parse(iso.take(19)) }?.time
+    } catch (e: Exception) {
+        null
+    } ?: return null
+    return ((ahoraMs - t) / 1000).takeIf { it >= 0 }
+}
 
 /** 13087 s → «3 h 38 min». */
 fun duracionLarga(segundos: Long): String {

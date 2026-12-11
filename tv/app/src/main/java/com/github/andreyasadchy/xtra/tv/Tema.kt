@@ -126,16 +126,13 @@ fun Texto(
 // ---------- Formatos (el reloj y las duraciones, en `CaraReproductor.kt`) ----------
 
 private val formatoDia = SimpleDateFormat("d MMM", Locale("es", "ES"))
-private val formatoIso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
-    timeZone = java.util.TimeZone.getTimeZone("UTC")
-}
 
 /** Fecha corta en español: «22 nov». Acepta segundos desde 1970 o una fecha ISO de Twitch. */
 fun diaCorto(epochSegundos: Double? = null, iso: String? = null): String {
     val fecha = when {
         epochSegundos != null && epochSegundos > 0 -> Date((epochSegundos * 1000).toLong())
         iso != null -> try {
-            formatoIso.parse(iso.take(19))
+            synchronized(formatoIso) { formatoIso.parse(iso.take(19)) }
         } catch (e: Exception) {
             null
         }

@@ -83,6 +83,7 @@ import com.github.andreyasadchy.xtra.ui.player.BasePlaybackService
 import com.github.andreyasadchy.xtra.ui.player.ExoPlayerFragment
 import com.github.andreyasadchy.xtra.ui.player.MediaPlayerFragment
 import com.github.andreyasadchy.xtra.ui.player.PlayerFragment
+import com.github.andreyasadchy.xtra.tv.ReproductorEnApp
 import com.github.andreyasadchy.xtra.ui.saved.SavedMediaFragment
 import com.github.andreyasadchy.xtra.ui.saved.SavedPagerFragment
 import com.github.andreyasadchy.xtra.ui.saved.downloads.DownloadsFragment
@@ -423,11 +424,11 @@ class MainActivity : AppCompatActivity() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 when (intent?.action) {
                     INTENT_START_AUDIO_ONLY -> {
-                        (playerFragment as? PlayerFragment)?.startAudioOnly()
+                        ReproductorEnApp.de(playerFragment)?.startAudioOnly()
                         moveTaskToBack(false)
                     }
                     INTENT_PLAY_PAUSE_PLAYER -> {
-                        (playerFragment as? PlayerFragment)?.playPause()
+                        ReproductorEnApp.de(playerFragment)?.playPause()
                     }
                 }
             }
@@ -447,17 +448,8 @@ class MainActivity : AppCompatActivity() {
                 viewModel.playbackStates.collectLatest { states ->
                     val savedState = states.firstOrNull()
                     if (savedState != null) {
-                        (playerFragment as? PlayerFragment)?.close()
-                        val fragment = when (prefs.getString(C.PLAYER, C.EXOPLAYER)) {
-                            C.MEDIA_PLAYER -> MediaPlayerFragment()
-                            else -> ExoPlayerFragment()
-                        }.apply {
-                            if (savedState.type == BasePlaybackService.OFFLINE_VIDEO) {
-                                arguments = Bundle().apply {
-                                    putBoolean(PlayerFragment.KEY_OFFLINE, true)
-                                }
-                            }
-                        }
+                        ReproductorEnApp.de(playerFragment)?.close()
+                        val fragment = ReproductorEnApp.fragmento(prefs, savedState)
                         startPlayer(fragment)
                     }
                 }
@@ -472,7 +464,7 @@ class MainActivity : AppCompatActivity() {
                     val offset = pair?.second
                     if (video != null) {
                         if (!video.id.isNullOrBlank()) {
-                            (playerFragment as? PlayerFragment)?.also {
+                            ReproductorEnApp.de(playerFragment)?.also {
                                 it.minimize()
                                 it.close()
                                 closePlayer()
@@ -501,7 +493,7 @@ class MainActivity : AppCompatActivity() {
                 viewModel.user.collectLatest { user ->
                     if (user != null) {
                         if (!user.id.isNullOrBlank() || !user.login.isNullOrBlank()) {
-                            (playerFragment as? PlayerFragment)?.minimize()
+                            ReproductorEnApp.de(playerFragment)?.minimize()
                             navController.navigate(
                                 ChannelPagerFragmentDirections.actionGlobalChannelPagerFragment(
                                     channelId = user.id,
@@ -523,7 +515,7 @@ class MainActivity : AppCompatActivity() {
                         val game = pair.first
                         val tag = pair.second
                         if (game != null) {
-                            (playerFragment as? PlayerFragment)?.minimize()
+                            ReproductorEnApp.de(playerFragment)?.minimize()
                             navController.navigate(
                                 if (prefs.getBoolean(C.UI_GAME_PAGER, true)) {
                                     GamePagerFragmentDirections.actionGlobalGamePagerFragment(
@@ -553,7 +545,7 @@ class MainActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.tag.collectLatest { tag ->
                     if (tag != null) {
-                        (playerFragment as? PlayerFragment)?.minimize()
+                        ReproductorEnApp.de(playerFragment)?.minimize()
                         navController.navigate(
                             GamesFragmentDirections.actionGlobalGamesFragment(
                                 tags = arrayOf(tag)
@@ -631,7 +623,7 @@ class MainActivity : AppCompatActivity() {
         }
         pipActionReceiver?.let { unregisterReceiver(it) }
         if (isFinishing) {
-            (playerFragment as? PlayerFragment)?.close()
+            ReproductorEnApp.de(playerFragment)?.close()
         }
         super.onDestroy()
     }
@@ -657,7 +649,7 @@ class MainActivity : AppCompatActivity() {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) &&
             prefs.getBoolean(C.PLAYER_PICTURE_IN_PICTURE, true) &&
-            (playerFragment as? PlayerFragment)?.canEnterPictureInPicture() == true
+            ReproductorEnApp.de(playerFragment)?.canEnterPictureInPicture() == true
         ) {
             try {
                 enterPictureInPictureMode(PictureInPictureParams.Builder().build())
@@ -742,7 +734,7 @@ class MainActivity : AppCompatActivity() {
                         url.contains("twitch.tv/directory/all/tags/") -> {
                             val tag = url.substringAfter("twitch.tv/directory/all/tags/").takeIf { it.isNotBlank() }?.let { it.substringBefore("?", it.substringBefore("/")) }
                             if (!tag.isNullOrBlank()) {
-                                (playerFragment as? PlayerFragment)?.minimize()
+                                ReproductorEnApp.de(playerFragment)?.minimize()
                                 navController.navigate(
                                     TopStreamsFragmentDirections.actionGlobalTopFragment(
                                         tags = arrayOf(Uri.decode(tag))
@@ -751,7 +743,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                         url.contains("twitch.tv/directory/all") -> {
-                            (playerFragment as? PlayerFragment)?.minimize()
+                            ReproductorEnApp.de(playerFragment)?.minimize()
                             navController.navigate(
                                 TopStreamsFragmentDirections.actionGlobalTopFragment()
                             )
@@ -768,7 +760,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                         url.contains("twitch.tv/directory") -> {
-                            (playerFragment as? PlayerFragment)?.minimize()
+                            ReproductorEnApp.de(playerFragment)?.minimize()
                             navController.navigate(
                                 GamesFragmentDirections.actionGlobalGamesFragment()
                             )
@@ -776,7 +768,7 @@ class MainActivity : AppCompatActivity() {
                         url.contains("twitch.tv/team/") -> {
                             val teamName = url.substringAfter("twitch.tv/team/").takeIf { it.isNotBlank() }?.let { it.substringBefore("?", it.substringBefore("/")) }
                             if (!teamName.isNullOrBlank()) {
-                                (playerFragment as? PlayerFragment)?.minimize()
+                                ReproductorEnApp.de(playerFragment)?.minimize()
                                 navController.navigate(
                                     TeamFragmentDirections.actionGlobalTeamFragment(
                                         teamName = Uri.decode(teamName)
@@ -844,7 +836,7 @@ class MainActivity : AppCompatActivity() {
             }
             INTENT_OPEN_PLAYER -> {
                 if (playerFragment != null) {
-                    (playerFragment as? PlayerFragment)?.maximize()
+                    ReproductorEnApp.de(playerFragment)?.maximize()
                 } else {
                     if (prefs.getString(C.PLAYER, C.EXOPLAYER) != C.MEDIA_PLAYER) {
                         viewModel.getPlaybackStates()
@@ -870,8 +862,9 @@ class MainActivity : AppCompatActivity() {
 //Navigation listeners
 
     fun startStream(stream: Stream) {
-        (playerFragment as? ExoPlayerFragment)?.close(deleteStates = false)
-        viewModel.savePlaybackState(PlaybackState(
+        ReproductorEnApp.alAbrirOtro(playerFragment)
+        // AudioVOD: lo que se abre va también al reproductor nuestro (ReproductorEnApp.fragmento).
+        val estado = PlaybackState(
             type = BasePlaybackService.STREAM,
             streamId = stream.id,
             channelId = stream.channelId,
@@ -885,17 +878,16 @@ class MainActivity : AppCompatActivity() {
             thumbnail = stream.thumbnail,
             createdAt = stream.createdAt,
             viewerCount = stream.viewerCount,
-        ))
-        val fragment = when (prefs.getString(C.PLAYER, C.EXOPLAYER)) {
-            C.MEDIA_PLAYER -> MediaPlayerFragment()
-            else -> ExoPlayerFragment()
-        }
+        )
+        viewModel.savePlaybackState(estado)
+        val fragment = ReproductorEnApp.fragmento(prefs, estado)
         startPlayer(fragment)
     }
 
     fun startVideo(video: Video, offset: Long?, ignoreSavedPosition: Boolean = false, qualities: String? = null) {
-        (playerFragment as? ExoPlayerFragment)?.close(deleteStates = false)
-        viewModel.savePlaybackState(PlaybackState(
+        ReproductorEnApp.alAbrirOtro(playerFragment)
+        // AudioVOD: lo que se abre va también al reproductor nuestro (ReproductorEnApp.fragmento).
+        val estado = PlaybackState(
             type = BasePlaybackService.VIDEO,
             videoId = video.id,
             channelId = video.channelId,
@@ -913,22 +905,21 @@ class MainActivity : AppCompatActivity() {
             videoAnimatedPreviewURL = video.animatedPreviewURL,
             position = offset,
             qualities = qualities,
-        ))
+        )
+        viewModel.savePlaybackState(estado)
         if (ignoreSavedPosition && prefs.getBoolean(C.PLAYER_USE_VIDEO_POSITIONS, true)) {
             video.id?.toLongOrNull()?.let { id ->
                 viewModel.saveVideoPosition(id, offset ?: 0)
             }
         }
-        val fragment = when (prefs.getString(C.PLAYER, C.EXOPLAYER)) {
-            C.MEDIA_PLAYER -> MediaPlayerFragment()
-            else -> ExoPlayerFragment()
-        }
+        val fragment = ReproductorEnApp.fragmento(prefs, estado)
         startPlayer(fragment)
     }
 
     fun startClip(clip: Clip) {
-        (playerFragment as? ExoPlayerFragment)?.close(deleteStates = false)
-        viewModel.savePlaybackState(PlaybackState(
+        ReproductorEnApp.alAbrirOtro(playerFragment)
+        // AudioVOD: lo que se abre va también al reproductor nuestro (ReproductorEnApp.fragmento).
+        val estado = PlaybackState(
             type = BasePlaybackService.CLIP,
             videoId = clip.videoId,
             clipId = clip.id,
@@ -946,17 +937,16 @@ class MainActivity : AppCompatActivity() {
             videoOffsetSeconds = clip.videoOffsetSeconds,
             videoCreatedAt = clip.videoCreatedAt,
             videoAnimatedPreviewURL = clip.videoAnimatedPreviewURL,
-        ))
-        val fragment = when (prefs.getString(C.PLAYER, C.EXOPLAYER)) {
-            C.MEDIA_PLAYER -> MediaPlayerFragment()
-            else -> ExoPlayerFragment()
-        }
+        )
+        viewModel.savePlaybackState(estado)
+        val fragment = ReproductorEnApp.fragmento(prefs, estado)
         startPlayer(fragment)
     }
 
     fun startOfflineVideo(video: OfflineVideo, offset: Long? = null) {
-        (playerFragment as? ExoPlayerFragment)?.close(deleteStates = false)
-        viewModel.savePlaybackState(PlaybackState(
+        ReproductorEnApp.alAbrirOtro(playerFragment)
+        // AudioVOD: lo que se abre va también al reproductor nuestro (ReproductorEnApp.fragmento).
+        val estado = PlaybackState(
             type = BasePlaybackService.OFFLINE_VIDEO,
             offlineVideoId = video.id,
             channelId = video.channelId,
@@ -969,18 +959,12 @@ class MainActivity : AppCompatActivity() {
             title = video.name,
             createdAt = video.uploadDate?.toString(),
             videoCreatedAt = video.videoCreatedAt,
-        ))
+        )
+        viewModel.savePlaybackState(estado)
         if (offset != null && prefs.getBoolean(C.PLAYER_USE_VIDEO_POSITIONS, true)) {
             viewModel.saveOfflineVideoPosition(video.id, offset)
         }
-        val fragment = when (prefs.getString(C.PLAYER, C.EXOPLAYER)) {
-            C.MEDIA_PLAYER -> MediaPlayerFragment()
-            else -> ExoPlayerFragment()
-        }.apply {
-            arguments = Bundle().apply {
-                putBoolean(PlayerFragment.KEY_OFFLINE, true)
-            }
-        }
+        val fragment = ReproductorEnApp.fragmento(prefs, estado)
         startPlayer(fragment)
     }
 
@@ -1015,15 +999,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun restorePlayerFragment() {
         if (playerFragment == null) {
-            playerFragment = supportFragmentManager.findFragmentById(R.id.playerContainer) as? PlayerFragment
+            playerFragment = supportFragmentManager.findFragmentById(R.id.playerContainer)?.takeIf { ReproductorEnApp.de(it) != null }
             if (playerFragment == null) {
                 if (prefs.getString(C.PLAYER, C.EXOPLAYER) != C.MEDIA_PLAYER) {
                     viewModel.getPlaybackStates()
                 }
             }
         } else {
-            if (viewModel.isPlayerOpened && (playerFragment as? PlayerFragment)?.secondViewIsHidden() == true && prefs.getBoolean(C.PLAYER_PICTURE_IN_PICTURE, true)) {
-                (playerFragment as? PlayerFragment)?.maximize()
+            if (viewModel.isPlayerOpened && ReproductorEnApp.de(playerFragment)?.secondViewIsHidden() == true && prefs.getBoolean(C.PLAYER_PICTURE_IN_PICTURE, true)) {
+                ReproductorEnApp.de(playerFragment)?.maximize()
             }
         }
     }
@@ -1036,7 +1020,7 @@ class MainActivity : AppCompatActivity() {
                 schedule(duration) {
                     lifecycleScope.launch {
                         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                            (playerFragment as? PlayerFragment)?.also {
+                            ReproductorEnApp.de(playerFragment)?.also {
                                 it.minimize()
                                 it.close()
                                 closePlayer()
@@ -1052,7 +1036,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         } else {
                             withStarted {
-                                (playerFragment as? PlayerFragment)?.also {
+                                ReproductorEnApp.de(playerFragment)?.also {
                                     it.minimize()
                                     it.close()
                                     closePlayer()

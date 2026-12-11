@@ -36,7 +36,8 @@ import kotlinx.coroutines.launch
 
 /** Lo que se puede reproducir. */
 sealed interface Medio {
-    data class Vod(val video: Video, val grabacion: Grabacion?, val desdeInicio: Boolean = false) : Medio
+    /** [desde]: dónde empezar si se pide un punto concreto (el móvil: un enlace con su minuto o volver tras cerrarse). */
+    data class Vod(val video: Video, val grabacion: Grabacion?, val desdeInicio: Boolean = false, val desde: Long? = null) : Medio
     data class EnVivo(val directo: Directo) : Medio
     data class Recorte(val clip: Clip) : Medio
 }

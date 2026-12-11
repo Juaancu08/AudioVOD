@@ -133,29 +133,18 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
     val focoPausa = remember { FocusRequester() }
     val focoPanel = remember { FocusRequester() }
 
-    // Datos del VOD que llegan aparte: el canal (para el chat) y las miniaturas de la barra.
-    var canalId by remember { mutableStateOf(vod?.canalId) }
-    var extrasListos by remember { mutableStateOf(vod == null) }
-    var vista by remember { mutableStateOf<VistaPrevia?>(null) }
+    // Datos del VOD que llegan aparte: el canal (para el chat) y las miniaturas de la barra (`ChatReproductor.kt`).
+    val extras = extrasVod(m.repo, vod)
+    val vista = extras.vista
     val hojas = remember { mutableStateMapOf<Int, ImageBitmap>() }
-    LaunchedEffect(vod?.id) {
-        if (vod == null) return@LaunchedEffect
-        val (canal, previa) = try {
-            m.repo.extrasVideo(vod.id)
-        } catch (ex: Exception) {
-            null to null
-        }
-        if (canalId == null) canalId = canal
-        extrasListos = true
-        vista = previa
-        if (previa != null) {
-            val cargador = SingletonImageLoader.get(context)
-            previa.hojas.forEachIndexed { i, url ->
-                try {
-                    val r = cargador.execute(ImageRequest.Builder(context).data(url).allowHardware(false).build())
-                    (r as? SuccessResult)?.image?.toBitmap()?.let { hojas[i] = it.asImageBitmap() }
-                } catch (ex: Exception) {
-                }
+    LaunchedEffect(vista) {
+        val previa = vista ?: return@LaunchedEffect
+        val cargador = SingletonImageLoader.get(context)
+        previa.hojas.forEachIndexed { i, url ->
+            try {
+                val r = cargador.execute(ImageRequest.Builder(context).data(url).allowHardware(false).build())
+                (r as? SuccessResult)?.image?.toBitmap()?.let { hojas[i] = it.asImageBitmap() }
+            } catch (ex: Exception) {
             }
         }
     }
@@ -163,21 +152,11 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
     // El chat de un VOD lo mueve el reproductor: hay que avisarle cuando arranca, salta o cambia de velocidad.
     fun chatVod(): ChatFragment? =
         (context as? FragmentActivity)?.supportFragmentManager?.findFragmentByTag("chat_tv") as? ChatFragment
-    LaunchedEffect(chat, extrasListos) {
-        if (vod != null && chat && extrasListos) {
-            // El fragmento tarda un poco en estar listo; la orden de arrancar solo tiene efecto la primera vez que le llega.
-            while (true) {
-                delay(1200)
-                if (!e.cargando) chatVod()?.startReplayChatLoad()
-            }
-        }
-    }
+    MoverChatVod(e, activo = chat && extras.listo) { chatVod() }
 
     DisposableEffect(Unit) {
         m.alParar = { e.pausar() }
         m.reproductor = e
-        e.alSaltar = { pos -> if (vod != null) chatVod()?.updatePosition(pos) }
-        e.alCambiarVelocidad = { v -> if (vod != null) chatVod()?.updateSpeed(v) }
         onDispose {
             m.alParar = null
             m.reproductor = null
@@ -372,9 +351,10 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                         Texto(e.subtitulo, tam = 16, color = Col.Texto2, interlineado = 1.375f, lineas = 1)
                     }
                     if (e.enVivo) InsigniaDirecto(Modifier.padding(top = 6.dp), grande = true)
-                    // «Audio completo» solo si la grabación recupera todos los tramos silenciados (`CaraReproductor.audioCompleto`).
-                    else if (e.hayGrabacion && (!e.suenaServidor || CaraReproductor.audioCompleto(e.tramosBarra)))
-                        InsigniaAudio(Modifier.padding(top = 6.dp), completo = e.suenaServidor)
+                    // «Audio completo» solo si la grabación recupera todos los tramos silenciados (`CaraReproductor.insignia`).
+                    else CaraReproductor.insignia(e.hayGrabacion, e.suenaServidor, e.tramosBarra)?.let {
+                        InsigniaAudio(Modifier.padding(top = 6.dp), completo = it == CaraReproductor.Insignia.COMPLETO)
+                    }
                 }
             }
 
@@ -457,16 +437,9 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
         }
 
         // Chat: el de Xtra, tal cual, con sus emotes. En los VOD va sincronizado con el vídeo.
-        if (chat) {
-            if (directo != null) {
-                ChatXtra("vivo:" + directo.canalLogin, Modifier.width(330.dp).fillMaxHeight().background(Col.Panel)) {
-                    ChatFragment.newInstance(directo.canalId, directo.canalLogin, directo.canalNombre, directo.id)
-                }
-            } else if (vod != null && extrasListos) {
-                ChatXtra("vod:" + vod.id, Modifier.width(330.dp).fillMaxHeight().background(Col.Panel)) {
-                    // El último número es un desfase fijo (para vídeos recortados), no la posición: siempre cero.
-                    ChatFragment.newInstance(canalId, vod.canalLogin, vod.id, vod.creado, 0)
-                }
+        if (chat && (directo != null || (vod != null && extras.listo))) {
+            ChatXtra((if (directo != null) "vivo:" + directo.canalLogin else "vod:" + vod?.id), Modifier.width(330.dp).fillMaxHeight().background(Col.Panel)) {
+                ChatReproductor.nuevo(e, extras.canalId)!!
             }
         }
     }

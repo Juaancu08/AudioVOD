@@ -136,4 +136,54 @@ class CaraReproductorTest {
         assertEquals("3:38:07", reloj(13087))
         assertEquals("0:28", reloj(28))
     }
+
+    // ----- La insignia y el interruptor de audio (tele y móvil) -----
+
+    private val todosRecuperados = CaraReproductor.tramos(tramos, hayGrabacion = true, huecos = emptyList())
+    private val faltaUno = CaraReproductor.tramos(tramos, hayGrabacion = true, huecos = listOf(Tramo(10400.0, Double.MAX_VALUE)))
+
+    @Test
+    fun laInsigniaDiceAudioCompletoSoloSiNoFaltaNingunTramo() {
+        assertEquals(CaraReproductor.Insignia.COMPLETO, CaraReproductor.insignia(true, suenaServidor = true, tramos = todosRecuperados))
+        // Sonando la grabación pero con un tramo sin grabar, no hay insignia: lo dicen la barra y la leyenda.
+        assertNull(CaraReproductor.insignia(true, suenaServidor = true, tramos = faltaUno))
+        // Con el audio de Twitch (apagado, en un hueco o con el servidor caído), «Audio de Twitch».
+        assertEquals(CaraReproductor.Insignia.TWITCH, CaraReproductor.insignia(true, suenaServidor = false, tramos = faltaUno))
+        assertEquals(CaraReproductor.Insignia.TWITCH, CaraReproductor.insignia(true, suenaServidor = false, tramos = todosRecuperados))
+        // Sin grabación de este vídeo, ninguna.
+        assertNull(CaraReproductor.insignia(false, suenaServidor = false, tramos = CaraReproductor.tramos(tramos, false, emptyList())))
+    }
+
+    @Test
+    fun elInterruptorDeAudioDiceLoQueSeOye() {
+        assertEquals("Completo, sin silencios", CaraReproductor.detalleAudio(true, todosRecuperados))
+        assertEquals("Con los tramos que se grabaron", CaraReproductor.detalleAudio(true, faltaUno))
+        assertEquals("Apagado: suena el de Twitch, con silencios", CaraReproductor.detalleAudio(false, todosRecuperados))
+    }
+
+    // ----- El móvil: los avisos en dos partes y la línea del directo -----
+
+    @Test
+    fun losAvisosVanEnDosPartesSinCambiarSuTexto() {
+        val seguir = CaraReproductor.avisoSeguir(4_360_000)!!
+        assertEquals("Sigues donde lo dejaste", seguir.principal)
+        assertEquals("1:12:40", seguir.detalle)
+        assertEquals("Sigues donde lo dejaste · 1:12:40", seguir.texto)
+        val caido = CaraReproductor.avisoSinServidor()
+        assertEquals("Sin conexión con tu servidor", caido.principal)
+        assertEquals("suena el audio de Twitch", caido.detalle)
+        assertEquals(AVISO_SIN_SERVIDOR, caido.texto)
+    }
+
+    @Test
+    fun laLineaDelDirectoDiceCuantosLoVenYDesdeCuando() {
+        val ahora = java.util.TimeZone.getTimeZone("UTC").let {
+            java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply { timeZone = it }.parse("2026-12-11T07:14:05")!!.time
+        }
+        assertEquals(8045L, segundosDesde("2026-12-11T05:00:00Z", ahora))
+        assertNull(segundosDesde(null, ahora))
+        assertNull(segundosDesde("no es una fecha", ahora))
+        assertEquals("3,1 mil personas viendo · 2:14:05", CaraReproductor.lineaDirecto(3100, 8045))
+        assertEquals("12 personas viendo", CaraReproductor.lineaDirecto(12, null))
+    }
 }

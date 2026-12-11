@@ -238,6 +238,14 @@ y los retoques menores. Qué mirar, en la nota de Móvil nuevo 42.
 **Publicada la 0.4.2 (2026-12-09, con tu sí):** «Motor único» y «La tele igual que Design», con la opción C de las
 franjas (`docs/PLAN.md`). Llega sola a los aparatos con la 0.4.1.
 
+**Lote «El móvil de pie», primera mitad (2026-12-11, reproductor único, lote 2a; Móvil nuevo 38):** el móvil reproduce
+los VOD, los directos y los clips con nuestro reproductor (lámina `MovilReproductor`), sobre el mismo motor que la tele:
+el vídeo con sus botones, la barra con los tramos y su leyenda, debajo el título, la insignia y el chat, la hoja
+«Calidad y opciones» y el reproductor pequeño con su ✕. Tumbado, la ventana flotante, la notificación y seguir sonando
+con la pantalla apagada siguen funcionando. El lote 2 se partió en dos (no cabía en una sesión): la segunda mitad (2b)
+trae el menú ⋮, el temporizador, los gestos y los botones que se eligen en Ajustes. Sin publicar. Qué mirar, en la nota
+de Móvil nuevo 38.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -291,6 +299,9 @@ franjas (`docs/PLAN.md`). Llega sola a los aparatos con la 0.4.1.
    g. La notificación dice qué audio suena junto al canal.
    h. Los botones encendidos de fábrica son los mismos que en Xtra.
    i. El programa va en 3 lotes (Móvil nuevo 38).
+   **Visto bueno del ayudante mientras dormías (2026-12-11), provisional: cámbialo si no te gusta.** Con a–i se
+   programó la primera mitad del lote 2. En 10c, desde que «Audio completo» solo sale si no falta ningún tramo, la
+   hoja se abre siempre desde su botón (la tuerca y la velocidad); la insignia es un atajo más.
 11. Decidido provisionalmente por el ayudante en el lote «Arreglos pequeños y limpieza de la lista» (dormías; cámbialo
    si no te gusta): sin conexión con el servidor, el Inicio de la tele ya no enseña el bloque «Sin conexión con el
    servidor» encima de «Populares»; lo dice solo el indicador de la cabecera y, sin vídeo en la portada, la portada con
@@ -792,6 +803,23 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   >   volver tras cerrarse la app y quitar los enganches de `AvodMovil` de los archivos de Xtra (`tv/AUDIOVOD.md`).
   >   Hecho cuando el móvil virtual tumbado, en la ventana flotante y con la pantalla apagada hace lo de las láminas, y
   >   nada de lo de hoy falta.
+  > **Lo que hizo el lote 2a (2026-12-11, la primera mitad de «El móvil de pie»):** `ReproductorMovil` (el fragmento,
+  >   lo de Android) y `CaraMovil` (lo que se ve) sustituyen a `ExoPlayerFragment` para los VOD, los directos y los
+  >   clips (`ReproductorEnApp.fragmento`); lo descargado y el reproductor alternativo de Xtra siguen con su pantalla.
+  >   El motor es `EstadoReproductor`, el de la tele, con el servicio de Xtra, que en el móvil enseña su notificación
+  >   (`avisoDelMotor`). Probado en el móvil virtual, de pie y tumbado, en claro y oscuro, con una grabación de
+  >   prueba: suena la grabación (modo pista) y en sus huecos Twitch; directos, clips, ventana flotante, pantalla
+  >   apagada y volver a abrirlo tras cerrarse la app. **Para ti (cuando se publique):** abre un VOD con grabación en
+  >   el móvil: el vídeo arriba con sus botones; debajo el título, la insignia y la leyenda de los tramos, y el chat;
+  >   la tuerca (o «1×», o la insignia) abre «Calidad y opciones»; la flecha de arriba o «atrás» lo hacen pequeño, y
+  >   su ✕ o deslizarlo a un lado lo cierran. Lo que falta (lote 2b): el menú ⋮, «Apagar a una hora», los dos toques
+  >   para saltar con su destello, arrastrar el vídeo hacia abajo, y los botones opcionales de «Botones del
+  >   reproductor» (descargar, seguir, solo audio, subtítulos, capítulos, volumen, igualar el volumen). **La sincronía
+  >   no se pudo medir** en el móvil virtual: la grabación de prueba sale de la pista de solo audio del VOD, que Twitch
+  >   codifica distinto que el audio del vídeo, y `medir-sincronia.js` no encuentra sonidos iguales. El camino del
+  >   audio es el mismo que midió la tele en el lote 1 (−0,1 a −0,4 ms); falta medirlo con el servidor de verdad y tu
+  >   cuenta (cuando puedas). Para el lote 3: los botones de la notificación y de los auriculares saltan con lo de
+  >   Xtra (`AvodMovil.saltar`), no con el motor; al quitar los enganches de `AvodMovil`, que pasen por él.
   > - Lo que se desvía de Xtra: `ExoPlayerFragment` y `PlayerFragment` (la pantalla del reproductor); su servicio,
   >   su ventana flotante y sus diálogos siguen. Con cuidado: R8 (se prueba la versión final), la memoria del servicio
   >   en el Chromecast y el reproductor pequeño, que en Xtra vive dentro de `PlayerFragment`.
@@ -850,6 +878,17 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > min recuperado». Para ti, en el Chromecast y el móvil: en un VOD al que le falte grabación de algún tramo
   > silenciado no sale «Audio completo» ni en la portada ni arriba en el reproductor; en uno grabado entero, sí
   > (cuando puedas).
+- [ ] Tele y móvil · Con el servidor caído al abrir un vídeo, la leyenda no da todos los tramos por recuperados
+  > Visto en el lote 2a (2026-12-11): si el servidor no responde al abrir un VOD que tiene grabación, el motor no
+  > conoce los huecos de la grabación y pinta todos los tramos en morado («13 tramos silenciados recuperados»), aunque
+  > suena Twitch. Hecho cuando, sin servidor, los tramos salen como sin grabación (o sin color) y la leyenda no dice
+  > «recuperados». Pasa igual en la tele.
+- [ ] Móvil · Un clip abierto desde un enlace sale sin título ni canal
+  > Visto en el lote 2a: al abrir `clips.twitch.tv/…`, Xtra pasa el clip sin título ni canal y el reproductor solo
+  > puede decir «Clip». Hecho cuando el reproductor pide sus datos a Twitch y enseña título, canal y fecha.
+- [ ] Interno · «A resource failed to call close» al abrir un vídeo en el móvil
+  > Visto en el lote 2a: unas 28 líneas de aviso de Android al abrir un VOD, sin rastro de quién las causa (no son
+  > errores). Hecho cuando se sabe de dónde salen (comparando con la 0.4.2) y, si son nuestras, se cierran.
 
 ## Servidor
 

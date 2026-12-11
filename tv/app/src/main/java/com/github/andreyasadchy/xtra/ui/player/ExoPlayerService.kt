@@ -192,10 +192,37 @@ class ExoPlayerService : BasePlaybackService() {
         return player
     }
 
+    /** AudioVOD: en el móvil, el motor quiere también la notificación y la sesión multimedia (MotorServicio.Aviso). */
+    private var escuchaAviso: Player.Listener? = null
+
+    fun avisoDelMotor(titulo: String?, canal: String?, imagen: String?) {
+        val player = player?.takeIf { motor } ?: return
+        title = titulo
+        channelName = canal
+        channelImage = imagen
+        session?.isActive = true
+        quitarAvisoDelMotor()
+        val escucha = com.github.andreyasadchy.xtra.tv.MotorServicio.escuchaDelAviso(
+            estado = { updatePlaybackState() },
+            todo = { updatePlaybackState(); updateMetadata(); updateNotification() },
+        )
+        escuchaAviso = escucha
+        player.addListener(escucha)
+        updateMetadata()
+        updatePlaybackState()
+        updateNotification()
+    }
+
+    private fun quitarAvisoDelMotor() {
+        escuchaAviso?.let { player?.removeListener(it) }
+        escuchaAviso = null
+    }
+
     /** AudioVOD: el motor ha soltado el reproductor; si Xtra había arrancado el servicio, se cierra igualmente. */
     fun soltarMotor() {
         if (!motor) return
         alQuitarMotor = null
+        quitarAvisoDelMotor()
         stopSelf()
     }
 
@@ -204,6 +231,7 @@ class ExoPlayerService : BasePlaybackService() {
             // AudioVOD: Xtra vuelve a usar el servicio que tenía nuestro motor.
             alQuitarMotor?.invoke()
             alQuitarMotor = null
+            quitarAvisoDelMotor()
             motor = false
             escuchaXtra?.let { player?.addListener(it) }
             session?.isActive = true

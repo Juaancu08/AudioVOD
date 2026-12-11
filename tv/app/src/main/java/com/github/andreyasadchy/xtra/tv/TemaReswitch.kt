@@ -246,7 +246,7 @@ val LocalPaleta = staticCompositionLocalOf { Reswitch.oscuro }
  * pasa de claro a oscuro. También pone los iconos de la barra de arriba y la de abajo en claro u oscuro.
  */
 @Composable
-fun TemaReswitch(contenido: @Composable () -> Unit) {
+fun TemaReswitch(barras: Boolean = true, contenido: @Composable () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.prefs() }
     var elegido by remember { mutableStateOf(prefs.getString(TemaMovil.CLAVE, TemaMovil.AUTOMATICO)) }
@@ -260,7 +260,8 @@ fun TemaReswitch(contenido: @Composable () -> Unit) {
     val oscuro = TemaMovil.oscuro(elegido, isSystemInDarkTheme(), remember { TemaMovil.esTele(context) })
     val paleta = if (oscuro) Reswitch.oscuro else Reswitch.claro
     val actividad = context as? ComponentActivity
-    if (actividad != null) {
+    // El reproductor del móvil pone él sus barras (claras sobre el vídeo): con [barras] en false no se tocan.
+    if (actividad != null && barras) {
         SideEffect {
             val barras = if (oscuro) {
                 SystemBarStyle.dark(ColorAndroid.TRANSPARENT)

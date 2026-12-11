@@ -23,6 +23,11 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `AjustesTele.kt` | La pestaña Ajustes de la tele: los Ajustes del móvil (`PantallaAjustes`, el mismo catálogo y la misma lógica) pintados para el mando, con las filas grandes y el anillo de foco (`FilaTele`), la pantalla centrada con «‹ Ajustes» (`PantallaDeAjustesTele`) y el foco que vuelve a la fila de la que se salió |
 | `PantallaReproductor.kt` | La pantalla del reproductor de la tele (`TeleReproductor` en Design): controles, barra con los tramos en dos colores y su leyenda, miniaturas, avisos, destello al saltar, chat y el panel de Calidad, Audio y Velocidad. Solo pinta |
 | `Reproductor.kt` | El motor del reproductor de la tele (`EstadoReproductor`, sin nada de pantalla), sobre el reproductor del servicio de Xtra: modos de carga, calidades, saltos, tramos, avisos, posición |
+| `ReproductorMovil.kt` | El reproductor del móvil (lámina `MovilReproductor`), en lugar de `ExoPlayerFragment` de Xtra para los VOD, directos y clips: su modelo con el motor (`EstadoReproductor` con el aviso del servicio), minimizar, la ventana flotante, seguir sonando fuera de la app, guardar lo que suena para volver tras cerrarse la app y cerrar. Lo de Android; lo que se ve, en `CaraMovil.kt` |
+| `CaraMovil.kt` | Lo que se ve del reproductor del móvil: el vídeo, los botones de pie y tumbado, la barra con los tramos y su leyenda, el título, la insignia y el chat debajo (o al lado tumbado), la hoja «Calidad y opciones», los avisos, el error y el reproductor pequeño con su ✕. Solo pinta |
+| `ReproductorEnApp.kt` | Lo que `MainActivity` y `ChatFragment` le piden al reproductor del móvil, sea el nuestro o el de Xtra (`PlayerFragment`), y con cuál se abre cada vídeo (`fragmento`) |
+| `ChatReproductor.kt` | El chat de Xtra junto al reproductor, el mismo en la tele y el móvil: qué chat se abre para cada vídeo, los datos del VOD que llegan aparte (`extrasVod`) y cómo lo mueve el reproductor en un VOD (`MoverChatVod`) |
+| `MedioMovil.kt` | Sin Android, probado en el PC: qué abre el reproductor del móvil con lo que pide Xtra (`PlaybackState` → `Medio`) y cuándo se usa el nuestro |
 | `AudioServidor.kt` | El audio del servidor en un VOD, el mismo en la tele y el móvil: la grabación (`AudioServidor.preparar`, una vez por vídeo), la maestra de Twitch con nuestra pista y lo que sirve `FuenteAvod` (en cada carga), y qué suena en cada momento (`EleccionAudio`, sin Android, con su prueba: huecos, interruptor y caída del servidor) |
 | `MotorServicio.kt` | El reproductor único es el del servicio de Xtra: cómo lo construye el servicio según los Ajustes del reproductor (`configurar`) y la conexión del motor con el servicio (`Conexion`), que lo cierra al soltarlo |
 | `AjustesReproductor.kt` | Sin Android, probado en el PC: lo que el reproductor hace según sus Ajustes (saltos, velocidades, calidad al empezar, 1440p, pausar solo, pantalla encendida, dónde te quedaste, carga del vídeo, directos y quitar el chat), con los valores de fábrica del catálogo. Lo lee el motor al abrir cada vídeo |
@@ -79,6 +84,13 @@ Archivos de Xtra tocados, a propósito pocos:
   da el 1440p. El código de Xtra de los intermediarios y del `integrity` del VOD se queda sin borrar aunque ya no se
   usa: así el archivo cambia poco y traer novedades de Xtra sigue siendo fácil. Solo afecta al reproductor normal
   (ExoPlayer): el alternativo (`MediaPlayerService`) y las descargas siguen como en Xtra (apuntado en `docs/TAREAS.md`).
+- `ui/main/MainActivity.kt` (además de lo de abajo): abre los vídeos con `ReproductorEnApp.fragmento` (el nuestro para
+  VOD, directos y clips; el de Xtra para lo descargado y su reproductor alternativo) y pide minimizar, maximizar, cerrar
+  y la ventana flotante con `ReproductorEnApp.de`, así trata igual a los dos.
+- `ui/chat/ChatFragment.kt` (además de lo de abajo): dentro del reproductor nuestro, pide la posición a su anfitrión
+  (`AnfitrionChat`), lo minimiza al abrir un canal, cambia de canal en las incursiones y le dice los espectadores.
+- `ui/player/ExoPlayerService.kt` (además de lo de abajo): `avisoDelMotor`, la notificación y la sesión multimedia de
+  Xtra también con nuestro motor en el móvil (`MotorServicio.Conexion` con su aviso).
 - `ui/player/PlayerFragment.kt` y `res/layout/player_layout.xml`: la señal «Audio completo» / «Audio de Twitch» sobre
   la barra del reproductor.
 - `ui/common/VideosAdapter.kt`, `ui/saved/bookmarks/BookmarksAdapter.kt` y `res/layout/fragment_videos_list_item.xml`:

@@ -44,6 +44,17 @@ usuario y de su hermano.
   canal que sea. Seguro de espacio: si el disco llega al 90 % antes, también se borran las más antiguas hasta bajar de
   ahí. Nunca una grabación en curso; el número y el porcentaje, en `config.json`. Va en la parte 2c. Palabras del
   usuario: «sí, 180 en total y en la última tanda».
+- **El reproductor del móvil, como en Design (2026-12-11, provisional).** Visto bueno del ayudante, mientras el usuario
+  dormía, a las decisiones a–i de la pregunta 10 (`docs/TAREAS.md`): dos toques a un lado saltan 10 s; de pie, título,
+  canal, insignia y leyenda debajo del vídeo; calidad, audio y velocidad en una hoja que sube desde abajo, que se abre
+  siempre desde su botón (la insignia es un atajo más, porque desde el 2026-12-11 «Audio completo» solo sale si no
+  falta ningún tramo); el audio, con el interruptor «Audio de tu servidor»; de pie y con los botones a la vista, sin el
+  aviso del tramo pero con «Sigues donde lo dejaste»; el reproductor pequeño con ✕ además de deslizarlo; la
+  notificación dice qué audio suena; los botones de fábrica, los de Xtra; y el programa en 3 lotes. Palabras del
+  usuario, al irse a dormir: «sobre las propuestas, haz las que me hubieses recomendado a mí». Decidido además por el
+  constructor en el lote 2a: el lote 2 va en dos mitades; lo descargado y el reproductor alternativo de Xtra siguen con
+  la pantalla de Xtra; y, con algún tramo sin grabar, el interruptor dice «Con los tramos que se grabaron» en vez de
+  «Completo, sin silencios».
 - **Reproductor único y seguir sobre Xtra (2026-12-09).** El usuario prefiere un reproductor único nuestro para la tele
   y el móvil, sobre el motor de Xtra, en lugar de rehacer la app sin Xtra (tarea en «Móvil nuevo»). Palabras del
   usuario: «apunta el reproductor único en la lista».

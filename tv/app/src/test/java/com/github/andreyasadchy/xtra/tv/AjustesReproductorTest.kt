@@ -215,4 +215,24 @@ class AjustesReproductorTest {
             assertFalse("«${fila.titulo}» no debería salir en la tele", CatalogoAjustes.seVeEnLaTele(fila))
         }
     }
+
+    // ----- Al salir de la app (móvil) -----
+
+    @Test
+    fun alSalirDeLaAppSigueSonandoComoDicenLosAjustes() {
+        // De fábrica: sigue al salir y con la pantalla apagada; con la ventana flotante, no al cerrarla y sí apagada.
+        assertTrue(deFabrica.sigueSonando(enVentana = false, pantallaEncendida = true))
+        assertTrue(deFabrica.sigueSonando(enVentana = false, pantallaEncendida = false))
+        assertFalse(deFabrica.sigueSonando(enVentana = true, pantallaEncendida = true))
+        assertTrue(deFabrica.sigueSonando(enVentana = true, pantallaEncendida = false))
+        assertFalse(con(C.PLAYER_BACKGROUND_AUDIO to false).sigueSonando(enVentana = false, pantallaEncendida = true))
+        assertFalse(con(C.PLAYER_BACKGROUND_AUDIO_LOCKED to false).sigueSonando(enVentana = false, pantallaEncendida = false))
+        assertTrue(con(C.PLAYER_BACKGROUND_AUDIO_PIP_CLOSED to true).sigueSonando(enVentana = true, pantallaEncendida = true))
+    }
+
+    @Test
+    fun sonandoFueraNoSePintaLaImagenSalvoQueSePida() {
+        assertTrue(deFabrica.sinImagenFuera)
+        assertFalse(con(C.PLAYER_DISABLE_BACKGROUND_VIDEO to false).sinImagenFuera)
+    }
 }

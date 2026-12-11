@@ -108,24 +108,27 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    reproductor (`AjustesReproductor`, sin Android y probado en el PC, para que el móvil lo reutilice); `CaraReproductor` (sin Android, probado en el PC)
    decide cómo se cuenta (los tramos recuperados o sin grabación, la leyenda, los avisos y su duración); y
    `PantallaReproductor.kt` solo lo pinta.
-5. En el móvil, mientras su pantalla siga siendo la de Xtra, Xtra carga el vídeo y `AvodMovil.preparar()` le da la
-   lista con nuestra pista (de `AudioServidor`), dentro de `ExoPlayerService.kt`. Las
-   listas de Twitch (VOD y directo) se piden con `Repositorio.listaVod()` y `urlDirecto()`, igual que en la tele: así
-   sale el 1440p, que Twitch solo da con la sesión y pidiendo HEVC/AV1. Los proxies de anuncios de Xtra quedan
-   apagados y escondidos (decisión del usuario en `docs/PLAN.md`).
+5. **En el móvil, el mismo motor con su cara** (desde el lote 2a): `MainActivity` abre los VOD, directos y clips con
+   `ReproductorEnApp.fragmento`, que da el nuestro (`ReproductorMovil`, lo de Android: abrirlo, minimizarlo, la ventana
+   flotante, seguir sonando fuera y cerrarlo) y su cara (`CaraMovil`, la lámina `MovilReproductor`). El motor
+   (`EstadoReproductor`) se conecta al servicio con su aviso (`MotorServicio.Aviso`): en el móvil el servicio enseña
+   la notificación y la sesión multimedia de siempre (`avisoDelMotor`). El motor avanza en el modelo del fragmento, no en
+   la pantalla, así que los huecos se cruzan también sonando fuera. Lo descargado y el reproductor alternativo siguen
+   con la pantalla de Xtra (`ExoPlayerFragment`, `MediaPlayerFragment`). Las listas de Twitch (VOD y directo) se piden
+   con `Repositorio.listaVod()` y `urlDirecto()`: así sale el 1440p, que Twitch solo da con la sesión y pidiendo
+   HEVC/AV1. Los proxies de anuncios de Xtra quedan apagados y escondidos (decisión del usuario en `docs/PLAN.md`).
+   Lo de `AvodMovil` dentro de `ExoPlayerService.kt` (preparar, vigilar, perdida) ya no lo usa ningún VOD: se quita
+   en el lote 3.
 6. **Huecos de la grabación:** en ellos suena el audio de Twitch y al salir vuelve la grabación, cargando la otra
    lista en el mismo punto (hay un salto corto en cada cambio). La regla, con sus márgenes (3 s antes del hueco,
-   0,5 s después), es `ListasHls.enHueco`, y cuándo cambiar lo decide `EleccionAudio` para la tele (`EstadoReproductor.tic`)
-   y el móvil (`AvodMovil.vigilar`, cada medio segundo, también en «solo audio»). La extensión lo decide en cada momento por su
+   0,5 s después), es `ListasHls.enHueco`, y cuándo cambiar lo decide `EleccionAudio`, en `EstadoReproductor.tic`
+   (tele y móvil). La extensión lo decide en cada momento por su
    cuenta: sin trozo para ese segundo, devuelve el sonido del vídeo.
 7. Si el servidor cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y avisa con `AVISO_SIN_SERVIDOR`
-   (`CaraReproductor.kt`): en la tele, `Reproductor.kt`; en el móvil, `AvodMovil.sinServidor()` desde `ExoPlayerService`,
-   que además cambia el «Solo audio» de las calidades de Xtra por el de Twitch (`AvodMovil.calidadesSinServidor`).
-8. **Al volver a abrir el móvil tras cerrarse la app**, Xtra restaura el reproductor con la lista que tenía cargada y
-   sus calidades, y las nuestras (`avod://`) solo viven en memoria: `AvodMovil.perdida()` lo detecta (también si se
-   cerró en un hueco, con la lista de Twitch cargada y nuestro «solo audio» en las calidades) y `loadVideo` prepara el
-   vídeo otra vez, como al abrirlo. Si el servidor no responde, sigue con Twitch y avisa. La tele no restaura el
-   reproductor.
+   (`CaraReproductor.kt`), en `Reproductor.kt` (tele y móvil).
+8. **Al volver a abrir el móvil tras cerrarse la app**, `ReproductorMovil` guarda cada 10 s lo que suena y por dónde va
+   como lo guardaba Xtra (`PlaybackState`), y `MainActivity` lo vuelve a abrir con él, en pausa si lo estaba. Al cerrarlo
+   el usuario se borra. La tele no restaura el reproductor.
 
 ## Dónde va lo nuevo
 
@@ -134,7 +137,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 | Una pantalla o pieza de la tele | Su archivo en la carpeta propia de `tv/`; piezas comunes en `Componentes.kt`, colores, letras y formatos en `Tema.kt`, iconos en `Iconos.kt`. Pantalla grande nueva, archivo nuevo (no más líneas en `Pantallas.kt`). |
 | Datos de Twitch o del servidor para la app | Un método de `Repositorio` (`Datos.kt`); lo de Twitch, a través de los repositorios de Xtra. |
 | Estado que comparten las pantallas de la tele | `Modelo` (`TvActivity.kt`). |
-| Algo del reproductor | Lo que decide el audio del servidor (tele y móvil), en `AudioServidor.kt` con su prueba; cómo se construye el reproductor, en `MotorServicio`; lo que pasa, en `EstadoReproductor` (`Reproductor.kt`); cómo se cuenta (textos, colores de los tramos, avisos), en `CaraReproductor.kt` con su prueba; lo que se ve, en `PantallaReproductor.kt`. |
+| Algo del reproductor | Lo que decide el audio del servidor (tele y móvil), en `AudioServidor.kt` con su prueba; cómo se construye el reproductor, en `MotorServicio`; lo que pasa, en `EstadoReproductor` (`Reproductor.kt`); cómo se cuenta (textos, colores de los tramos, la insignia, avisos), en `CaraReproductor.kt` con su prueba; lo que se ve, en `PantallaReproductor.kt` (tele) y `CaraMovil.kt` (móvil); lo de Android del móvil, en `ReproductorMovil.kt`. |
 | Algo de la interfaz de móvil | Pantalla nueva o rediseñada: nuestra, en la carpeta propia, con el aspecto de `docs/DISENO.md`, y sustituye a la de Xtra. Un añadido a una pantalla de Xtra que aún no se ha sustituido: el enganche mínimo en su archivo, llamando a código propio (como `AvodMovil`), apuntado en `tv/AUDIOVOD.md`. |
 | Algo de la extensión | En la página del VOD, `content.js`; en su ventana, `popup.js` y `popup.html`. |
 | Algo del grabador | `grabador.py`, y si cambia la instalación, `instalar.sh` (que debe poder repetirse sin perder nada). |
@@ -178,7 +181,9 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   tele lo pide con `MotorServicio.Conexion` (si Xtra lo vuelve a coger, la tele sale del vídeo). El audio del servidor
   de un VOD, `AudioServidor` (la grabación una vez; la maestra con nuestra pista y lo que sirve `FuenteAvod`, en cada
   carga), y qué suena en cada momento, `EleccionAudio` (huecos, interruptor y caída del servidor), para la tele y el
-  móvil.
+  móvil. En el móvil, `ReproductorMovil` con `CaraMovil`; lo que la actividad de Xtra y su chat le piden al
+  reproductor (minimizar, cerrar, la ventana flotante), `ReproductorEnApp`, para el nuestro y el de Xtra; qué se abre
+  con cada uno, `MedioMovil` (con su prueba). La insignia de arriba, en los dos, `CaraReproductor.insignia`.
 - **Audio en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos), dice qué suena (`suena`, «Audio
   completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` (sin «Audio completo» si falta algún tramo:
   `textoSenal`, con `CaraReproductor.audioCompleto`) y marca las tarjetas con `etiquetar()` (que hay grabación).
@@ -230,7 +235,9 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   con `anilloFoco` (claro y separado, también con esquinas distintas), `escalaFoco`, `focoDeRetorno` y `Retorno`
   (volver a la tarjeta de la que se salió); `Texto`, `Col` (los colores de `Reswitch.oscuro`), `Grotesk`, `Inter`,
   `reloj()`, `duracionLarga()`, `diaCorto()`, `cifra()`.
-- **Chat de Xtra dentro de la tele:** `ChatXtra` (`PantallaReproductor.kt`) con `AnfitrionChat` para la posición del VOD.
+- **Chat de Xtra junto al reproductor (tele y móvil):** qué chat se abre, los datos del VOD que llegan aparte y cómo lo
+  mueve el reproductor, en `ChatReproductor.kt`; la tele lo incrusta con `ChatXtra` (`PantallaReproductor.kt`) y el
+  móvil con `ChatMovil` (`CaraMovil.kt`), y los dos le dan la posición con `AnfitrionChat`.
 - **Aspecto (móvil y tele):** las normas de Material 3 Expressive, en la skill del proyecto
   `.claude/skills/m3-expressive-compose/`, y lo propio de Reswitch encima, en `docs/DISENO.md`. Las dos paletas del móvil
   (oscura y clara), en `TemaReswitch.kt` (`Reswitch.oscuro`, `Reswitch.claro`, `LocalPaleta` para los colores propios

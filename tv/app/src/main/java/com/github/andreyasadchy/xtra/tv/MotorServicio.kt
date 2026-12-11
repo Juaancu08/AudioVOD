@@ -8,6 +8,8 @@ import android.os.IBinder
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
@@ -45,16 +47,33 @@ object MotorServicio {
             .setSeekForwardIncrementMs(ajustes.avanzarMs)
     }
 
+    /** Lo que enseña la notificación del motor en el móvil: el título del vídeo, el canal y su imagen. */
+    class Aviso(val titulo: String?, val canal: String?, val imagen: String?)
+
+    /**
+     * Lo que el servicio escucha del reproductor para tener al día su notificación y su sesión multimedia con el motor
+     * del móvil: [estado], al saltar o cambiar de velocidad; [todo], al ponerse en marcha, pausarse o cargar.
+     */
+    fun escuchaDelAviso(estado: () -> Unit, todo: () -> Unit): Player.Listener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) = todo()
+        override fun onPlaybackStateChanged(playbackState: Int) = todo()
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) = estado()
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) = estado()
+    }
+
     /**
      * La conexión del motor con el servicio: al conectarse, [alConectar] recibe el reproductor; si no se puede conectar,
      * [alFallar]; y si Xtra vuelve a coger el servicio (la interfaz de móvil abierta en la tele), [alPerder]. [soltar]
-     * la cierra, y el servicio se para con su reproductor, sin notificación ni nada que quede vivo.
+     * la cierra, y el servicio se para con su reproductor, sin notificación ni nada que quede vivo. Con [aviso] (el
+     * móvil), el servicio enseña su notificación con los botones de siempre y deja seguir sonando fuera de la app; sin
+     * él (la tele), ninguna.
      */
     class Conexion(
         context: Context,
         private val alConectar: (ExoPlayer) -> Unit,
         private val alFallar: () -> Unit,
         private val alPerder: () -> Unit,
+        private val aviso: Aviso? = null,
     ) {
         private val app = context.applicationContext
         private var soltada = false
@@ -68,6 +87,7 @@ object MotorServicio {
                 val reproductor = s.reproductorDelMotor() ?: return alFallar()
                 s.alQuitarMotor = { if (!soltada) alPerder() }
                 alConectar(reproductor)
+                aviso?.let { s.avisoDelMotor(it.titulo, it.canal, it.imagen) }
             }
 
             override fun onServiceDisconnected(nombre: ComponentName?) {}

@@ -36,6 +36,8 @@ enum class Ico {
     Entrar,
     // El tema: un círculo con la mitad izquierda rellena.
     Tema,
+    // El reproductor del móvil (`MovilReproductor`).
+    Minimizar, FormaImagen, Recargar, PantallaCompleta, SalirPantallaCompleta, Mas,
 }
 
 /** La flecha circular de atrás y de adelante del reproductor (`TeleReproductor`); el número va dentro. */
@@ -100,6 +102,12 @@ private val TRAZOS = mapOf(
     Ico.Ordenador to "M6 4h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM2 19h20",
     Ico.Disco to "M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM7 15h4M16.5 15h.01",
     Ico.Reloj to "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 2",
+    // El reproductor del móvil (`MovilReproductor`).
+    Ico.Minimizar to "M6 9l6 6 6-6",
+    Ico.FormaImagen to "M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM7 11V9h2M17 13v2h-2",
+    Ico.Recargar to "M4.5 12a7.5 7.5 0 0 1 13-5.1L20 9M20 4v5h-5M19.5 12a7.5 7.5 0 0 1-13 5.1L4 15M4 20v-5h5",
+    Ico.PantallaCompleta to "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
+    Ico.SalirPantallaCompleta to "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5",
 )
 
 /** Cada trazo, leído una sola vez. */
@@ -133,6 +141,8 @@ fun Icono(ico: Ico, color: Color, tam: Int = 22, modifier: Modifier = Modifier, 
                 relleno(color, u, "M18 6l-9 6 9 6z", 2.2f)
             }
             Ico.Tic -> trazo(color, u, "M5 12l5 5 9-10", 3f)
+            // Los tres puntos de «Más opciones», rellenos.
+            Ico.Mas -> listOf(5.5f, 12f, 18.5f).forEach { y -> drawCircle(color, 2 * u, Offset(12 * u, y * u)) }
             Ico.Tema -> {
                 trazo(color, u, "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0")
                 drawArc(color, 90f, 180f, true, Offset(3 * u, 3 * u), Size(18 * u, 18 * u))

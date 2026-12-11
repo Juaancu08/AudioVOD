@@ -159,7 +159,7 @@ object AvodMovil {
     private var fallo: Pair<String, Long>? = null
 
     /** Las grabaciones ya conocidas, sin pedir nada; null si no se han pedido aún con el servidor de ahora. */
-    private fun conocidas(context: Context): List<Grabacion>? {
+    internal fun conocidas(context: Context): List<Grabacion>? {
         val guardado = indice ?: return null
         return guardado.grabaciones.takeIf { guardado.servidor == Repositorio(context.applicationContext).servidor }
     }

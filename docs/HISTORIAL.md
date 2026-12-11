@@ -7,6 +7,15 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «El móvil de pie», primera mitad · 2026-12-11 (sin publicar)
+
+- **Móvil:** los VOD, directos y clips se ven con el reproductor nuevo, como su diseño: el vídeo con sus botones, la
+  barra con los tramos en dos colores, debajo el título, la insignia, la leyenda y el chat, y la hoja «Calidad y
+  opciones» con la calidad, el audio de tu servidor y la velocidad.
+- **Móvil:** el reproductor pequeño, con su ✕ o deslizándolo a un lado para cerrarlo; tumbado, a pantalla completa con
+  el chat al lado si lo pides; la ventana flotante, la notificación y seguir sonando con la pantalla apagada, como antes.
+- **Por dentro:** el móvil reproduce con el mismo motor que la tele; lo descargado sigue con el reproductor de Xtra.
+
 ## Lote «Arreglos pequeños y limpieza de la lista» · 2026-12-11 (sin publicar)
 
 - **Tele:** la portada del Inicio cuenta los tramos como el reproductor: solo lo que la grabación recupera, y lo que no.

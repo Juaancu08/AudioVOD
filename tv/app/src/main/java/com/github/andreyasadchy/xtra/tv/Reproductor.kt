@@ -24,10 +24,15 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+/** Para los guardados que no deben cortarse al cerrar un vídeo (por dónde ibas). */
+private val guardados = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 data class Calidad(val grupo: TrackGroup, val indice: Int, val alto: Int, val fps: Float, val bitrate: Int, val codecs: String?) {
     val nombre: String
@@ -60,8 +65,15 @@ class EstadoReproductor(
     private val repo: Repositorio,
     val medio: Medio,
     private val scope: CoroutineScope,
+    /** Con él (el móvil), el servicio enseña su notificación y se puede seguir oyendo fuera de la app. */
+    avisoServicio: MotorServicio.Aviso? = null,
 ) {
     private enum class Modo { PISTA, COMBINADA, TWITCH }
+
+    private val tele = TemaMovil.esTele(context)
+
+    /** Cómo se nombra el aparato en las calidades que no puede reproducir. */
+    private val aparato = if (tele) "esta tele" else "este móvil"
 
     /** Los Ajustes del reproductor, leídos al abrir el vídeo: lo que hace aquí cada uno, en [AjustesReproductor]. */
     val ajustes: AjustesReproductor = repo.ajustesReproductor()
@@ -80,7 +92,8 @@ class EstadoReproductor(
     val titulo: String = when (medio) {
         is Medio.Vod -> medio.video.titulo
         is Medio.EnVivo -> medio.directo.titulo.ifBlank { medio.directo.canalNombre }
-        is Medio.Recorte -> medio.clip.titulo
+        // Un clip abierto desde un enlace puede llegar sin título: al menos dice qué es.
+        is Medio.Recorte -> medio.clip.titulo.ifBlank { "Clip" }
     }
     val subtitulo: String = when (medio) {
         // Canal, juego y el día del directo, como en `TeleReproductor` («[canal] · [juego] · 22 nov»).
@@ -89,14 +102,18 @@ class EstadoReproductor(
             medio.video.juego?.takeIf { it.isNotBlank() },
             diaCorto(iso = medio.video.creado).takeIf { it.isNotBlank() },
         ).joinToString(" · ")
-        is Medio.EnVivo -> listOfNotNull(medio.directo.canalNombre, medio.directo.juego).joinToString(" · ")
-        is Medio.Recorte -> listOfNotNull(medio.clip.canalNombre, medio.clip.juego, "Clip").joinToString(" · ")
+        is Medio.EnVivo -> listOfNotNull(medio.directo.canalNombre, medio.directo.juego).filter { it.isNotBlank() }.joinToString(" · ")
+        is Medio.Recorte -> listOfNotNull(medio.clip.canalNombre, medio.clip.juego, "Clip".takeIf { medio.clip.titulo.isNotBlank() })
+            .filter { it.isNotBlank() }.joinToString(" · ")
     }
 
     var velocidad by mutableStateOf(1f)
 
     /** Se está moviendo por la barra (hay un salto pendiente de aplicar). */
     var buscando by mutableStateOf(false)
+
+    /** Al volver a abrir el móvil tras cerrarse la app con el vídeo en pausa: la primera carga empieza en pausa. */
+    var empezarEnPausa = false
 
     /** Avisos para el chat del VOD: el vídeo ha saltado a otra posición o ha cambiado de velocidad. */
     var alSaltar: ((Long) -> Unit)? = null
@@ -147,7 +164,7 @@ class EstadoReproductor(
     var calidadFija by mutableStateOf<Calidad?>(null)
     var calidadActual by mutableStateOf("")
 
-    /** Calidades que existen pero no se pueden elegir (las niega Twitch o no las decodifica la tele), con el motivo. */
+    /** Calidades que existen pero no se pueden elegir (las niega Twitch o no las decodifica el aparato), con el motivo. */
     var negadas by mutableStateOf<List<Negada>>(emptyList())
     private var negadasTwitch: List<Negada> = emptyList()
 
@@ -187,6 +204,7 @@ class EstadoReproductor(
             cargando = false
         },
         alPerder = ::perder,
+        aviso = avisoServicio,
     )
 
     private val escucha = object : Player.Listener {
@@ -194,7 +212,7 @@ class EstadoReproductor(
             var servidor: TrackGroup? = null
             var twitch: TrackGroup? = null
             val vistas = mutableListOf<Calidad>()
-            val noTele = mutableListOf<Negada>()
+            val noAparato = mutableListOf<Negada>()
             for (g in tracks.groups) {
                 when (g.type) {
                     C.TRACK_TYPE_AUDIO -> {
@@ -206,7 +224,7 @@ class EstadoReproductor(
                         val f = g.getTrackFormat(i)
                         val c = Calidad(g.mediaTrackGroup, i, f.height, f.frameRate, f.bitrate, f.codecs)
                         if (g.isTrackSupported(i)) vistas.add(c)
-                        else noTele.add(Negada(c.nombre, "esta tele no puede con ${c.formato.ifBlank { "su formato" }}"))
+                        else noAparato.add(Negada(c.nombre, "$aparato no puede con ${c.formato.ifBlank { "su formato" }}"))
                     }
                 }
             }
@@ -218,7 +236,7 @@ class EstadoReproductor(
                 calidadPuesta = true
                 ajustes.calidadInicial(calidades.map { it.alto to it.fps })?.let { calidadFija = calidades[it] }
             }
-            negadas = (negadasTwitch + noTele).distinctBy { it.nombre }.filter { n -> vistas.none { it.nombre == n.nombre } }
+            negadas = (negadasTwitch + noAparato).distinctBy { it.nombre }.filter { n -> vistas.none { it.nombre == n.nombre } }
             Log.i(
                 "AudioVOD",
                 "calidades: " + calidades.joinToString { it.nombre + "/" + it.formato } +
@@ -271,11 +289,14 @@ class EstadoReproductor(
                 ts.buildUponParameters()
                     // El 1440p va en HEVC y el resto en H.264: se permite pasar de uno a otro según la conexión.
                     .setAllowVideoMixedMimeTypeAdaptiveness(true)
-                    // La interfaz de la tele es de 1080p aunque el panel sea 4K: no limitar el vídeo a ese tamaño.
-                    .clearViewportSizeConstraints()
+                    .apply {
+                        // La interfaz de la tele es de 1080p aunque el panel sea 4K: no limitar el vídeo a ese tamaño. En
+                        // el móvil, la automática sí se queda en el tamaño de la pantalla (gasta menos datos y batería).
+                        if (tele) clearViewportSizeConstraints()
+                    }
             )
         }
-        // Por si Xtra lo dejó en «solo audio»: la tele siempre enseña el vídeo.
+        // Por si Xtra lo dejó en «solo audio»: al abrir un vídeo siempre se enseña la imagen.
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false).build()
         p.volume = 1f
@@ -287,6 +308,15 @@ class EstadoReproductor(
 
     private fun pintarTramos() {
         tramosBarra = CaraReproductor.tramos(tramos, hayGrabacion, if (sinLista) null else audio?.huecos.orEmpty())
+    }
+
+    /** «Volver a cargar» (el móvil): el mismo vídeo, por donde iba. */
+    fun volverACargar() = recargar()
+
+    /** Sonando fuera de la app con «No pintar la imagen»: sin dibujar el vídeo, y otra vez con él al volver. */
+    fun sinImagen(sin: Boolean) {
+        val p = player ?: return
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, sin).build()
     }
 
     private fun recargar() {
@@ -355,13 +385,17 @@ class EstadoReproductor(
                     sinLista = audio == null
                     eleccion = audio?.let { EleccionAudio(it.huecos) }
                     pintarTramos()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    // Una carga nueva ha sustituido a esta: no es que el servidor no responda.
+                    throw e
                 } catch (e: Exception) {
+                    Log.w("AudioVOD", "no se pudo pedir la grabación: ${e.message}")
                     sinGrabacion = true
                     aviso = CaraReproductor.avisoSinServidor()
                 }
             }
             hayServidor = audio != null && eleccion?.caido != true
-            val inicio = reanudarEn ?: repo.inicio(video.id, ajustes, desdeInicio)
+            val inicio = reanudarEn ?: vod.desde ?: repo.inicio(video.id, ajustes, desdeInicio)
             if (liberado) return
             // Al abrirlo por donde ibas, se dice (si no hay ya un aviso más importante, como la caída del servidor).
             if (reanudarEn == null && aviso == null) aviso = CaraReproductor.avisoSeguir(inicio)
@@ -406,7 +440,8 @@ class EstadoReproductor(
             Log.d("AudioVOD", "carga: modo=$modo inicio=${inicio / 1000}s tramos=${tramos.size} huecos=${audio?.huecos?.size ?: 0}")
             player.prepare()
             if (inicio > 0 && (duracion <= 0 || inicio < duracion - 15_000)) player.seekTo(inicio)
-            player.playWhenReady = true
+            player.playWhenReady = !empezarEnPausa
+            empezarEnPausa = false
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -459,7 +494,7 @@ class EstadoReproductor(
         recargar()
     }
 
-    /** Se llama varias veces por segundo desde la pantalla. */
+    /** Se llama varias veces por segundo: desde la pantalla en la tele, desde el modelo del reproductor en el móvil. */
     fun tic() {
         val player = player
         if (liberado || player == null) return
@@ -489,7 +524,8 @@ class EstadoReproductor(
         val video = vod?.video ?: return
         val pos = if (terminado) 0L else player?.currentPosition ?: return
         if (pos <= 0 && !desdeInicio && !terminado) return
-        scope.launch { repo.guardarPosicion(video, pos) }
+        // Aparte del alcance del vídeo: al cerrarlo, el alcance se acaba enseguida y no debe cortar este guardado.
+        guardados.launch { repo.guardarPosicion(video, pos) }
         // Al acabar no se le manda nada a Twitch: así no se borra lo visto (la próxima vez empieza de nuevo igual).
         if (!terminado) repo.avisarTwitch(video.id, pos, forzar, video.duracion * 1000L)
     }
@@ -498,6 +534,17 @@ class EstadoReproductor(
         val player = player ?: return
         if (error != null) {
             recargar()
+            return
+        }
+        // Parado desde fuera (el botón de parar de la notificación): se vuelve a cargar por donde iba.
+        if (player.playbackState == Player.STATE_IDLE) {
+            recargar()
+            return
+        }
+        // Acabado, vuelve a empezar (el móvil se queda en el vídeo al acabar; la tele sale de él).
+        if (player.playbackState == Player.STATE_ENDED) {
+            player.seekTo(0)
+            player.play()
             return
         }
         if (player.playWhenReady) player.pause() else player.play()
