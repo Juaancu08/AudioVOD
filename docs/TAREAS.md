@@ -362,6 +362,8 @@ ese Inicio. No se programa nada hasta tu visto bueno; lo decidido sin ti, pregun
    h. La barra de arriba no se encoge al bajar: es la portada de la app y no tiene título grande.
    i. Ajustes → Listas y pantallas → «Pestañas de abajo» pasará a ordenar Siguiendo, Explorar y Guardado (Inicio,
       siempre la primera); se retoca al programarlo.
+   **Visto bueno del ayudante mientras dormías (2026-12-11), provisional, a a–i tal como están: cámbialo si no te
+   gusta.**
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
