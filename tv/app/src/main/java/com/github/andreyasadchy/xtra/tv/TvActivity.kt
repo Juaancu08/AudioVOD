@@ -49,6 +49,9 @@ sealed interface Pantalla {
     data object Sesion : Pantalla
 }
 
+/** Edad a partir de la cual el índice del servidor se vuelve a pedir al volver al Inicio. */
+private const val INDICE_VIEJO_MS = 2 * 60_000L
+
 class Modelo(app: Application) : AndroidViewModel(app) {
 
     val repo = Repositorio(app)
@@ -114,6 +117,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
 
     fun volver() {
         if (pila.size > 1) pila.removeAt(pila.lastIndex)
+        if (pila.size == 1) refrescarSiViejo()
     }
 
     fun grabacionDe(vodId: String): Grabacion? = elementos.firstOrNull { it.grabacion.vodId == vodId }?.grabacion
@@ -133,7 +137,22 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     }
 
     /** Lo llama la actividad al volver a primer plano. */
-    fun alVolver() = version.alVolver()
+    fun alVolver() {
+        version.alVolver()
+        refrescarSiViejo()
+    }
+
+    /** Cuándo se pidió el índice del servidor por última vez (milisegundos). */
+    private var indicePedido = 0L
+
+    /**
+     * Las grabaciones nuevas llegan al volver al Inicio (de un vídeo o de otra app) si el índice tiene más de
+     * [INDICE_VIEJO_MS]. La fila «Con audio completo» se queda donde estaba, con el foco en su tarjeta: cada tarjeta
+     * lleva su clave y las nuevas entran por delante, fuera de la vista si la fila ya se había movido.
+     */
+    private fun refrescarSiViejo() {
+        if (!cargando && System.currentTimeMillis() - indicePedido > INDICE_VIEJO_MS) refrescar(alVolver = true)
+    }
 
     /** «Reintentar» (Inicio): vuelve a entrar en el servidor ya, aunque haga poco que falló, y recarga. */
     fun reintentar() {
@@ -143,9 +162,14 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun refrescar() {
+    /**
+     * Pide el índice al servidor y lo cruza con Twitch. [alVolver] (`refrescarSiViejo`): solo las grabaciones; lo que ya
+     * se sabía de cada una no se vuelve a pedir, las filas de Twitch no se recargan y la cabecera no pasa por «Conectando…».
+     */
+    fun refrescar(alVolver: Boolean = false) {
+        indicePedido = System.currentTimeMillis()
         servidorConfigurado = repo.servidor.isNotBlank()
-        resumenServidor = null
+        if (!alVolver) resumenServidor = null
         viewModelScope.launch {
             cargando = true
             try {
@@ -158,10 +182,15 @@ class Modelo(app: Application) : AndroidViewModel(app) {
                 }
                 val previos = elementos.associateBy { it.grabacion.carpeta }
                 elementos = indice.map { g ->
-                    Elemento(g, previos[g.carpeta]?.video, previos[g.carpeta]?.tramos ?: repo.tramosEnCache(g.vodId))
+                    val p = previos[g.carpeta]
+                    // Los huecos de una grabación en directo cambian: se vuelven a pedir.
+                    Elemento(g, p?.video, p?.tramos ?: repo.tramosEnCache(g.vodId), p?.huecos?.takeUnless { g.enDirecto })
                 }
                 for (g in indice) {
                     val id = g.vodId ?: continue
+                    // Al volver al Inicio, lo ya sabido de un vídeo terminado no cambia: solo se piden las nuevas.
+                    val p = previos[g.carpeta]
+                    if (alVolver && !g.enDirecto && p?.video != null && p.tramos != null) continue
                     launch {
                         val v = try {
                             repo.video(id)
@@ -191,7 +220,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
             cargando = false
             cargarCanales()
         }
-        cargarTwitch()
+        if (!alVolver) cargarTwitch()
     }
 
     /** Directos y vídeos de Twitch: los de los canales seguidos si hay sesión, y los populares siempre. */
@@ -224,6 +253,30 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         android.util.Log.w("AudioVOD", "consulta a Twitch fallida", e)
         null
     }
+
+    /**
+     * Los huecos de la grabación [g] en su VOD de [duracionS] segundos, para que la portada del Inicio cuente los tramos
+     * como el reproductor (`CaraReproductor.resumenPortada`), con lo mismo que él (`AudioServidor.preparar`). Si el
+     * servidor no responde, se queda sin huecos y la portada no dice nada.
+     */
+    fun cargarHuecos(g: Grabacion, duracionS: Double) {
+        if (elementos.any { it.grabacion == g && it.huecos != null } || !pidiendoHuecos.add(g.carpeta)) return
+        viewModelScope.launch {
+            val h = try {
+                Huecos(AudioServidor.preparar(repo, g, duracionS)?.huecos)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            } finally {
+                pidiendoHuecos.remove(g.carpeta)
+            }
+            if (h != null) cambiar(g) { it.copy(huecos = h) }
+        }
+    }
+
+    /** Las grabaciones cuyos huecos se están pidiendo: no se piden dos veces a la vez. */
+    private val pidiendoHuecos = HashSet<String>()
 
     private fun cambiar(g: Grabacion, f: (Elemento) -> Elemento) {
         elementos = elementos.map { if (it.grabacion.carpeta == g.carpeta && it.grabacion.canal == g.canal) f(it) else it }

@@ -133,8 +133,14 @@ data class Clip(
 
 data class Reciente(val video: Video, val posicion: Long, val visto: Long)
 
-/** Grabación del servidor junto con lo que Twitch sabe de su VOD. */
-data class Elemento(val grabacion: Grabacion, val video: Video?, val tramos: List<Tramo>?)
+/**
+ * Grabación del servidor junto con lo que Twitch sabe de su VOD. [huecos], los de su lista de audio (como en el
+ * reproductor), solo se piden para la portada del Inicio (`Modelo.cargarHuecos`): null hasta entonces.
+ */
+data class Elemento(val grabacion: Grabacion, val video: Video?, val tramos: List<Tramo>?, val huecos: Huecos? = null)
+
+/** Los huecos de una grabación en su VOD; [lista] null si no se puede colocar en él (`CaraReproductor.tramos`). */
+data class Huecos(val lista: List<Tramo>?)
 
 class Repositorio(private val context: Context) {
 

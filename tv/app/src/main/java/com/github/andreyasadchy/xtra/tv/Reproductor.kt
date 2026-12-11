@@ -162,6 +162,8 @@ class EstadoReproductor(
     private var ultimoGuardado = 0L
     /** No se pudo pedir la grabación al abrir el vídeo (el servidor no respondía): no se vuelve a pedir. */
     private var sinGrabacion = false
+    /** La grabación llegó pero no se puede colocar en el VOD (no hay lista de audio): no recupera ningún tramo. */
+    private var sinLista = false
     private var liberado = false
 
     private val http = DefaultDataSource.Factory(
@@ -284,7 +286,7 @@ class EstadoReproductor(
     }
 
     private fun pintarTramos() {
-        tramosBarra = CaraReproductor.tramos(tramos, hayGrabacion, audio?.huecos.orEmpty())
+        tramosBarra = CaraReproductor.tramos(tramos, hayGrabacion, if (sinLista) null else audio?.huecos.orEmpty())
     }
 
     private fun recargar() {
@@ -350,6 +352,7 @@ class EstadoReproductor(
             if (grabacion != null && audio == null && !sinGrabacion) {
                 try {
                     audio = AudioServidor.preparar(repo, grabacion, video.duracion.toDouble())
+                    sinLista = audio == null
                     eleccion = audio?.let { EleccionAudio(it.huecos) }
                     pintarTramos()
                 } catch (e: Exception) {

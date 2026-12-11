@@ -123,18 +123,7 @@ fun Texto(
     )
 }
 
-// ---------- Formatos (el reloj, en `CaraReproductor.kt`) ----------
-
-/** 33730 s → «9 h 22 min». */
-fun duracionLarga(segundos: Long): String {
-    val h = segundos / 3600
-    val m = (segundos % 3600) / 60
-    return when {
-        h > 0 && m > 0 -> "$h h $m min"
-        h > 0 -> "$h h"
-        else -> "$m min"
-    }
-}
+// ---------- Formatos (el reloj y las duraciones, en `CaraReproductor.kt`) ----------
 
 private val formatoDia = SimpleDateFormat("d MMM", Locale("es", "ES"))
 private val formatoIso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
@@ -153,9 +142,4 @@ fun diaCorto(epochSegundos: Double? = null, iso: String? = null): String {
         else -> null
     } ?: return ""
     return formatoDia.format(fecha).trimEnd('.')
-}
-
-fun resumenTramos(tramos: List<Tramo>): String {
-    val total = tramos.sumOf { it.duracion }.toLong()
-    return "${duracionLarga(total)} recuperados en ${tramos.size} ${if (tramos.size == 1) "tramo" else "tramos"}"
 }

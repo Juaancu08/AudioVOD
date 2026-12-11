@@ -26,11 +26,12 @@ object CaraReproductor {
 
     /**
      * Cada tramo silenciado con su color: recuperado si hay grabación y menos de la mitad del tramo cae en un hueco de
-     * ella ([huecos], los de `ListaAudio`, en segundos del VOD).
+     * ella ([huecos], los de `ListaAudio`, en segundos del VOD). [huecos] null: la grabación no se puede colocar en el
+     * VOD (no hay lista de audio), así que no recupera nada. La misma regla en el reproductor y en la portada del Inicio.
      */
-    fun tramos(tramos: List<Tramo>, hayGrabacion: Boolean, huecos: List<Tramo>): List<TramoBarra> = tramos.map { t ->
-        val tapado = huecos.sumOf { h -> (minOf(t.fin, h.fin) - maxOf(t.inicio, h.inicio)).coerceAtLeast(0.0) }
-        TramoBarra(t.inicio, t.fin, hayGrabacion && tapado * 2 < t.duracion)
+    fun tramos(tramos: List<Tramo>, hayGrabacion: Boolean, huecos: List<Tramo>?): List<TramoBarra> = tramos.map { t ->
+        val tapado = huecos?.sumOf { h -> (minOf(t.fin, h.fin) - maxOf(t.inicio, h.inicio)).coerceAtLeast(0.0) }
+        TramoBarra(t.inicio, t.fin, hayGrabacion && tapado != null && tapado * 2 < t.duracion)
     }
 
     fun leyenda(tramos: List<TramoBarra>): Leyenda {
@@ -47,6 +48,21 @@ object CaraReproductor {
         )
     }
 
+    /**
+     * La línea de la portada del Inicio, contada como la leyenda del reproductor ([tramos] ya con su color): «17 min
+     * recuperados en 4 tramos», «5 min recuperados en 1 tramo · 3 sin grabación» o, si la grabación no recupera
+     * ninguno, «4 tramos silenciados sin grabación». Null sin tramos silenciados.
+     */
+    fun resumenPortada(tramos: List<TramoBarra>): String? {
+        if (tramos.isEmpty()) return null
+        val rec = tramos.filter { it.recuperado }
+        val l = leyenda(tramos)
+        if (rec.isEmpty()) return l.sinGrabacion
+        val total = rec.sumOf { it.fin - it.inicio }.toLong()
+        val texto = "${duracionLarga(total)} recuperados en ${rec.size} ${if (rec.size == 1) "tramo" else "tramos"}"
+        return if (l.sinGrabacion == null) texto else "$texto · ${l.sinGrabacion}"
+    }
+
     /** La segunda parte del aviso «Tramo silenciado en Twitch»: qué se está oyendo. */
     fun detalleTramo(suenaServidor: Boolean, hayGrabacion: Boolean): String = when {
         suenaServidor -> "Suena desde tu servidor"
@@ -61,6 +77,17 @@ object CaraReproductor {
 
 /** Aviso al caerse el servidor con un vídeo en marcha, o si no responde al abrirlo (tele y móvil). */
 const val AVISO_SIN_SERVIDOR = "Sin conexión con tu servidor: suena el audio de Twitch"
+
+/** 13087 s → «3 h 38 min». */
+fun duracionLarga(segundos: Long): String {
+    val h = segundos / 3600
+    val m = (segundos % 3600) / 60
+    return when {
+        h > 0 && m > 0 -> "$h h $m min"
+        h > 0 -> "$h h"
+        else -> "$m min"
+    }
+}
 
 /** 13087 s → «3:38:07». */
 fun reloj(segundos: Long): String {

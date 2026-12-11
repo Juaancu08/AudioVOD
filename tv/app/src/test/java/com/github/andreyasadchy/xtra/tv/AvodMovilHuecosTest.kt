@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.github.andreyasadchy.xtra.model.VideoQuality
 
 /**
  * En el móvil, con una grabación con un hueco: en el hueco suena Twitch y al acabar vuelve la grabación, como en la tele.
@@ -74,7 +75,7 @@ class AvodMovilHuecosTest {
     @Test
     fun siElServidorSeCaeSeQuedaEnTwitchHastaElFinal() {
         elegir("7", huecos)
-        assertEquals(twitch, AvodMovil.sinServidor("7"))
+        assertEquals(twitch, AvodMovil.sinServidor("7", servidor)?.cargar)
         assertEquals(AvodMovil.Suena.TWITCH, suena())
         // Ya no se vuelve a la grabación, ni pasado el hueco.
         assertNull(cambio("7", 160_000, twitch))
@@ -113,6 +114,35 @@ class AvodMovilHuecosTest {
         elegir("8", huecos)
         cambio("8", 120_000)
         // Suena Twitch: el fallo no es del servidor y Xtra sigue como siempre.
-        assertNull(AvodMovil.sinServidor("8"))
+        assertNull(AvodMovil.sinServidor("8", twitch))
+    }
+
+    @Test
+    fun siElServidorSeCaeElSoloAudioDeLasCalidadesPasaAlDeTwitch() {
+        // Lo vio la revisión del lote «Audio 11»: tras la caída, elegir «Solo audio» cargaba el de la grabación y el
+        // reproductor se quedaba en «Error del reproductor».
+        elegir("13", huecos)
+        val calidades = listOf(
+            VideoQuality(VideoQuality.AUTO_QUALITY),
+            VideoQuality("720p60", 720, 60f, 3_000_000, null, "https://twitch/720p60/index-dvr.m3u8"),
+            VideoQuality(VideoQuality.AUDIO_ONLY_QUALITY, url = soloAudioServidor),
+        )
+        val caida = AvodMovil.sinServidor("13", servidor)!!
+        assertEquals(twitch, caida.cargar)
+        assertEquals(twitch, caida.completa)
+        val nuevas = AvodMovil.calidadesSinServidor(calidades, caida)!!
+        assertEquals(soloAudioTwitch, nuevas.single { it.name == VideoQuality.AUDIO_ONLY_QUALITY }.url)
+        // Las demás calidades no cambian.
+        assertEquals(calidades.take(2), nuevas.take(2))
+        assertNull(AvodMovil.calidadesSinServidor(null, caida))
+    }
+
+    @Test
+    fun siSeCaeSonandoSoloAudioSigueConElSoloAudioDeTwitch() {
+        // También con el audio en segundo plano, que en Xtra es el «solo audio».
+        elegir("14", huecos)
+        val caida = AvodMovil.sinServidor("14", soloAudioServidor)!!
+        assertEquals(soloAudioTwitch, caida.cargar)
+        assertEquals(twitch, caida.completa)
     }
 }

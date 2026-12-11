@@ -29,6 +29,14 @@ class CaraReproductorTest {
     }
 
     @Test
+    fun unaGrabacionQueNoSePuedeColocarNoRecuperaNada() {
+        // Sin lista de audio (`ListasHls.audio` da null): ni la portada ni el reproductor la cuentan como recuperada.
+        val t = CaraReproductor.tramos(tramos, hayGrabacion = true, huecos = null)
+        assertTrue(t.none { it.recuperado })
+        assertEquals("3 tramos silenciados sin grabación", CaraReproductor.resumenPortada(t))
+    }
+
+    @Test
     fun unTramoTapadoMenosDeLaMitadPorUnHuecoCuentaComoRecuperado() {
         val huecos = listOf(Tramo(4300.0, 4350.0))
         val t = CaraReproductor.tramos(tramos.take(1), hayGrabacion = true, huecos = huecos)
@@ -55,6 +63,26 @@ class CaraReproductorTest {
             "1 tramo silenciado sin grabación",
             CaraReproductor.leyenda(CaraReproductor.tramos(tramos.take(1), false, emptyList())).sinGrabacion,
         )
+    }
+
+    @Test
+    fun laPortadaDelInicioCuentaComoElReproductor() {
+        // Lo visto en el lote B: grabación de los primeros 10 minutos y cuatro tramos; solo el primero cae en ella.
+        val cuatro = listOf(Tramo(120.0, 420.0), Tramo(900.0, 1200.0), Tramo(1500.0, 1620.0), Tramo(2000.0, 2300.0))
+        val hueco = listOf(Tramo(600.0, Double.MAX_VALUE))
+        assertEquals(
+            "5 min recuperados en 1 tramo · 3 sin grabación",
+            CaraReproductor.resumenPortada(CaraReproductor.tramos(cuatro, true, hueco)),
+        )
+        assertEquals(
+            "17 min recuperados en 4 tramos",
+            CaraReproductor.resumenPortada(CaraReproductor.tramos(cuatro, true, emptyList())),
+        )
+        assertEquals(
+            "4 tramos silenciados sin grabación",
+            CaraReproductor.resumenPortada(CaraReproductor.tramos(cuatro, true, listOf(Tramo(0.0, Double.MAX_VALUE)))),
+        )
+        assertNull(CaraReproductor.resumenPortada(emptyList()))
     }
 
     @Test

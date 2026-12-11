@@ -291,6 +291,10 @@ franjas (`docs/PLAN.md`). Llega sola a los aparatos con la 0.4.1.
    g. La notificación dice qué audio suena junto al canal.
    h. Los botones encendidos de fábrica son los mismos que en Xtra.
    i. El programa va en 3 lotes (Móvil nuevo 38).
+11. Decidido provisionalmente por el ayudante en el lote «Arreglos pequeños y limpieza de la lista» (dormías; cámbialo
+   si no te gusta): sin conexión con el servidor, el Inicio de la tele ya no enseña el bloque «Sin conexión con el
+   servidor» encima de «Populares»; lo dice solo el indicador de la cabecera y, sin vídeo en la portada, la portada con
+   «Reintentar» (`docs/PLAN.md`). «Reintentar» sigue también en Ajustes.
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -358,17 +362,20 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 ## Conectar fácil
 
 > Que poner el servidor en un aparato o en Chrome no obligue a recordar una dirección de 32 letras y números. Lo pidió
-> el usuario el 2026-12-06. Va en el lote «Extensión y seguir por donde ibas» (2026-12-08): la forma se te propone con
-> el análisis del servidor (Servidor 2) y la eliges tú; estas tareas se reescriben entonces.
+> el usuario el 2026-12-06. Resuelto de otra forma en la 0.4.0 (decidido por ti el 2026-12-08, `docs/PLAN.md`): la
+> dirección va dentro de la app y la extensión, y cada aparato entra con su cuenta de Twitch. Se cierra con el objetivo.
 
-- [ ] Servidor · Una clave fácil de recordar (cuatro palabras) en lugar de la de 32 letras y números
+- [-] Servidor · Una clave fácil de recordar (cuatro palabras) en lugar de la de 32 letras y números
+  > Sustituida en la 0.4.0: ya no hay clave; cada aparato entra con su cuenta de Twitch (la puerta del servidor).
   > Hecho cuando el servidor acepta la clave nueva, la vieja sigue valiendo hasta que todos los aparatos (también los
   > de tu hermano) tienen la nueva, y muchos intentos fallidos seguidos se bloquean. Se toca el servidor: con tu sí y
   > nunca durante un directo.
-- [ ] Tele · Basta escribir «nombre/palabras», sin `https://` ni `.duckdns.org`
+- [-] Tele · Basta escribir «nombre/palabras», sin `https://` ni `.duckdns.org`
+  > Sustituida en la 0.4.0: no se escribe nada; la dirección va dentro de la app y la extensión, y DuckDNS ya no existe.
   > Hecho cuando en Ajustes de la app (tele y móvil) y en la extensión escribir solo eso conecta. Hoy la app ya acepta
   > la dirección sin `https://`; la extensión no.
-- [ ] Tele · Pasar el servidor de un aparato a otro sin escribirlo
+- [-] Tele · Pasar el servidor de un aparato a otro sin escribirlo
+  > Sustituida en la 0.4.0: cada aparato ya trae la dirección y entra con la sesión de Twitch que tiene.
   > Hecho cuando un aparato que ya lo tiene puesto enseña un código QR, y al leerlo con la cámara del móvil la app del
   > móvil queda conectada.
 
@@ -405,8 +412,12 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Para ti: al mover la barra del reproductor sale la imagen de ese momento.
 - [~] Tele · Al volver del reproductor, el foco vuelve a la tarjeta de la que saliste (cuando puedas)
 - [~] Tele · Mantener pulsado izquierda o derecha salta cada vez más rápido (cuando puedas)
-- [ ] Tele · La fila «Con audio completo» no se desplaza al llegar grabaciones nuevas
+- [~] Tele · La fila «Con audio completo» no se desplaza al llegar grabaciones nuevas
   > Hecho cuando, al llegar una grabación nueva con la app abierta, la fila sigue donde estaba y con el foco en su sitio.
+  > Antes, con la app abierta, las grabaciones nuevas no llegaban hasta volver a abrirla. Ahora el Inicio vuelve a
+  > pedirlas al volver de un vídeo o de otra app, si hace más de 2 minutos. Probado en la tele virtual con el servidor de
+  > pruebas: la nueva entra delante y el foco sigue en su tarjeta. Para ti, en el Chromecast: con Reswitch abierto
+  > mientras se graba un directo nuevo, al volver de un vídeo sale su tarjeta y el foco no salta (cuando puedas).
 
 ## Audio
 
@@ -464,9 +475,15 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > audio completo sonando en el móvil, cerrar la app a la fuerza (Ajustes de Android → Apps → Reswitch → Forzar
   > detención) y volver a abrirla: el vídeo sigue donde estaba con el audio completo; y si ese día el servidor no
   > responde, sigue con el audio de Twitch y sale «Sin conexión con tu servidor: suena el audio de Twitch».
-- [ ] Móvil · Si el servidor se cae a mitad de vídeo y luego eliges «Solo audio» (o el audio sigue en segundo plano), el reproductor se queda en «Error del reproductor»
+- [~] Móvil · Si el servidor se cae a mitad de vídeo y luego eliges «Solo audio» (o el audio sigue en segundo plano), el reproductor se queda en «Error del reproductor»
   > Lo vio la revisión del lote «Audio 11», sin reproducirlo aún: tras la caída, el «Solo audio» de las calidades sigue
   > apuntando a la grabación. Hecho cuando, en ese caso, el «Solo audio» suena con el audio de Twitch.
+  > Causa, en el código: las calidades de Xtra salen de nuestra lista, así que su «Solo audio» es la pista de la
+  > grabación, y tras la caída seguía siéndolo. Ahora, al caer el servidor, el «Solo audio» pasa al de Twitch, y si
+  > sonaba solo el audio sigue con el de Twitch (con su prueba, `AvodMovilHuecosTest`). No se pudo reproducir en el móvil
+  > virtual: sin una sesión de Twitch de verdad, Xtra no carga el vídeo. Para ti, en el móvil: con un VOD con «Audio
+  > completo», si un día el servidor no responde a mitad de vídeo, sale el aviso y, al elegir «Solo audio» en el
+  > engranaje, se sigue oyendo (con el audio de Twitch) (cuando puedas).
 
 ## Nombre e icono
 
@@ -787,10 +804,13 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > flecha izquierda con los controles ocultos salta 5 s; el engranaje enseña todas las velocidades de Ajustes (once, en
   > tres filas); elige 480p en el engranaje, sal y abre otro vídeo: empieza en 480p; con «Recordar dónde te quedaste»
   > apagado, un vídeo empezado vuelve a empezar por el principio; con Chat → «Quitar el chat», no hay chat ni su botón.
-- [ ] Tele · En la portada del Inicio, «N min recuperados en N tramos» cuenta también lo que no tiene grabación
+- [~] Tele · En la portada del Inicio, «N min recuperados en N tramos» cuenta también lo que no tiene grabación
   > Visto en el lote B (2026-12-09) con una grabación de prueba de los primeros 10 minutos: la portada decía «17 min
   > recuperados en 4 tramos», y el reproductor, bien, «1 recuperado y 3 sin grabación». Hecho cuando la portada cuenta
   > como el reproductor (`CaraReproductor`), con lo que la grabación cubre de verdad.
+  > Ahora cuenta solo lo recuperado y dice lo que falta: «5 min recuperados en 1 tramo · 3 sin grabación», o «1 tramo
+  > silenciado sin grabación» si la grabación no llega a ninguno (visto así en la tele virtual). Para ti, en el
+  > Chromecast: en la portada, la línea junto a «Audio completo» dice lo mismo que la leyenda del reproductor de ese vídeo.
 - [ ] Tele · «Tapar la imagen durante los anuncios», también en la tele
   > Visto en el lote «Los ajustes, conectados al reproductor de la tele» (2026-12-09): el reproductor de la tele no
   > reconoce los anuncios de un directo, así que la fila está escondida allí. Hecho cuando la tele reconoce los
@@ -876,13 +896,18 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [ ] Móvil · La interfaz de móvil se cerró una vez al abrir un enlace de Twitch
   > Visto por Claude el 2026-12-07 en el móvil virtual, justo después de forzar el cierre de la app por adb; no se
   > repitió. El fallo está dentro de Xtra (`PlayerFragment.minimize`). Hecho cuando se sabe si pasa en uso normal y,
-  > si pasa, deja de pasar.
+  > si pasa, deja de pasar. Visto otra vez el 2026-12-11 en el móvil virtual: al abrir un enlace de un VOD justo tras
+  > instalar una copia nueva y cerrar la app a la fuerza (`NullPointerException` en `PlayerFragment.getBinding`,
+  > desde `minimize`, llamado por `MainActivity.onCreate`).
 - [ ] Móvil · El reproductor alternativo de Xtra y las descargas de directos siguen usando los servidores contra anuncios
   > Lo vio la revisión del lote «Audio». El reproductor normal ya pide las listas como la tele; el alternativo
   > (`MediaPlayerService`) y las descargas (`StreamDownloadService`, `DownloadViewModel`) no, y su ajuste está
   > escondido. Hecho cuando piden igual que la tele, o se esconden si no hacen falta.
-- [ ] Móvil · Los VOD guardados (marcadores) llevan también la marca de audio completo (el icono redondo de Reswitch)
-  > Lo vio la revisión del lote «Audio»: `BookmarksAdapter` usa la misma tarjeta pero no la marca.
+- [~] Móvil · Los VOD guardados (marcadores) llevan también la marca de audio completo (el icono redondo de Reswitch)
+  > Lo vio la revisión del lote «Audio»: `BookmarksAdapter` usa la misma tarjeta pero no la marca. Hecho cuando, en
+  > Guardados, un VOD con grabación lleva la etiqueta «Audio completo» como en la lista de vídeos y uno sin ella no.
+  > Puesta la misma llamada que en la lista de vídeos. Sin ver en el móvil virtual (sin una sesión de Twitch de verdad no
+  > carga): para ti, en el móvil, guarda un VOD con «Audio completo» y míralo en Guardados (cuando puedas).
 - [ ] Interno · En la tele, la cabecera y la fila del servidor de Ajustes comprueban el servidor cada una por su lado
   > Lo vio la revisión del lote A de la tele: pueden decir cosas distintas un momento. Hecho cuando la fila de Ajustes
   > usa el estado del `Modelo` de la tele (`resumenServidor`) en vez de pedirlo otra vez.
@@ -906,7 +931,11 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [ ] Tele · Chat de los directos más pequeño o translúcido
 - [ ] Tele · Una fila «Seguir viendo» con varios vídeos
 - [ ] Tele · Icono del inicio de la tele con el nombre
-- [ ] Tele · Sin conexión con el servidor, Inicio enseña el aviso dos veces (uno arriba y otro encima de «Populares»)
+- [~] Tele · Sin conexión con el servidor, Inicio enseña el aviso dos veces (uno arriba y otro encima de «Populares»)
+  > Hecho cuando el aviso sale una sola vez. Pasaba con un vídeo en la portada: el indicador de la cabecera y un bloque
+  > con «Reintentar» encima de «Populares». Quitado el bloque (pregunta 11 de «Espera por ti»); igual con una copia sin
+  > dirección del servidor. Para ti, en el Chromecast: con el servidor caído, el Inicio dice «Sin conexión» solo en la
+  > cabecera (y en la portada, si no hay vídeo que enseñar) (cuando puedas).
 
 ## Documentación
 

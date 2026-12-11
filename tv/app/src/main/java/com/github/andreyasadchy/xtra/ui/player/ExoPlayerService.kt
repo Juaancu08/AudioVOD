@@ -446,9 +446,14 @@ class ExoPlayerService : BasePlaybackService() {
                     updatePlaybackState()
                     // AudioVOD: si falla con el audio del servidor (se ha caído), se sigue en el mismo punto con el de Twitch.
                     if (type == VIDEO) {
-                        com.github.andreyasadchy.xtra.tv.AvodMovil.sinServidor(videoId)?.let { url ->
+                        val cargada = player?.currentMediaItem?.localConfiguration?.uri?.toString()
+                        com.github.andreyasadchy.xtra.tv.AvodMovil.sinServidor(videoId, cargada)?.let { caida ->
                             serviceListener?.toast(com.github.andreyasadchy.xtra.tv.AVISO_SIN_SERVIDOR, Toast.LENGTH_LONG)
-                            avodCambiar(url)
+                            // El «Solo audio» de las calidades pasa a ser el de Twitch.
+                            qualities = com.github.andreyasadchy.xtra.tv.AvodMovil.calidadesSinServidor(qualities, caida)
+                            quality = qualities?.find { it.name == quality?.name } ?: quality
+                            previousQuality = qualities?.find { it.name == previousQuality?.name } ?: previousQuality
+                            avodCambiar(caida.cargar, caida.completa)
                             return
                         }
                     }

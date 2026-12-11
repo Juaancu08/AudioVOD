@@ -427,32 +427,9 @@ private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, foco
             }
         }
 
-        if (!m.servidorConfigurado) {
-            // Una copia de Reswitch compilada sin la dirección del servidor (sin el secreto de GitHub). Sin vídeo que
-            // enseñar, la portada ya lo dice.
-            if (video != null) Column(Modifier.padding(horizontal = 64.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Texto("Sin servidor de grabaciones", tam = 20, peso = 600)
-                Texto(AccesoServidor.SIN_CONFIGURAR, tam = 15, color = Col.Texto2)
-            }
-        } else if (m.servidorOk == false && m.elementos.isEmpty()) {
-            // Sin vídeo que enseñar, la portada ya lo cuenta con el mismo botón. Con vídeo, una fila como las de Ajustes
-            // (`TeleAjustes`): el bloque gris con su icono, lo que pasa y, a la derecha, «Reintentar»; OK reintenta.
-            if (video != null) Box(Modifier.padding(horizontal = 64.dp)) {
-                FilaTele(
-                    Ico.Servidor,
-                    m.resumenServidor?.titulo ?: "Sin conexión con el servidor de grabaciones",
-                    m.resumenServidor?.detalle
-                        ?: "Puedes seguir viendo vídeos, pero sonarán con el audio de Twitch (con sus silencios) hasta que vuelva la conexión.",
-                    RoundedCornerShape(Reswitch.radioBloque), null, Pulsar.Tocar { m.reintentar() },
-                ) {
-                    val tinta = if (LocalFilaEnfocada.current) Col.Texto2Foco else Col.Texto2
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icono(Ico.Reintentar, tinta, 20)
-                        Texto("Reintentar", tam = 16, peso = 600, color = tinta, lineas = 1)
-                    }
-                }
-            }
-        } else if (m.elementos.isNotEmpty() || m.cargando) {
+        // Sin servidor (sin configurar o sin conexión) no hay fila de grabaciones: lo dice el indicador de la cabecera
+        // (`TeleCabecera`) y, sin vídeo que enseñar, la portada, con «Reintentar». La lámina `TeleInicio` no lleva otro aviso.
+        if (m.servidorConfigurado && (m.elementos.isNotEmpty() || (m.cargando && m.servidorOk != false))) {
             Fila("audio", "Con audio completo") {
                 items(m.elementos, key = { it.grabacion.canal + "/" + it.grabacion.carpeta }) { e -> TarjetaElemento(m, e, Modifier.animateItem()) }
                 item(key = "proximo") {
@@ -534,10 +511,17 @@ private fun Portada(m: Modelo, video: Video?, posicion: Long, esReciente: Boolea
                 tam = 17, color = Col.Texto2, lineas = 1,
             )
             if (elemento != null) {
+                LaunchedEffect(elemento.grabacion, video.duracion, elemento.huecos == null) {
+                    if (elemento.huecos == null) m.cargarHuecos(elemento.grabacion, video.duracion.toDouble())
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     InsigniaAudio()
+                    // Contado como en el reproductor: solo lo que la grabación cubre de verdad.
                     val tramos = elemento.tramos
-                    if (!tramos.isNullOrEmpty()) Texto(resumenTramos(tramos), tam = 15, color = Col.Texto2, lineas = 1)
+                    val huecos = elemento.huecos
+                    val resumen = if (tramos == null || huecos == null) null
+                    else CaraReproductor.resumenPortada(CaraReproductor.tramos(tramos, hayGrabacion = true, huecos = huecos.lista))
+                    if (resumen != null) Texto(resumen, tam = 15, color = Col.Texto2, lineas = 1)
                 }
             }
             if (posicion > 0 && video.duracion > 0) {

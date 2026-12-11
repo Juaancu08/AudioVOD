@@ -7,6 +7,15 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «Arreglos pequeños y limpieza de la lista» · 2026-12-11 (sin publicar)
+
+- **Tele:** la portada del Inicio cuenta los tramos como el reproductor: solo lo que la grabación recupera, y lo que no.
+- **Tele:** con la app abierta, las grabaciones nuevas llegan al volver al Inicio, y la fila no salta ni pierde el foco.
+- **Tele:** sin conexión con el servidor, el Inicio lo dice una sola vez: en la cabecera (y en la portada, si está vacía).
+- **Móvil:** si el servidor se cae a mitad de vídeo, «Solo audio» sigue sonando, con el audio de Twitch.
+- **Móvil:** los VOD guardados llevan la etiqueta «Audio completo».
+- **La lista:** descartadas las tareas de «Conectar fácil», que sustituyó entrar con Twitch con la dirección dentro de la app.
+
 ## 0.4.2 · 2026-12-09 · La tele igual que su diseño
 
 - **La tele, como su diseño:** iconos de línea fina en toda la tele; las filas de tarjetas con menos hueco entre el

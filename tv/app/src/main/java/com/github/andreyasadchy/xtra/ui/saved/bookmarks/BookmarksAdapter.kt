@@ -194,6 +194,8 @@ class BookmarksAdapter(
                     } else {
                         views.visibility = View.GONE
                     }
+                    // AudioVOD: etiqueta «Audio completo» si el servidor tiene la grabación de este VOD.
+                    com.github.andreyasadchy.xtra.tv.AvodMovil.etiquetar(avodAudio, item.videoId)
                     if (durationSeconds != null) {
                         duration.visibility = View.VISIBLE
                         duration.text = DateUtils.formatElapsedTime(durationSeconds.toLong())

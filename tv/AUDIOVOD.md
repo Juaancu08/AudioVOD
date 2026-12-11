@@ -67,7 +67,8 @@ Archivos de Xtra tocados, a propósito pocos:
   («Reswitch», el que enseña Android al instalar y en el inicio del móvil), las actividades y receptores propios y el
   permiso `UPDATE_PACKAGES_WITHOUT_USER_ACTION` (actualizarse sin preguntar).
 - `ui/player/ExoPlayerService.kt`: carga del VOD con la pista de audio del servidor y, si falla, sigue con la de
-  Twitch en el mismo punto (`avodCambiar`). Si al restaurar el reproductor la lista o las calidades guardadas son las
+  Twitch en el mismo punto (`avodCambiar`, con `AvodMovil.sinServidor`); su «Solo audio» de las calidades pasa a ser el
+  de Twitch (`AvodMovil.calidadesSinServidor`). Si al restaurar el reproductor la lista o las calidades guardadas son las
   nuestras y ya no están en memoria (`AvodMovil.perdida`), `loadVideo` lo prepara otra vez, como al abrir el vídeo.
   La posición donde empieza un VOD sale de `Repositorio.inicio`, como en la tele (`Repositorio.posicion`: la de tu cuenta de Twitch y, si no, la del
   aparato), y `savePosition` y `updateSavedPosition` la mandan también a Twitch con `Repositorio.avisarTwitch`.
@@ -80,8 +81,8 @@ Archivos de Xtra tocados, a propósito pocos:
   (ExoPlayer): el alternativo (`MediaPlayerService`) y las descargas siguen como en Xtra (apuntado en `docs/TAREAS.md`).
 - `ui/player/PlayerFragment.kt` y `res/layout/player_layout.xml`: la señal «Audio completo» / «Audio de Twitch» sobre
   la barra del reproductor.
-- `ui/common/VideosAdapter.kt` y `res/layout/fragment_videos_list_item.xml`: la etiqueta «Audio completo» en las
-  tarjetas de VOD.
+- `ui/common/VideosAdapter.kt`, `ui/saved/bookmarks/BookmarksAdapter.kt` y `res/layout/fragment_videos_list_item.xml`:
+  la etiqueta «Audio completo» en las tarjetas de VOD, también en las de los guardados (marcadores).
 - `ui/settings/SettingsActivity.kt`: al abrirse desde un menú de Xtra, cambia siempre sus ajustes por los nuestros
   (`AjustesActivity.desviar`, que le pasa el encargo de devolver el resultado). Sus pantallas ya no se ven nunca.
 - `ui/main/MainActivity.kt`: tras `migrateSettings`, `AjustesMovil.forzar` devuelve los ajustes quitados a su valor

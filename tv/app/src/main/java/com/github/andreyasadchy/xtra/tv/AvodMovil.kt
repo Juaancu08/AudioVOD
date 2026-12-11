@@ -13,6 +13,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import com.github.andreyasadchy.xtra.R
+import com.github.andreyasadchy.xtra.model.VideoQuality
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -36,7 +37,8 @@ import kotlinx.coroutines.withContext
  * [fabrica] envuelve la fuente de datos de Xtra para que entienda esas direcciones. Si la grabación tiene huecos, en
  * ellos suena el audio de Twitch, igual que en la tele: [vigilar] mira el vídeo mientras avanza y, con [alAvanzar],
  * cambia de lista al entrar y al salir de cada hueco (también en «solo audio»). Si el reproductor falla con nuestro
- * audio (el servidor se ha caído), [sinServidor] da la lista de Twitch para seguir con su audio. Al restaurar el
+ * audio (el servidor se ha caído), [sinServidor] dice cómo seguir con el de Twitch (también su «solo audio», con
+ * [calidadesSinServidor]). Al restaurar el
  * reproductor tras cerrarse la app, [perdida] dice si lo guardado por Xtra era nuestro y hay que volver a [preparar].
  */
 @OptIn(UnstableApi::class)
@@ -262,10 +264,17 @@ object AvodMovil {
     }
 
     /**
-     * El reproductor ha fallado. Si sonaba el audio del servidor, se deja hasta el final del vídeo y se devuelve la
-     * lista de Twitch para seguir con su audio; si no, null (el fallo no es nuestro y Xtra sigue como siempre).
+     * Seguir con Twitch tras caerse el servidor: [cargar] es lo que se carga ahora (su «solo audio» si sonaba el
+     * nuestro), [completa] la lista entera, y [soloAudio] la pista de solo audio de Twitch, que pasa a ser el «Solo
+     * audio» de las calidades ([calidadesSinServidor]).
      */
-    fun sinServidor(videoId: String?): String? {
+    class Caida(val cargar: String, val completa: String, val soloAudio: String?)
+
+    /**
+     * El reproductor ha fallado con la lista [cargada]. Si sonaba el audio del servidor, se deja hasta el final del vídeo
+     * y se dice cómo seguir con el de Twitch; si no, null (el fallo no es nuestro y Xtra sigue como siempre).
+     */
+    fun sinServidor(videoId: String?, cargada: String?): Caida? {
         val (video, suena) = _suena.value ?: return null
         // Solo si lo preparado es el vídeo que suena ahora: si no, la lista de Twitch sería la de otro vídeo.
         val p = preparado?.takeIf { it.videoId == videoId } ?: return null
@@ -274,7 +283,17 @@ object AvodMovil {
         // Sin nada preparado, si Xtra restaura nuestras listas se vuelve a preparar (`perdida`) y deja de vigilar huecos.
         preparado = null
         cambiarSuena(video to Suena.TWITCH)
-        return p.twitch.completa
+        val soloAudio = cargada != null && cargada == p.servidor.soloAudio
+        return Caida(if (soloAudio) p.twitch.soloAudio ?: p.twitch.completa else p.twitch.completa, p.twitch.completa, p.twitch.soloAudio)
+    }
+
+    /**
+     * Las calidades de Xtra salen de nuestra lista, así que su «Solo audio» es la pista de la grabación: tras la [caida]
+     * pasa a ser la de Twitch (si no, elegirlo dejaba el reproductor en «Error del reproductor»). Las demás no cambian.
+     */
+    fun calidadesSinServidor(calidades: List<VideoQuality>?, caida: Caida): List<VideoQuality>? = calidades?.map { q ->
+        if (q.name != VideoQuality.AUDIO_ONLY_QUALITY) q
+        else VideoQuality(q.name, q.resolution, q.frameRate, q.bitrate, q.codecs, caida.soloAudio)
     }
 
     /** Enseña en [vista] qué audio suena en el VOD [videoId] mientras [dueno] está a la vista. */

@@ -20,6 +20,10 @@ usuario y de su hermano.
 
 ## Decisiones tomadas
 
+- **Sin servidor, el Inicio de la tele no repite el aviso (2026-12-11, provisional).** Lo dice el indicador de la
+  cabecera, como en la lámina `TeleCabecera`; y sin vídeo en la portada, la propia portada, con «Reintentar». El bloque
+  de encima de «Populares» se quita: `TeleInicio` no lo lleva. Decidido por el ayudante mientras dormías, con tu permiso
+  de esa noche; cámbialo si no te gusta (pregunta 11 de «Espera por ti»).
 - **Con el chat abierto, el vídeo de la tele va entero (2026-12-09).** Quedan las franjas negras arriba y abajo, con los
   degradados de la lámina por encima: quitarlas costaba recortar o tapar un cuarto de la imagen. Palabras del usuario:
   «si», a publicar la 0.4.2 con la opción C.

@@ -89,7 +89,9 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 
 ## Por dónde pasa un VOD en la app
 
-1. `Modelo.refrescar()` pide `indice.json` al servidor (`Repositorio.indice()`) y lo cruza con los vídeos de Twitch.
+1. `Modelo.refrescar()` pide `indice.json` al servidor (`Repositorio.indice()`) y lo cruza con los vídeos de Twitch:
+   al abrir la app y, si tiene más de 2 minutos, al volver al Inicio de un vídeo o de otra app (`refrescarSiViejo`:
+   solo las grabaciones nuevas, sin recargar las filas de Twitch).
 2. Al reproducir, `Repositorio.analizarVod()` lee la lista del VOD (calidades y tramos `muted`), `info()` el
    `info.json`, y `listaHls()` arma la lista de audio con los huecos donde no hay grabación (`ListasHls.audio`).
 3. `ListasHls.maestraConAudio()` añade esa pista a la lista maestra de Twitch y `FuenteAvod` sirve las listas
@@ -117,7 +119,8 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    y el móvil (`AvodMovil.vigilar`, cada medio segundo, también en «solo audio»). La extensión lo decide en cada momento por su
    cuenta: sin trozo para ese segundo, devuelve el sonido del vídeo.
 7. Si el servidor cae a mitad de vídeo, el vídeo sigue con el audio de Twitch y avisa con `AVISO_SIN_SERVIDOR`
-   (`CaraReproductor.kt`): en la tele, `Reproductor.kt`; en el móvil, `AvodMovil.sinServidor()` desde `ExoPlayerService`.
+   (`CaraReproductor.kt`): en la tele, `Reproductor.kt`; en el móvil, `AvodMovil.sinServidor()` desde `ExoPlayerService`,
+   que además cambia el «Solo audio» de las calidades de Xtra por el de Twitch (`AvodMovil.calidadesSinServidor`).
 8. **Al volver a abrir el móvil tras cerrarse la app**, Xtra restaura el reproductor con la lista que tenía cargada y
    sus calidades, y las nuestras (`avod://`) solo viven en memoria: `AvodMovil.perdida()` lo detecta (también si se
    cerró en un hueco, con la lista de Twitch cargada y nuestro «solo audio» en las calidades) y `loadVideo` prepara el
@@ -199,8 +202,10 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   lista, la instala sin bajarla otra vez). `puedeInstalar()`, `pedirPermiso()` y `ReceptorInstalacion` (la pregunta de
   Android que llega en segundo plano se enseña al volver). El actualizador de Xtra ya no se usa. Android no deja que la
   app se vuelva a abrir sola tras actualizarse.
-- **Tramos silenciados:** `Repositorio.analizarVod()`, `tramos()`, con caché `tramosEnCache()` / `guardarTramos()`;
-  resumen en texto `resumenTramos()` (`Tema.kt`).
+- **Tramos silenciados:** `Repositorio.analizarVod()`, `tramos()`, con caché `tramosEnCache()` / `guardarTramos()`.
+  Cómo se cuentan (recuperados o sin grabación, con los huecos de la grabación): `CaraReproductor.tramos`, su leyenda en
+  el reproductor y `resumenPortada` en la portada del Inicio (los huecos, con `Modelo.cargarHuecos` y
+  `AudioServidor.preparar`, solo de esa); una grabación que no se puede colocar en el VOD no recupera nada.
 - **Seguir viendo y posición:** `Repositorio.inicio()` decide dónde empieza un VOD en la tele y el móvil (por el
   principio con «Recordar dónde te quedaste» apagado); `Repositorio.posicion()` da por dónde ibas: lo de tu cuenta de Twitch (como mucho
   3 s de espera) salvo que lo del aparato sea más nuevo, y sin sesión o si no responde, lo del aparato; `guardarPosicion()` lo guarda en el aparato y `avisarTwitch()` lo manda a
