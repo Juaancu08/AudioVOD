@@ -249,12 +249,12 @@ de Móvil nuevo 38.
 con lo que traía Xtra y sus diálogos; «Apagar a una hora» con su diálogo de la lámina; los gestos (dos toques a un lado
 con su destello, dos toques en el centro tumbado para el chat y arrastrar el vídeo hacia abajo); y los botones que se
 eligen en «Botones del reproductor». Con las dos mitades, el reproductor del móvil hace todo lo que hacía el de Xtra.
-Sin publicar. Qué mirar, en la nota de Móvil nuevo 38.
+Qué mirar, en la nota de Móvil nuevo 38.
 
 **Lote «Tumbado y fuera de la app» (2026-12-11, reproductor único, lote 3; Móvil nuevo 38):** la notificación y la
 pantalla de bloqueo dicen qué audio suena, sus botones saltan con el motor, la ventana flotante y las hojas tumbadas como
 sus láminas, y el reproductor de Xtra ya no decide nada del audio de tu servidor (un solo sitio para la tele y el
-móvil). Con los tres lotes, el reproductor único está hecho. Sin publicar. Qué mirar, en la nota de Móvil nuevo 38.
+móvil). Con los tres lotes, el reproductor único está hecho. Qué mirar, en la nota de Móvil nuevo 38.
 
 **Lote «Inicio del móvil, la propuesta» (2026-12-11, Móvil nuevo 47), solo Design:** la pantalla que sustituye a la
 portada de Xtra, en la página «Móvil · Inicio (propuesta)» del lienzo de aspecto y en `Prototipo`, que ahora abre en
@@ -262,8 +262,11 @@ ese Inicio. Con el visto bueno provisional del ayudante (pregunta 12) se program
 
 **Lote «Inicio del móvil» (2026-12-11, Móvil nuevo 48):** el móvil abre en el Inicio de Reswitch, como la lámina
 `MovilInicio`, con la barra de abajo nueva (Inicio, Siguiendo, Explorar y Guardado). Los datos y las reglas del Inicio
-son los mismos que los de la tele. Sin publicar. Qué mirar, en la nota de Móvil nuevo 48; lo decidido sin ti, en la
+son los mismos que los de la tele. Qué mirar, en la nota de Móvil nuevo 48; lo decidido sin ti, en la
 pregunta 12.
+
+**Publicada la 0.5.0 (2026-12-11, con tu sí):** «Arreglos pequeños», «El móvil de pie» (las dos mitades),
+«Tumbado y fuera de la app» e «Inicio del móvil». Llega sola a los aparatos con la 0.4.1 o la 0.4.2.
 
 **Espera por ti.**
 

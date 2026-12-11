@@ -7,7 +7,31 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
-## Lote «Inicio del móvil» · 2026-12-11 (sin publicar)
+## 0.5.0 · 2026-12-11 · El móvil nuevo: su reproductor y su Inicio
+
+- **El reproductor del móvil, nuevo:** los VOD, directos y clips se ven con el reproductor de Reswitch, el mismo motor
+  que la tele. Debajo del vídeo, el título, la insignia de audio, la leyenda de los tramos y el chat; la barra con los
+  tramos silenciados en morado (los recupera tu servidor) o en rojo (no hay grabación); la hoja «Calidad y opciones»
+  con la calidad, el audio de tu servidor y la velocidad; y el menú ⋮ con todo lo de antes (descargar, guardar,
+  compartir, espectadores, emotes y chat) y «Apagar a una hora».
+- **Gestos y botones:** dos toques a un lado del vídeo saltan; tumbado, dos toques en el centro abren el chat; de pie,
+  arrastrar el vídeo hacia abajo lo hace pequeño. Los botones que eliges en «Botones del reproductor» salen en él.
+- **Tumbado y fuera de la app:** pantalla completa con el chat al lado si lo pides; la ventana flotante, la
+  notificación y la pantalla de bloqueo dicen qué audio suena («Audio de tu servidor», «Audio de Twitch» o «En
+  directo») y sus botones de atrás y adelante saltan como los del reproductor.
+- **El Inicio del móvil, nuevo:** la app abre en el Inicio de Reswitch, como el de la tele: «Seguir viendo», tus
+  grabaciones, los directos y vídeos de tus canales y los populares de Twitch. Abajo, la barra nueva con Inicio,
+  Siguiendo, Explorar y Guardado; arriba, la lupa, Ajustes y el aviso «Sin conexión» si tu servidor no responde. «Abrir
+  la app en Siguiendo» sale de Ajustes: ahora siempre abre en el Inicio.
+- **Tele y móvil:** «Audio completo» solo si la grabación recupera todos los tramos; con el audio de tu servidor apagado
+  o el servidor caído, la insignia dice «Audio de Twitch» y la leyenda «N tramos silenciados»; el chat con la letra del
+  diseño y los mensajes resaltados en morado.
+- **Tele:** la portada del Inicio cuenta los tramos como el reproductor; con la app abierta, las grabaciones nuevas
+  llegan al volver al Inicio sin que la fila salte; sin conexión con el servidor, el aviso sale una sola vez.
+- **Arreglos:** si el servidor se cae a mitad de vídeo, «Solo audio» sigue sonando con el audio de Twitch; abrir un
+  enlace de vídeo con la app cerrada ya no la cierra.
+
+## Lote «Inicio del móvil» · 2026-12-11 (en la 0.5.0)
 
 - **Móvil:** la app abre en el Inicio de Reswitch (lámina `MovilInicio`): «Seguir viendo», tus grabaciones, los
   directos y vídeos de tus canales y los populares de Twitch, con la barra de abajo nueva (Inicio, Siguiendo, Explorar
@@ -20,7 +44,7 @@ la instala.
   hecho para el dedo, con la barra de abajo nueva, en claro y oscuro y con sus estados; el prototipo del móvil ya abre
   en ella. Sin programar nada.
 
-## Lote «Tumbado y fuera de la app» (reproductor único, lote 3) · 2026-12-11 (sin publicar)
+## Lote «Tumbado y fuera de la app» (reproductor único, lote 3) · 2026-12-11 (en la 0.5.0)
 
 - **Móvil:** la notificación (y la pantalla de bloqueo) dice qué audio suena junto al canal: «Audio de tu servidor»,
   «Audio de Twitch» o «En directo», y cambia al momento si apagas el audio de tu servidor o se cae.
@@ -31,7 +55,7 @@ la instala.
 - **Por dentro:** el reproductor de Xtra ya no decide nada del audio de tu servidor: los huecos de la grabación, la caída
   del servidor y qué suena se deciden en un solo sitio, el mismo para la tele y el móvil.
 
-## Lote «El móvil de pie», segunda mitad · 2026-12-11 (sin publicar)
+## Lote «El móvil de pie», segunda mitad · 2026-12-11 (en la 0.5.0)
 
 - **Móvil:** el menú ⋮ del reproductor, con lo que traía Xtra (descargar, guardar, compartir, la lista de espectadores,
   buscar el vídeo de un directo, los emotes y el chat), y «Apagar a una hora» con su diálogo nuevo y su aviso.
@@ -48,7 +72,7 @@ la instala.
   claro y oscuro, y la barra de arriba se lee sobre el vídeo.
 - **Móvil:** abrir un enlace de vídeo con la app cerrada y otro vídeo por volver a abrir ya no cierra la app.
 
-## Lote «El móvil de pie», primera mitad · 2026-12-11 (sin publicar)
+## Lote «El móvil de pie», primera mitad · 2026-12-11 (en la 0.5.0)
 
 - **Móvil:** los VOD, directos y clips se ven con el reproductor nuevo, como su diseño: el vídeo con sus botones, la
   barra con los tramos en dos colores, debajo el título, la insignia, la leyenda y el chat, y la hoja «Calidad y
@@ -60,7 +84,7 @@ la instala.
   resaltados en el morado del tema (las menciones, en rojo); y si el servidor no contesta o apagas su audio, los tramos ya no salen como recuperados y la insignia dice «Audio de
   Twitch»; en un hueco de la grabación la insignia ya no cambia.
 
-## Lote «Arreglos pequeños y limpieza de la lista» · 2026-12-11 (sin publicar)
+## Lote «Arreglos pequeños y limpieza de la lista» · 2026-12-11 (en la 0.5.0)
 
 - **Tele:** la portada del Inicio cuenta los tramos como el reproductor: solo lo que la grabación recupera, y lo que no.
 - **Tele y móvil:** «Audio completo» en la portada y en el reproductor solo si la grabación recupera todos los tramos.
