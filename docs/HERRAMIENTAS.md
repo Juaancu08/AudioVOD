@@ -35,8 +35,8 @@ minutos. Desde Bash:
   en su segundo del VOD y la ventana minimizada (la salida de sonido nunca en silencio absoluto). También prueba
   `tools/medir-sincronia.js` con registros de mentira.
 - **App:** `tv/app/src/test` (JUnit, en el PC, sin aparatos): la lista de audio con sus huecos, la lista maestra, la
-  etiqueta de tiempo de cada trozo (`ListasHls`, `FuenteAvod`) y el cambio de audio en los huecos del móvil
-  (`AvodMovil`). A mano: `cd tv; .\gradlew.bat :app:testDebugUnitTest` (la variante final no tiene tarea de pruebas).
+  etiqueta de tiempo de cada trozo (`ListasHls`, `FuenteAvod`) y qué audio suena en cada momento, huecos y caída
+  del servidor incluidos (`EleccionAudio`, el mismo en la tele y el móvil). A mano: `cd tv; .\gradlew.bat :app:testDebugUnitTest` (la variante final no tiene tarea de pruebas).
 
 ## Compilar la app a mano
 

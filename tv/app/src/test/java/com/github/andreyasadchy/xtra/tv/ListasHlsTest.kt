@@ -136,21 +136,6 @@ class ListasHlsTest {
     }
 
     @Test
-    fun enElMovilLaMaestraTraeSoloAudioConLaGrabacion() {
-        val m = ListasHls.maestraConAudio(maestra, FuenteAvod.URI_AUDIO, conSoloAudio = true)!!
-        val l = m.lines()
-        val i = l.indexOfFirst { it.contains("STABLE-VARIANT-ID=\"audio_only\"") }
-        assertTrue(i >= 0)
-        assertEquals(FuenteAvod.URI_AUDIO, l[i + 1])
-    }
-
-    @Test
-    fun laPistaDeSoloAudioDeTwitch() {
-        assertEquals("https://twitch/audio_only/index-dvr.m3u8", ListasHls.soloAudio(maestra))
-        assertNull(ListasHls.soloAudio(maestra.lines().filterNot { it.contains("audio_only") || it.contains("CODECS=\"mp4a.40.2\",VIDEO") }.joinToString("\n")))
-    }
-
-    @Test
     fun siTwitchYaDeclaraPistasDeAudioNoSeToca() {
         assertNull(ListasHls.maestraConAudio(maestra.replace("TYPE=VIDEO,GROUP-ID=\"720p60\"", "TYPE=AUDIO,GROUP-ID=\"a\""), FuenteAvod.URI_AUDIO))
     }

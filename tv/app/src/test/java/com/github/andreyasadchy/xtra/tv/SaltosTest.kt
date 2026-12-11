@@ -75,17 +75,17 @@ class SaltosTest {
         assertEquals(listOf(10_000L), saltos)
     }
 
-    /** Una sola forma de juntar pulsaciones: la tele y el móvil usan el mismo Juntador. */
+    /** Una sola forma de juntar pulsaciones: la tele, el móvil y su notificación, con el Juntador del motor. */
     @Test
     fun laTeleYElMovilJuntanIgual() {
         val carpeta = "src/main/java/com/github/andreyasadchy/xtra"
         val servicio = File("$carpeta/ui/player/ExoPlayerService.kt").readText()
-        assertTrue("el móvil no junta los toques seguidos (AvodMovil.saltar)", servicio.contains("AvodMovil.saltar("))
-        for (archivo in listOf("$carpeta/tv/Reproductor.kt", "$carpeta/tv/AvodMovil.kt")) {
-            val codigo = File(archivo).readText()
-            assertTrue("$archivo no usa Saltos.Juntador", codigo.contains("Saltos.Juntador("))
-            assertTrue("$archivo junta a su manera (Saltos.espera)", !codigo.contains("Saltos.espera("))
-        }
+        // Los botones de la notificación y de los auriculares saltan con el motor (sus toques seguidos también se juntan).
+        assertTrue("la notificación no salta con el motor (saltoDelMotor)", servicio.contains("saltoDelMotor?.let"))
+        assertTrue("el motor no recibe los saltos de la notificación", File("$carpeta/tv/MotorServicio.kt").readText().contains("saltoDelMotor ="))
+        val motor = File("$carpeta/tv/Reproductor.kt").readText()
+        assertTrue("el motor no usa Saltos.Juntador", motor.contains("Saltos.Juntador("))
+        assertTrue("el motor junta a su manera (Saltos.espera)", !motor.contains("Saltos.espera("))
     }
 
     /**

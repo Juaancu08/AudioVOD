@@ -251,6 +251,11 @@ con su destello, dos toques en el centro tumbado para el chat y arrastrar el ví
 eligen en «Botones del reproductor». Con las dos mitades, el reproductor del móvil hace todo lo que hacía el de Xtra.
 Sin publicar. Qué mirar, en la nota de Móvil nuevo 38.
 
+**Lote «Tumbado y fuera de la app» (2026-12-11, reproductor único, lote 3; Móvil nuevo 38):** la notificación y la
+pantalla de bloqueo dicen qué audio suena, sus botones saltan con el motor, la ventana flotante y las hojas tumbadas como
+sus láminas, y el reproductor de Xtra ya no decide nada del audio de tu servidor (un solo sitio para la tele y el
+móvil). Con los tres lotes, el reproductor único está hecho. Sin publicar. Qué mirar, en la nota de Móvil nuevo 38.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -322,6 +327,10 @@ Sin publicar. Qué mirar, en la nota de Móvil nuevo 38.
    **También provisional, decidido por el ayudante (2026-12-11):** de pie y con los botones a la vista, los avisos
    («Sigues donde lo dejaste», «Sin conexión con tu servidor») van debajo de la raya de la información, encima del
    chat, sin tapar título, canal, insignia ni leyenda (en la lámina, encima del título). Tumbado, como en la lámina.
+   **Provisional, del lote 3 (2026-12-11; cámbialo si no te gusta).** La notificación dice «Audio de tu servidor» (en la
+   lámina, «Audio completo», que desde la pregunta 11 solo sale si no falta ningún tramo) y lo dice aunque en ese
+   momento suene Twitch en un hueco de la grabación, como la insignia. Tumbado con el chat al lado, la calidad en
+   letras junto a la tuerca no sale (no dejaba sitio al título); sigue en la hoja.
 11. Decidido provisionalmente por el ayudante en el lote «Arreglos pequeños y limpieza de la lista» (dormías; cámbialo
    si no te gusta): sin conexión con el servidor, el Inicio de la tele ya no enseña el bloque «Sin conexión con el
    servidor» encima de «Populares»; lo dice solo el indicador de la cabecera y, sin vídeo en la portada, la portada con
@@ -502,21 +511,21 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > móvil.
 - [~] Móvil · Tras cerrar la app a la fuerza, el reproductor restaurado se queda en «Error del reproductor. Reintentando» (cuando puedas)
   > Pasaba con el servidor encendido y apagado: Xtra guarda la lista que estaba cargada y sus calidades y, al volver a
-  > abrir la app, las reutiliza; eran las nuestras, que solo viven en memoria y se pierden al cerrar. Ahora se prepara
-  > de nuevo, como al abrir el vídeo (lo vigilan pruebas del check). Comprobado en el móvil virtual con la grabación de
-  > prueba: con el servidor, vuelve el audio completo (también cerrando en un hueco); sin él, sigue con el de Twitch y
-  > lo avisa. La interfaz de la tele no restaura
-  > el reproductor, así que no le pasa; «Xtra clásico» lleva el mismo arreglo que el móvil. Para ti: con un VOD con
+  > abrir la app, las reutiliza; eran las nuestras, que solo viven en memoria y se pierden al cerrar. Desde el
+  > reproductor único (lotes 2a y 3) ya no se reutiliza nada de Xtra: nuestro reproductor guarda solo qué vídeo y por
+  > dónde iba y, al volver, el motor lo prepara como al abrirlo. Comprobado en el móvil virtual el 2026-12-11 con la
+  > grabación de prueba: vuelve por donde iba y, al pasar al tramo grabado, suena la grabación; sin servidor, el motor
+  > sigue con el de Twitch y lo avisa. La interfaz de la tele no restaura el reproductor, así que no le pasa. Para ti: con un VOD con
   > audio completo sonando en el móvil, cerrar la app a la fuerza (Ajustes de Android → Apps → Reswitch → Forzar
   > detención) y volver a abrirla: el vídeo sigue donde estaba con el audio completo; y si ese día el servidor no
   > responde, sigue con el audio de Twitch y sale «Sin conexión con tu servidor: suena el audio de Twitch».
 - [~] Móvil · Si el servidor se cae a mitad de vídeo y luego eliges «Solo audio» (o el audio sigue en segundo plano), el reproductor se queda en «Error del reproductor»
   > Lo vio la revisión del lote «Audio 11», sin reproducirlo aún: tras la caída, el «Solo audio» de las calidades sigue
   > apuntando a la grabación. Hecho cuando, en ese caso, el «Solo audio» suena con el audio de Twitch.
-  > Causa, en el código: las calidades de Xtra salen de nuestra lista, así que su «Solo audio» es la pista de la
-  > grabación, y tras la caída seguía siéndolo. Ahora, al caer el servidor, el «Solo audio» pasa al de Twitch, y si
-  > sonaba solo el audio sigue con el de Twitch (con su prueba, `AvodMovilHuecosTest`). No se pudo reproducir en el móvil
-  > virtual: sin una sesión de Twitch de verdad, Xtra no carga el vídeo. Para ti, en el móvil: con un VOD con «Audio
+  > Causa, en el código: las calidades de Xtra salían de nuestra lista, así que su «Solo audio» era la pista de la
+  > grabación, y tras la caída seguía siéndolo. Desde el reproductor único (lote 3) ya no puede pasar: «Solo audio» quita
+  > la imagen de lo que esté sonando, y la caída la decide el motor (`EleccionAudio`, con su prueba), que sigue con el
+  > de Twitch hasta el final. Para ti, en el móvil: con un VOD con «Audio
   > completo», si un día el servidor no responde a mitad de vídeo, sale el aviso y, al elegir «Solo audio» en el
   > engranaje, se sigue oyendo (con el audio de Twitch) (cuando puedas).
 
@@ -776,7 +785,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > abre el `instalar-extension.cmd` nuevo una vez; con la versión siguiente, al cerrar y abrir Chrome, la extensión
   > ya es la nueva sin hacer nada.
 
-- [>] Tele · Reproductor único para la tele y el móvil
+- [~] Tele · Reproductor único para la tele y el móvil
   > Decidido por ti el 2026-12-09 («apunta el reproductor único en la lista»). Un motor nuestro, en archivos propios de
   > nuestra carpeta, con la sincronía con el servidor, los huecos, seguir por donde ibas y los tramos. Usa tal cual,
   > sin copiarlas, las piezas de Xtra que funcionan bien: el servicio para seguir sonando con la pantalla apagada y su
@@ -796,8 +805,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   >   como ya hace la tele con `ChatXtra`) y los diálogos de Descargar, Compartir, Capítulos, Volumen y espectadores.
   > - Al motor (sin pantalla, el mismo en los dos): `EstadoReproductor` deja de crear su propio reproductor y usa el del
   >   servicio de Xtra, en la tele y en el móvil; se queda lo de `AvodMovil` (preparar, huecos, sin servidor y volver
-  >   tras cerrarse la app), así que los huecos se deciden en un solo sitio (hoy, en dos: `EstadoReproductor.tic` y
-  >   `AvodMovil.vigilar`). `CaraReproductor` y `AjustesReproductor`, los de hoy, para las dos caras.
+  >   tras cerrarse la app), así que los huecos se deciden en un solo sitio (entonces, en dos: `EstadoReproductor.tic`
+  >   y `AvodMovil.vigilar`; hecho en el lote 3). `CaraReproductor` y `AjustesReproductor`, los de hoy, para las dos caras.
   > - Cara de la tele: `PantallaReproductor.kt`, como hoy, sobre el motor. Cara del móvil: un fragmento nuestro en
   >   Compose, en archivos propios, que sustituye a `ExoPlayerFragment` (desvío en `MainActivity`, como los Ajustes;
   >   `PlayerFragment` se queda sin borrar). Lo que Xtra hace dentro de `PlayerFragment` y no sirve sin él (arrastrar
@@ -841,9 +850,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   >   cuenta (cuando puedas). El chat del reproductor (tele y móvil) va con el aspecto de la lámina (`AspectoChat`):
   >   Inter, nombres en negrita, márgenes y los resaltes en el morado del tema (las menciones, en su rojo); la caja para escribir en el chat de un
   >   directo es la de Xtra y solo sale con sesión de Twitch: en el móvil virtual no hay sesión de verdad y no se pudo
-  >   ver (cuando puedas: con tu cuenta, abre un directo y mira que la caja sale debajo del chat). Para el lote 3: los
-  >   botones de la notificación y de los auriculares saltan con lo de Xtra (`AvodMovil.saltar`), no con el motor; al
-  >   quitar los enganches de `AvodMovil`, que pasen por él.
+  >   ver (cuando puedas: con tu cuenta, abre un directo y mira que la caja sale debajo del chat). Los botones de la
+  >   notificación y de los auriculares, que entonces saltaban con lo de Xtra, pasan por el motor desde el lote 3.
   > **Lo que hizo el lote 2b (2026-12-11, la segunda mitad de «El móvil de pie»):** el menú ⋮ («Más opciones», con las
   >   filas de Xtra y sus ajustes de «Lo que sale en el menú»), «Apagar a una hora» (el temporizador de Xtra: lo lleva
   >   la app y, sonando fuera, el servicio), los dos toques con su destello, dos toques en el centro tumbado para el
@@ -859,6 +867,24 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   >   Reproductor → Botones del reproductor, enciende alguno (descargar, seguir, solo audio…) y sale en el reproductor.
   >   Sin probar en el móvil virtual (no tiene sesión de Twitch de verdad): seguir al canal y escribir en el chat
   >   (cuando puedas, con tu cuenta).
+  > **Lo que hizo el lote 3 (2026-12-11, «Tumbado y fuera de la app»):** la notificación dice junto al canal qué
+  >   audio suena («Audio de tu servidor», «Audio de Twitch» o «En directo»; `CaraReproductor.audioNotificacion`, con su
+  >   prueba) y cambia al momento con el interruptor o la caída del servidor; sus botones de 10 s y los de los
+  >   auriculares saltan con el motor (`saltoDelMotor`, juntando toques), con las flechas circulares de la lámina; la
+  >   ventana flotante, con los iconos de trazo de `MovilFlotante`; las dos hojas, en una sola pieza (`HojaDeAbajo`) con
+  >   el alto de la lámina (de pie 660, tumbado 560 × 380) y, tumbado, sin la barra de Android encima. Los enganches de
+  >   `AvodMovil` en `ExoPlayerService` y `PlayerFragment` se quitaron: los huecos, la caída y qué suena se deciden solo
+  >   en el motor (lo vigila `EleccionAudioTest`); `AvodMovil` se queda con el índice y la etiqueta de las tarjetas.
+  >   Probado en el móvil virtual con la grabación de prueba: tumbado con y sin chat (VOD y directo), las dos hojas
+  >   tumbadas, la ventana flotante con solo audio y pausa, la notificación en claro y oscuro con «Audio de tu
+  >   servidor», «Audio de Twitch» y «En directo», la pantalla apagada sonando, la pantalla de bloqueo, dos toques de
+  >   «adelante» de la notificación (llegan al motor) y volver tras cerrar la app a la fuerza. **Para ti (cuando se
+  >   publique):** con un VOD con grabación sonando, baja la cortina: debajo del título dice «[canal] · Audio de tu
+  >   servidor»; apaga «Audio de tu servidor» en la tuerca y pasa a «Audio de Twitch»; las flechas de la notificación
+  >   saltan 10 s; sal de la app con el vídeo grande y sale la ventana flotante con solo audio y pausa. Lo que dibuja
+  >   Android no se puede cambiar: el color de la tarjeta (sale del avatar del canal, no el blanco o gris de la lámina),
+  >   dónde pone los botones de la ventana flotante y su rueda de ajustes. Un directo enseña también las flechas de
+  >   10 s en la notificación (como Xtra; la lámina no las pone).
   > - Lo que se desvía de Xtra: `ExoPlayerFragment` y `PlayerFragment` (la pantalla del reproductor); su servicio,
   >   su ventana flotante y sus diálogos siguen. Con cuidado: R8 (se prueba la versión final), la memoria del servicio
   >   en el Chromecast y el reproductor pequeño, que en Xtra vive dentro de `PlayerFragment`.
@@ -980,7 +1006,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > `ListasHls.audio`, `ListasHls.maestraConAudio` y `FuenteAvod.etiquetaId3`, con un `info.json` de muestra.
 - [x] Interno · Pruebas del grabador: leer las tramas de audio, su marca de tiempo y el índice, con trozos de muestra
 - [ ] Interno · Pruebas de comparar versiones, en la app (`Actualizador.esMasNueva`) y en la extensión (`masNueva`)
-- [ ] Interno · Pruebas del audio en el móvil: la caché del índice (`AvodMovil.grabaciones`) y `sinServidor`
+- [ ] Interno · Pruebas del audio en el móvil: la caché del índice (`AvodMovil.grabaciones`)
 - [x] Interno · Pruebas de la extensión: colocar el audio en su segundo del VOD y respetar los huecos
 - [x] Interno · El check vigila que la dirección del servidor no entra en git
   > Leyéndola de `privado/servidor.txt` y `privado/PRIVADO.md` (si están) y buscándola en lo que va a git, sin

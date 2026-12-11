@@ -2,8 +2,7 @@ package com.github.andreyasadchy.xtra.tv
 
 /**
  * El audio del servidor en un VOD, lo mismo en la tele y en el móvil: el motor del reproductor único (`EstadoReproductor`)
- * y, mientras el móvil siga con la pantalla de Xtra, su enganche (`AvodMovil`) lo preparan y deciden aquí, en un solo
- * sitio, qué suena en cada momento.
+ * lo prepara y decide aquí, en un solo sitio, qué suena en cada momento.
  *
  * [preparar] pide la grabación una vez por vídeo; en cada carga, [maestra] la mete como pista de audio en la lista de
  * Twitch recién analizada (así comparte reloj con el vídeo) y [contenido] es lo que sirve `FuenteAvod`. Una
@@ -18,12 +17,11 @@ class AudioServidor private constructor(
 
     /**
      * La lista maestra de Twitch ([analisis], de esta carga) con nuestra pista; null si el VOD tiene discontinuidades y
-     * no admite ese modo. Con [conSoloAudio], también una variante de solo audio con nuestra pista (el «solo audio» de
-     * Xtra).
+     * no admite ese modo.
      */
-    fun maestra(analisis: AnalisisVod, conSoloAudio: Boolean): String? =
+    fun maestra(analisis: AnalisisVod): String? =
         if (analisis.discontinuidades) null
-        else ListasHls.maestraConAudio(analisis.maestra, FuenteAvod.URI_AUDIO, conSoloAudio = conSoloAudio)
+        else ListasHls.maestraConAudio(analisis.maestra, FuenteAvod.URI_AUDIO)
 
     /** Lo que sirve `FuenteAvod` con la [maestra] de esta carga: las listas en memoria, la marca de cada trozo y el permiso. */
     fun contenido(maestra: String): FuenteAvod.Contenido = FuenteAvod.Contenido(
@@ -51,9 +49,6 @@ class AudioServidor private constructor(
  * elegido el audio de Twitch o si el servidor se ha caído mientras sonaba: entonces Twitch hasta el final del vídeo.
  */
 class EleccionAudio(private val huecos: List<Tramo>) {
-
-    /** La grabación tiene huecos: hay que vigilar el avance para cambiar de audio en ellos. */
-    val conHuecos: Boolean get() = huecos.isNotEmpty()
 
     /** El servidor ha fallado mientras sonaba: ya solo suena Twitch en este vídeo. */
     var caido = false

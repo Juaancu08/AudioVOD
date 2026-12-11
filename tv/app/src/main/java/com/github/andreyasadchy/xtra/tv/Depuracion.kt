@@ -33,7 +33,7 @@ object Depuracion {
 
     val medirSincronia: Boolean get() = Log.isLoggable(ETIQUETA, Log.DEBUG)
 
-    /** Qué audio suena ahora (el modo de la tele o lo que dice `AvodMovil`): va en cada línea del registro. */
+    /** Qué audio suena ahora (el modo del motor, en la tele y el móvil): va en cada línea del registro. */
     @Volatile
     var modo: String = ""
 

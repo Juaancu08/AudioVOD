@@ -130,7 +130,6 @@ class ExoPlayerService : BasePlaybackService() {
     var secondaryPlayer: ExoPlayer? = null
     private var secondaryPlayerTimerJob: Job? = null
     private var adDelayJob: Job? = null
-    private var avodHuecosJob: Job? = null
     private var playingAds = false
     private var proxyMediaPlaylist = false
     private var stopProxy = false
@@ -168,6 +167,9 @@ class ExoPlayerService : BasePlaybackService() {
 
     /** AudioVOD: se llama si Xtra vuelve a coger el servicio mientras lo tenía el motor, que deja el reproductor. */
     var alQuitarMotor: (() -> Unit)? = null
+
+    /** AudioVOD: los saltos de la notificación y de los auriculares, con nuestro motor (`EstadoReproductor.saltar`). */
+    var saltoDelMotor: ((Long) -> Unit)? = null
 
     /** AudioVOD: el reproductor para nuestro motor, sin la carga, las calidades ni la notificación de Xtra. */
     fun reproductorDelMotor(): ExoPlayer? {
@@ -222,6 +224,7 @@ class ExoPlayerService : BasePlaybackService() {
     fun soltarMotor() {
         if (!motor) return
         alQuitarMotor = null
+        saltoDelMotor = null
         quitarAvisoDelMotor()
         stopSelf()
     }
@@ -231,6 +234,7 @@ class ExoPlayerService : BasePlaybackService() {
             // AudioVOD: Xtra vuelve a usar el servicio que tenía nuestro motor.
             alQuitarMotor?.invoke()
             alQuitarMotor = null
+            saltoDelMotor = null
             quitarAvisoDelMotor()
             motor = false
             escuchaXtra?.let { player?.addListener(it) }
@@ -472,19 +476,6 @@ class ExoPlayerService : BasePlaybackService() {
 
                 override fun onPlayerError(error: PlaybackException) {
                     updatePlaybackState()
-                    // AudioVOD: si falla con el audio del servidor (se ha caído), se sigue en el mismo punto con el de Twitch.
-                    if (type == VIDEO) {
-                        val cargada = player?.currentMediaItem?.localConfiguration?.uri?.toString()
-                        com.github.andreyasadchy.xtra.tv.AvodMovil.sinServidor(videoId, cargada)?.let { caida ->
-                            serviceListener?.toast(com.github.andreyasadchy.xtra.tv.AVISO_SIN_SERVIDOR, Toast.LENGTH_LONG)
-                            // El «Solo audio» de las calidades pasa a ser el de Twitch.
-                            qualities = com.github.andreyasadchy.xtra.tv.AvodMovil.calidadesSinServidor(qualities, caida)
-                            quality = qualities?.find { it.name == quality?.name } ?: quality
-                            previousQuality = qualities?.find { it.name == previousQuality?.name } ?: previousQuality
-                            avodCambiar(caida.cargar, caida.completa)
-                            return
-                        }
-                    }
                     when (type) {
                         STREAM -> {
                             val responseCode = (player?.playerError?.cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode ?: 0
@@ -776,12 +767,6 @@ class ExoPlayerService : BasePlaybackService() {
             val player = ExoPlayer.Builder(this).apply {
                 // AudioVOD: la medida de sincronía, si se activa a mano (Depuracion.kt).
                 com.github.andreyasadchy.xtra.tv.Depuracion.preparar(this@ExoPlayerService, this)
-                // AudioVOD: la fuente por defecto también entiende las direcciones «avod://» (cambios de calidad).
-                setMediaSourceFactory(
-                    androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
-                        com.github.andreyasadchy.xtra.tv.AvodMovil.fabrica(DefaultDataSource.Factory(this@ExoPlayerService))
-                    )
-                )
                 // AudioVOD: la carga, pausar solo y los saltos, de los Ajustes del reproductor (los mismos en la tele y el móvil).
                 com.github.andreyasadchy.xtra.tv.MotorServicio.configurar(this@ExoPlayerService, this)
             }.build().let(com.github.andreyasadchy.xtra.tv.Depuracion::vigilar)
@@ -1326,12 +1311,6 @@ class ExoPlayerService : BasePlaybackService() {
             // decide lo mismo que en la tele (Repositorio.inicio).
             val playbackPosition = com.github.andreyasadchy.xtra.tv.Repositorio(this).let { it.inicio(videoId, it.ajustesReproductor()) }
                 .takeIf { it > 0 } ?: savedPosition ?: 0
-            // AudioVOD: al restaurar tras cerrarse la app, la lista o las calidades guardadas pueden ser
-            // nuestras, que ya no están en memoria: se carga como al abrir el vídeo.
-            val avodPerdida = !skipAccessToken && com.github.andreyasadchy.xtra.tv.AvodMovil.perdida(
-                videoId, listOf(playlistUrl) + qualities.orEmpty().map { it.url },
-            )
-            if (avodPerdida) qualities = null
             if (qualities.isNullOrEmpty()) {
                 val result = try {
                     // AudioVOD: la lista se pide igual que en la tele (con la sesión, así sale el 1440p).
@@ -1345,12 +1324,6 @@ class ExoPlayerService : BasePlaybackService() {
                 if (result != null) {
                     playlistUrl = result.first
                     backupQualities = result.second
-                    // AudioVOD: si el servidor tiene la grabación de este directo, se carga con el audio completo.
-                    com.github.andreyasadchy.xtra.tv.AvodMovil.preparar(this@ExoPlayerService, videoId, result.first, avodPerdida) {
-                        serviceListener?.toast(com.github.andreyasadchy.xtra.tv.AVISO_SIN_SERVIDOR, Toast.LENGTH_LONG)
-                    }?.let {
-                        playlistUrl = it
-                    }
                 }
             }
             val url = if (skipAccessToken) {
@@ -1363,7 +1336,7 @@ class ExoPlayerService : BasePlaybackService() {
                     val networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP)
                     player.setMediaSource(
                         HlsMediaSource.Factory(
-                            com.github.andreyasadchy.xtra.tv.AvodMovil.fabrica(DefaultDataSource.Factory(
+                            DefaultDataSource.Factory(
                                 this@ExoPlayerService,
                                 when {
                                     networkLibrary == C.HTTP_ENGINE && xtraModule.httpEngine.value != null -> @SuppressLint("NewApi") {
@@ -1376,7 +1349,7 @@ class ExoPlayerService : BasePlaybackService() {
                                         OkHttpDataSource.Factory(xtraModule.okHttpClient.value, null, null, null, null) { false }
                                     }
                                 }
-                            ))
+                            )
                         ).apply {
                             setPlaylistParserFactory(CustomHlsPlaylistParserFactory())
                         }.createMediaSource(
@@ -1388,29 +1361,8 @@ class ExoPlayerService : BasePlaybackService() {
                     player.prepare()
                     player.playWhenReady = !restorePauseState || !paused
                     player.seekTo(playbackPosition)
-                    // AudioVOD: en los huecos de la grabación suena el audio de Twitch, y al salir vuelve la grabación.
-                    avodHuecosJob?.cancel()
-                    avodHuecosJob = com.github.andreyasadchy.xtra.tv.AvodMovil.vigilar(
-                        lifecycleScope, videoId, { type == VIDEO }, { !qualities.isNullOrEmpty() },
-                        { this@ExoPlayerService.player?.currentPosition },
-                        { this@ExoPlayerService.player?.currentMediaItem?.localConfiguration?.uri?.toString() },
-                    ) { avodCambiar(it.cargar, it.completa) }
                 }
             }
-        }
-    }
-
-    /**
-     * AudioVOD: carga [url] (con nuestro audio o con el de Twitch, entera o solo audio) en el mismo punto del VOD.
-     * [completa] es la lista entera de ese audio, la que Xtra vuelve a cargar al dejar «solo audio».
-     */
-    private fun avodCambiar(url: String, completa: String = url) {
-        playlistUrl = completa
-        player?.let { player ->
-            val playbackPosition = player.currentPosition
-            player.setMediaItem(MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build())
-            player.prepare()
-            player.seekTo(playbackPosition)
         }
     }
 
@@ -2208,22 +2160,20 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     fun seekBack() {
+        // AudioVOD: con nuestro motor, salta él (junta los toques seguidos, como sus botones).
+        if (motor) saltoDelMotor?.let { salto -> player?.let { salto(-it.seekBackIncrement) }; return }
         if (secondaryPlayer != null) {
             secondaryPlayer?.seekBack()
-            player?.seekBack()
-        } else {
-            // AudioVOD: los toques seguidos se juntan en un solo salto (Saltos.kt).
-            player?.let { com.github.andreyasadchy.xtra.tv.AvodMovil.saltar(it, -it.seekBackIncrement) }
         }
+        player?.seekBack()
     }
 
     fun seekForward() {
+        if (motor) saltoDelMotor?.let { salto -> player?.let { salto(it.seekForwardIncrement) }; return }
         if (secondaryPlayer != null) {
             secondaryPlayer?.seekForward()
-            player?.seekForward()
-        } else {
-            player?.let { com.github.andreyasadchy.xtra.tv.AvodMovil.saltar(it, it.seekForwardIncrement) }
         }
+        player?.seekForward()
     }
 
     fun seekTo(position: Long) {
@@ -2408,8 +2358,10 @@ class ExoPlayerService : BasePlaybackService() {
                             }
                         }
                     )
-                    addCustomAction(INTENT_REWIND, ContextCompat.getString(this@ExoPlayerService, R.string.rewind), androidx.media3.session.R.drawable.media3_icon_rewind)
-                    addCustomAction(INTENT_FAST_FORWARD, ContextCompat.getString(this@ExoPlayerService, R.string.forward), androidx.media3.session.R.drawable.media3_icon_fast_forward)
+                    // AudioVOD: con nuestro motor, las flechas circulares de Reswitch (lámina `MovilNotificacion`); también
+                    // en la notificación de Android 12 o anterior (`sendNotification`).
+                    addCustomAction(INTENT_REWIND, ContextCompat.getString(this@ExoPlayerService, R.string.rewind), if (motor) R.drawable.reswitch_atras else androidx.media3.session.R.drawable.media3_icon_rewind)
+                    addCustomAction(INTENT_FAST_FORWARD, ContextCompat.getString(this@ExoPlayerService, R.string.forward), if (motor) R.drawable.reswitch_adelante else androidx.media3.session.R.drawable.media3_icon_fast_forward)
                 }.build()
             )
         }
@@ -2647,7 +2599,7 @@ class ExoPlayerService : BasePlaybackService() {
                 )
                 addAction(
                     Notification.Action.Builder(
-                        Icon.createWithResource(this@ExoPlayerService, androidx.media3.session.R.drawable.media3_icon_rewind),
+                        Icon.createWithResource(this@ExoPlayerService, if (motor) R.drawable.reswitch_atras else androidx.media3.session.R.drawable.media3_icon_rewind),
                         ContextCompat.getString(this@ExoPlayerService, R.string.rewind),
                         PendingIntent.getService(
                             this@ExoPlayerService,
@@ -2692,7 +2644,7 @@ class ExoPlayerService : BasePlaybackService() {
                 }
                 addAction(
                     Notification.Action.Builder(
-                        Icon.createWithResource(this@ExoPlayerService, androidx.media3.session.R.drawable.media3_icon_fast_forward),
+                        Icon.createWithResource(this@ExoPlayerService, if (motor) R.drawable.reswitch_adelante else androidx.media3.session.R.drawable.media3_icon_fast_forward),
                         ContextCompat.getString(this@ExoPlayerService, R.string.forward),
                         PendingIntent.getService(
                             this@ExoPlayerService,

@@ -61,16 +61,26 @@ class EleccionAudioTest {
     }
 
     /**
-     * Una sola forma (reproductor único): la tele y el móvil deciden los huecos con [EleccionAudio], no cada uno con
-     * `ListasHls.enHueco`, y dónde empieza un VOD con `Repositorio.inicio`.
+     * Una sola forma (reproductor único): la tele y el móvil deciden los huecos y la caída del servidor en el motor
+     * (`Reproductor.kt`) con [EleccionAudio], no con `ListasHls.enHueco`, y dónde empieza un VOD con `Repositorio.inicio`.
+     * Los archivos de Xtra ya no deciden nada del audio del servidor: el reproductor de Xtra (lo descargado y el
+     * alternativo) suena como en Xtra, y `AvodMovil` solo guarda el índice y marca las tarjetas.
      */
     @Test
     fun laTeleYElMovilDecidenEnElMismoSitio() {
         val carpeta = "src/main/java/com/github/andreyasadchy/xtra"
-        for (archivo in listOf("$carpeta/tv/Reproductor.kt", "$carpeta/tv/AvodMovil.kt")) {
+        val motor = java.io.File("$carpeta/tv/Reproductor.kt").readText()
+        assertFalse("el motor decide los huecos por su cuenta (ListasHls.enHueco)", motor.contains("ListasHls.enHueco("))
+        assertTrue("el motor no usa EleccionAudio", motor.contains("EleccionAudio"))
+        val tv = java.io.File("$carpeta/tv")
+        val otros = tv.listFiles()!!.filter { it.name.endsWith(".kt") && it.name !in setOf("Reproductor.kt", "AudioServidor.kt") }
+        for (f in otros) {
+            assertFalse("${f.name} decide los huecos (EleccionAudio fuera del motor)", f.readText().contains("EleccionAudio("))
+        }
+        for (archivo in listOf("$carpeta/ui/player/ExoPlayerService.kt", "$carpeta/ui/player/PlayerFragment.kt")) {
             val codigo = java.io.File(archivo).readText()
-            assertFalse("$archivo decide los huecos por su cuenta (ListasHls.enHueco)", codigo.contains("ListasHls.enHueco("))
-            assertTrue("$archivo no usa EleccionAudio", codigo.contains("EleccionAudio"))
+            assertFalse("$archivo engancha el audio del servidor (AvodMovil)", codigo.contains("AvodMovil"))
+            assertFalse("$archivo engancha el audio del servidor (FuenteAvod)", codigo.contains("FuenteAvod"))
         }
         for (archivo in listOf("$carpeta/tv/Reproductor.kt", "$carpeta/ui/player/ExoPlayerService.kt")) {
             val codigo = java.io.File(archivo).readText()

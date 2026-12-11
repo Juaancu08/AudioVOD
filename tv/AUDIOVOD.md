@@ -3,8 +3,8 @@
 Esta carpeta es [Xtra](https://github.com/crackededed/Xtra) (AGPL-3.0) con dos añadidos:
 
 1. Una interfaz para Android TV, pensada para el mando.
-2. El audio del servidor de AudioVOD en los VOD de Twitch que Twitch ha silenciado, tanto en la
-   interfaz de tele como en el reproductor normal de Xtra (móvil).
+2. El audio del servidor de AudioVOD en los VOD de Twitch que Twitch ha silenciado, con un reproductor nuestro
+   (el mismo motor en la tele y el móvil) sobre el servicio de reproducción de Xtra.
 
 Vive dentro del repositorio de AudioVOD como subárbol de git. Nunca se sube nada a Xtra.
 
@@ -22,25 +22,25 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `Pantallas.kt` | La cabecera con sus pestañas, Inicio, Siguiendo, Explorar, Buscar, página de canal y de categoría, inicio de sesión |
 | `AjustesTele.kt` | La pestaña Ajustes de la tele: los Ajustes del móvil (`PantallaAjustes`, el mismo catálogo y la misma lógica) pintados para el mando, con las filas grandes y el anillo de foco (`FilaTele`), la pantalla centrada con «‹ Ajustes» (`PantallaDeAjustesTele`) y el foco que vuelve a la fila de la que se salió |
 | `PantallaReproductor.kt` | La pantalla del reproductor de la tele (`TeleReproductor` en Design): controles, barra con los tramos en dos colores y su leyenda, miniaturas, avisos, destello al saltar, chat y el panel de Calidad, Audio y Velocidad. Solo pinta |
-| `Reproductor.kt` | El motor del reproductor de la tele (`EstadoReproductor`, sin nada de pantalla), sobre el reproductor del servicio de Xtra: modos de carga, calidades, saltos, tramos, avisos, posición |
-| `ReproductorMovil.kt` | El reproductor del móvil (lámina `MovilReproductor`), en lugar de `ExoPlayerFragment` de Xtra para los VOD, directos y clips: su modelo con el motor (`EstadoReproductor` con el aviso del servicio), minimizar, la ventana flotante, seguir sonando fuera de la app, guardar lo que suena para volver tras cerrarse la app y cerrar. Lo de Android; lo que se ve, en `CaraMovil.kt` |
+| `Reproductor.kt` | El motor del reproductor, el mismo en la tele y el móvil (`EstadoReproductor`, sin nada de pantalla), sobre el reproductor del servicio de Xtra: modos de carga, calidades, saltos, tramos, huecos de la grabación y caída del servidor, avisos, posición y, en el móvil, lo que dice la notificación |
+| `ReproductorMovil.kt` | El reproductor del móvil (lámina `MovilReproductor`), en lugar de `ExoPlayerFragment` de Xtra para los VOD, directos y clips: su modelo con el motor (`EstadoReproductor` con el aviso del servicio), minimizar, la ventana flotante (lámina `MovilFlotante`: solo audio y pausa con los iconos de trazo de Reswitch), seguir sonando fuera de la app, guardar lo que suena para volver tras cerrarse la app y cerrar. Lo de Android; lo que se ve, en `CaraMovil.kt` |
 | `CaraMovil.kt` | Lo que se ve del reproductor del móvil: el vídeo, los botones de pie y tumbado, la barra con los tramos y su leyenda, el título, la insignia y el chat debajo (o al lado tumbado), la hoja «Calidad y opciones», los avisos, el error y el reproductor pequeño con su ✕. Solo pinta |
 | `TemaDialogos.kt` | Los diálogos de Xtra que abre el reproductor del móvil (descargar, capítulos, volumen, espectadores), con los colores de Reswitch en claro y oscuro y la letra Inter: los estilos `Reswitch…` de `res/values/audiovod.xml` encima del tema de Xtra |
-| `CaraMovilMas.kt` | Lo que la lámina añade a la cara del móvil: la hoja «Más opciones» del menú ⋮, el diálogo «Apagar a una hora» y el destello de los dos toques. Solo pinta |
+| `CaraMovilMas.kt` | Lo que la lámina añade a la cara del móvil: la hoja que sube desde abajo (`HojaDeAbajo`, la de «Calidad y opciones» y la de «Más opciones»: de pie hasta 660 de alto; tumbado centrada, de 560 × 380 y sin las barras de Android), la hoja «Más opciones» del menú ⋮, el diálogo «Apagar a una hora» y el destello de los dos toques. Solo pinta |
 | `BotonesMovil.kt` | Qué botones, qué menú ⋮ y qué gestos tiene el reproductor del móvil según «Botones del reproductor» de Ajustes (las claves de Xtra), y los textos de «Apagar a una hora». Sin Android, con su prueba |
 | `AccionesMovil.kt` | Lo que hacen el menú ⋮ y los botones opcionales del móvil con lo de Xtra tal cual: su `PlayerViewModel` (seguir, guardar, capítulos, buscar el vídeo de un directo), sus diálogos (descargar, espectadores, capítulos, volumen), su temporizador e «Igualar el volumen». Y `PermisoBloqueo`, el permiso de bloquear la pantalla al acabar el temporizador (también para Ajustes) |
 | `ReproductorEnApp.kt` | Lo que `MainActivity` y `ChatFragment` le piden al reproductor del móvil, sea el nuestro o el de Xtra (`PlayerFragment`), y con cuál se abre cada vídeo (`fragmento`) |
 | `ChatReproductor.kt` | El chat de Xtra junto al reproductor, el mismo en la tele y el móvil: qué chat se abre para cada vídeo, los datos del VOD que llegan aparte (`extrasVod`) y cómo lo mueve el reproductor en un VOD (`MoverChatVod`) |
 | `MedioMovil.kt` | Sin Android, probado en el PC: qué abre el reproductor del móvil con lo que pide Xtra (`PlaybackState` → `Medio`) y cuándo se usa el nuestro |
 | `AudioServidor.kt` | El audio del servidor en un VOD, el mismo en la tele y el móvil: la grabación (`AudioServidor.preparar`, una vez por vídeo), la maestra de Twitch con nuestra pista y lo que sirve `FuenteAvod` (en cada carga), y qué suena en cada momento (`EleccionAudio`, sin Android, con su prueba: huecos, interruptor y caída del servidor) |
-| `MotorServicio.kt` | El reproductor único es el del servicio de Xtra: cómo lo construye el servicio según los Ajustes del reproductor (`configurar`) y la conexión del motor con el servicio (`Conexion`), que lo cierra al soltarlo |
+| `MotorServicio.kt` | El reproductor único es el del servicio de Xtra: cómo lo construye el servicio según los Ajustes del reproductor (`configurar`) y la conexión del motor con el servicio (`Conexion`), que lo cierra al soltarlo. En el móvil, la notificación del servicio (título, «[canal] · [qué audio suena]» con `CaraReproductor.lineaNotificacion`, al día si cambia: `avisar`) y sus saltos y los de los auriculares, que van al motor (`saltar`) |
 | `AjustesReproductor.kt` | Sin Android, probado en el PC: lo que el reproductor hace según sus Ajustes (saltos, velocidades, calidad al empezar, 1440p, pausar solo, pantalla encendida, dónde te quedaste, carga del vídeo, directos y quitar el chat), con los valores de fábrica del catálogo. Lo lee el motor al abrir cada vídeo |
 | `AspectoChat.kt` | El chat de Xtra con el aspecto de nuestros reproductores: en la tele (`TeleReproductor`, Inter 15, medido en la escala de la tele, 1280 de ancho como `Lienzo`) y en el del móvil (`MovilReproductor`, Inter con 20 de interlínea para 14, márgenes 12/16); en los dos, nombres en negrita y los resaltes (primera vez, recompensas, menciones) con colores del tema. Lo llama `ChatFragment`; fuera de nuestros reproductores el chat sigue con sus Ajustes |
 | `CaraReproductor.kt` | Sin Android, probado en el PC: cómo cuenta el reproductor lo que pasa (tramos recuperados o sin grabación, la leyenda, los avisos y cuánto duran), el reloj (`reloj`) y `AVISO_SIN_SERVIDOR` |
 | `Datos.kt` | Servidor de AudioVOD (índice, info de cada grabación) y consultas a Twitch a través de Xtra |
 | `ListasHls.kt` | Sin Android, probado en el PC (`app/src/test`): lista de audio con sus huecos, lista maestra con nuestra pista y la regla de cuándo suena Twitch en un hueco |
 | `FuenteAvod.kt` | Fuente de datos que sirve las listas `avod://` y antepone la etiqueta ID3 a cada trozo |
-| `AvodMovil.kt` | Interfaz de móvil: audio del servidor en el reproductor de Xtra, el de Twitch en los huecos de la grabación (y hasta el final si el servidor se cae), señal de qué audio suena y etiqueta «Audio completo» en las listas |
+| `AvodMovil.kt` | Interfaz de móvil: las grabaciones del servidor guardadas unos minutos (`grabaciones`, `conocidas`; las usan el reproductor al abrir un VOD y «Servidor y aparatos») y la etiqueta «Audio completo» de las tarjetas de VOD de las listas de Xtra (`etiquetar`). Nada del reproductor: el audio del servidor lo decide el motor |
 | `CatalogoAjustes.kt` | Interfaz de móvil: todos los Ajustes en un solo sitio, sin Android (lo lee la prueba en el PC): pantallas, bloques y filas, la clave de Xtra de cada una con su valor de fábrica, lo quitado con su valor seguro y el buscador (`buscar`, sin tildes ni mayúsculas) |
 | `AjustesActivity.kt` | Los Ajustes, nuestros, pintados desde `CatalogoAjustes` (principal y subpantallas): en el móvil, su actividad; en la tele, la misma `PantallaAjustes` dentro de la pestaña Ajustes (`AjustesTele.kt`). Con las filas propias (servidor, cuenta, 1440p, actualizar sola, Xtra clásico en la tele, acerca de), lo que sale al buscar (solo el móvil), la copia de seguridad y lo que hacía Xtra al cambiar cada ajuste |
 | `AjustesAcciones.kt` | Lo que hacen algunas filas de Ajustes: ordenar las pestañas, el idioma de la traducción del chat, los idiomas descargados y «Buscar versión nueva» (con `Actualizador`) |
@@ -62,8 +62,9 @@ Todo lo propio vive en `app/src/main/java/com/github/andreyasadchy/xtra/tv/`:
 | `AccesoServidor.kt` | Sin Android, probado en el PC: el origen de la dirección, qué hacer con cada respuesta de la puerta, cuándo reintentar, la lista de aparatos y lo que se dice del servidor |
 | `PantallaAparatos.kt` | Interfaz de móvil: «Servidor y aparatos» en Ajustes (estado del servidor, tu cuenta, los aparatos con su papelera y la dirección) |
 
-Recursos propios (fuera de esa carpeta): `res/values/audiovod.xml` (estilo de la etiqueta del móvil),
-`res/drawable/audiovod_insignia.xml` (su fondo), y `res/drawable/tv_banner.xml` (el cartel de la tele) y
+Recursos propios (fuera de esa carpeta): `res/values/audiovod.xml` (estilo de la etiqueta del móvil y de los diálogos),
+`res/drawable/audiovod_insignia.xml` (su fondo), `res/drawable/reswitch_*.xml` (los iconos de trazo de la ventana
+flotante y de los saltos de la notificación, de las láminas `MovilFlotante` y `MovilNotificacion`), y `res/drawable/tv_banner.xml` (el cartel de la tele) y
 `res/drawable/marca_reswitch.xml` (la marca de la cabecera), que salen de `../tools/iconos/GenerarIconos.java`.
 
 Archivos de Xtra tocados, a propósito pocos:
@@ -75,14 +76,11 @@ Archivos de Xtra tocados, a propósito pocos:
 - `app/src/main/AndroidManifest.xml`: `TvActivity` como entrada desde el inicio de Android TV, el nombre de la app
   («Reswitch», el que enseña Android al instalar y en el inicio del móvil), las actividades y receptores propios y el
   permiso `UPDATE_PACKAGES_WITHOUT_USER_ACTION` (actualizarse sin preguntar).
-- `ui/player/ExoPlayerService.kt`: carga del VOD con la pista de audio del servidor y, si falla, sigue con la de
-  Twitch en el mismo punto (`avodCambiar`, con `AvodMovil.sinServidor`); su «Solo audio» de las calidades pasa a ser el
-  de Twitch (`AvodMovil.calidadesSinServidor`). Si al restaurar el reproductor la lista o las calidades guardadas son las
-  nuestras y ya no están en memoria (`AvodMovil.perdida`), `loadVideo` lo prepara otra vez, como al abrir el vídeo.
+- `ui/player/ExoPlayerService.kt`: nada del audio del servidor (desde el lote 3 del reproductor único lo decide el
+  motor; el reproductor de Xtra, que solo abre lo descargado y lo que el nuestro no sabe abrir, suena como en Xtra).
   La posición donde empieza un VOD sale de `Repositorio.inicio`, como en la tele (`Repositorio.posicion`: la de tu cuenta de Twitch y, si no, la del
   aparato), y `savePosition` y `updateSavedPosition` la mandan también a Twitch con `Repositorio.avisarTwitch`.
-  Al construir el reproductor, `Depuracion.preparar` y `Depuracion.vigilar` enganchan las medidas de sincronía y de saltos (solo hacen algo si se activan por adb), y `MotorServicio.configurar` pone la carga, lo último visto (`Saltos.ATRAS_MS`), pausar solo y los saltos según `AjustesReproductor`. `reproductorDelMotor()` da el reproductor a nuestro motor (la tele): en ese modo el servicio no añade la escucha de Xtra, no carga nada, no activa la sesión multimedia ni enseña aviso; si Xtra ya lo tenía, el motor para del todo lo de Xtra (temporizadores, aviso, sesión, reproductor secundario); si luego Xtra vuelve a arrancarlo, avisa al motor (`alQuitarMotor`, la tele sale del vídeo), recupera su escucha y carga como siempre; al soltarlo el motor (`soltarMotor`) el servicio se cierra. `onTaskRemoved` no guarda la posición de Xtra en modo motor. `seekBack` y `seekForward` (los botones de 10 s) pasan por `AvodMovil.saltar`, que junta los toques seguidos (sin el reproductor secundario de los directos, que sigue como en Xtra). Tras cargar un VOD, una línea arranca `AvodMovil.vigilar`, que cambia
-  de lista en el mismo punto al entrar y al salir de cada hueco de la grabación. Las listas del VOD y del directo se
+  Al construir el reproductor, `Depuracion.preparar` y `Depuracion.vigilar` enganchan las medidas de sincronía y de saltos (solo hacen algo si se activan por adb), y `MotorServicio.configurar` pone la carga, lo último visto (`Saltos.ATRAS_MS`), pausar solo y los saltos según `AjustesReproductor`. `reproductorDelMotor()` da el reproductor a nuestro motor (tele y móvil): en ese modo el servicio no añade la escucha de Xtra ni carga nada, y no activa la sesión multimedia ni enseña aviso salvo que el motor se lo pida (el móvil, con `avisoDelMotor`, más abajo); si Xtra ya lo tenía, el motor para del todo lo de Xtra (temporizadores, aviso, sesión, reproductor secundario); si luego Xtra vuelve a arrancarlo, avisa al motor (`alQuitarMotor`, la tele sale del vídeo), recupera su escucha y carga como siempre; al soltarlo el motor (`soltarMotor`) el servicio se cierra. `onTaskRemoved` no guarda la posición de Xtra en modo motor. `seekBack` y `seekForward` (los botones de 10 s de la notificación y de los auriculares), con nuestro motor, van a él (`saltoDelMotor`, que junta los toques seguidos); sin él, como en Xtra. Con el motor, esos dos botones de la notificación llevan las flechas circulares de Reswitch. Las listas del VOD y del directo se
   piden con `Repositorio.listaVod` y `urlDirecto`,
   como en la tele, y sin los intermediarios contra anuncios de Xtra: piden la lista sin la sesión y Twitch entonces no
   da el 1440p. El código de Xtra de los intermediarios y del `integrity` del VOD se queda sin borrar aunque ya no se
@@ -94,15 +92,14 @@ Archivos de Xtra tocados, a propósito pocos:
 - `ui/chat/ChatFragment.kt` (además de lo de abajo): dentro del reproductor nuestro, pide la posición a su anfitrión
   (`AnfitrionChat`), lo minimiza al abrir un canal, cambia de canal en las incursiones y le dice los espectadores.
 - `ui/player/ExoPlayerService.kt` (además de lo de abajo): `avisoDelMotor`, la notificación y la sesión multimedia de
-  Xtra también con nuestro motor en el móvil (`MotorServicio.Conexion` con su aviso); `igualarDelMotor`, «Igualar el
+  Xtra también con nuestro motor en el móvil (`MotorServicio.Conexion` con su aviso; en ese modo `channelName` guarda
+  «[canal] · [qué audio suena]», lo que enseña la notificación); `igualarDelMotor`, «Igualar el
   volumen» de Xtra (su `DynamicsProcessing`) con nuestro motor, que no lleva la escucha de Xtra.
 - `ui/player/PlayerVolumeDialog.kt` y `ui/player/PlayerGamesDialogAdapter.kt`: los diálogos «Volumen» y «Capítulos» de
   Xtra hablan también con nuestro reproductor del móvil (`DialogosDeXtra`), no solo con `PlayerFragment`.
 - `ui/download/DownloadDialog.kt` y `ui/player/PlayerGamesDialog.kt`: arman su vista con el contexto del diálogo
   (`TemaDialogos.contexto` y el `inflater` que les llega), así salen con los colores y la letra de Reswitch cuando los
   abre nuestro reproductor; con el de Xtra, como siempre.
-- `ui/player/PlayerFragment.kt` y `res/layout/player_layout.xml`: la señal «Audio completo» / «Audio de Twitch» sobre
-  la barra del reproductor.
 - `ui/common/VideosAdapter.kt`, `ui/saved/bookmarks/BookmarksAdapter.kt` y `res/layout/fragment_videos_list_item.xml`:
   la etiqueta «Audio completo» en las tarjetas de VOD, también en las de los guardados (marcadores).
 - `ui/settings/SettingsActivity.kt`: al abrirse desde un menú de Xtra, cambia siempre sus ajustes por los nuestros

@@ -380,7 +380,10 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
         }
     }
 
-    /** Los botones de la ventana flotante: solo audio y pausa o reanudar (los de Xtra, que la actividad ya atiende). */
+    /**
+     * Los botones de la ventana flotante (lámina `MovilFlotante`): solo audio y pausa o reanudar, con los iconos de trazo
+     * de Reswitch; lo que hacen lo atiende la actividad de Xtra. Abrir y cerrar los pone Android.
+     */
     private fun botonesVentana(reproduciendo: Boolean) {
         val act = activity ?: return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
@@ -395,9 +398,9 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
             act.setPictureInPictureParams(
                 PictureInPictureParams.Builder().setActions(
                     listOf(
-                        accion(R.drawable.baseline_audiotrack_black_24, R.string.audio_only, MainActivity.INTENT_START_AUDIO_ONLY, 0),
-                        if (reproduciendo) accion(R.drawable.baseline_pause_black_48, R.string.pause, MainActivity.INTENT_PLAY_PAUSE_PLAYER, 1)
-                        else accion(R.drawable.baseline_play_arrow_black_48, R.string.resume, MainActivity.INTENT_PLAY_PAUSE_PLAYER, 1),
+                        accion(R.drawable.reswitch_solo_audio, R.string.audio_only, MainActivity.INTENT_START_AUDIO_ONLY, 0),
+                        if (reproduciendo) accion(R.drawable.reswitch_pausa, R.string.pause, MainActivity.INTENT_PLAY_PAUSE_PLAYER, 1)
+                        else accion(R.drawable.reswitch_reproducir, R.string.resume, MainActivity.INTENT_PLAY_PAUSE_PLAYER, 1),
                     )
                 ).build()
             )

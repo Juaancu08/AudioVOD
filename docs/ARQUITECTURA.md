@@ -30,7 +30,7 @@ el directo.
 | La puerta | `servidor/puerta.py` | Cada aparato entra con la sesión de Twitch que ya tiene (`POST /entrar`): se comprueba con Twitch (validate), solo entran las cuentas de `cuentas.json` (por su número), con sesiones de la web o de la app de tele de Twitch, y se descarta sin guardarla; el aparato recibe un permiso propio (se guarda su huella). Caddy le pregunta (`/permiso`) antes de servir cada archivo de `/audio/…`. También la lista de aparatos y quitar uno (`/aparatos`). Servicio `audio-vod-puerta`, solo en 127.0.0.1:8090. |
 | Registro del dominio | `servidor/cloudflare_dns.py` | Cada 5 min (temporizador `audio-vod-dns`), deja el registro del dominio propio en Cloudflare con la IP del servidor. Sin token, no hace nada. |
 | Extensión de Chrome | `extension/` | La dirección del servidor, en `direccion.js` (vacía en git; la pone `publicar.yml` desde el secreto `RESWITCH_SERVIDOR`, con su permiso en el manifiesto). En las páginas de twitch.tv: `content.js` es el motor del sonido (si el VOD tiene grabación, reproduce un `<audio>` propio igualado al vídeo y silencia el del vídeo con Web Audio) y el aviso que sale unos segundos sobre el vídeo; `reproductor.js`, el botón de Reswitch en los controles con su panel (qué suena, interruptor, ajuste fino, avisos) y los tramos silenciados en la barra; `listas.js`, la marca en las miniaturas con grabación; `logica.js`, lo que tiene lógica de esas dos; sus estilos, en `reswitch.css`. La ventana (`popup.html`, `popup.js`) es solo para configurar: bienvenida con «Entrar con Twitch», el estado del servidor y la cuenta, «Esta cuenta no tiene acceso», últimas grabaciones, versión nueva y diagnóstico; Alt+S abre el modo escondido de pruebas (otra dirección, solo en ese Chrome). `fondo.js`, la parte interna, entra en el servidor con la cookie de Twitch de Chrome y es la única que habla con él: los scripts de la extensión en Twitch le piden índice, estado, info y trozos por mensajes, sin manejar la dirección ni el permiso, y la página de Twitch no ve nada de eso ni las peticiones (S9); también pone el punto del icono mientras no se ha entrado. Lo que tiene lógica de eso, en `servidor.js` (con su prueba). Manifest V3. |
-| App de tele y móvil | `tv/` | Xtra (subárbol de git) con lo propio en `tv/app/src/main/java/com/github/andreyasadchy/xtra/tv/`. En la tele abre una interfaz propia para el mando (`TvActivity`); en el móvil, la de Xtra con el audio del servidor enganchado. Detalle archivo por archivo en `tv/AUDIOVOD.md`. |
+| App de tele y móvil | `tv/` | Xtra (subárbol de git) con lo propio en `tv/app/src/main/java/com/github/andreyasadchy/xtra/tv/`. En la tele abre una interfaz propia para el mando (`TvActivity`); en el móvil, la de Xtra con nuestros Ajustes y nuestro reproductor (el mismo motor que la tele). Detalle archivo por archivo en `tv/AUDIOVOD.md`. |
 | Herramientas | `herramientas/` | `vod_1440.py` (+ `descargar_1440.cmd`): descarga un VOD en 1440p con el audio completo; `servir_video.js`: sirve ese vídeo por la red de casa para VLC o Kodi. |
 | Publicación | `.github/workflows/publicar.yml`, `.github/workflows/probar-firma.yml`, `.github/actions/compilar`, `instalar-extension.cmd`, `VERSION` | Al subir una etiqueta, GitHub mete la dirección del servidor (secreto `RESWITCH_SERVIDOR`) en la app y la extensión, compila, firma con la firma de Reswitch (sus secretos), comprueba la huella (`tools/huella-firma.txt`) y crea la release. «Probar firma», lanzado a mano, hace lo mismo sin publicar. `instalar-extension.cmd` baja la extensión de la última release a `%LOCALAPPDATA%\AudioVOD\extension`, guía la primera carga en Chrome y crea la tarea de Windows «Reswitch\Actualizar la extension», que cada hora lanza `extension/actualizar.ps1`: deja la versión nueva en la misma carpeta, con el manifiesto el último, y Chrome la usa al reiniciarse (la ventana lo avisa). No se recarga sola: `chrome.runtime.reload()` deja bloqueada una extensión descomprimida (comprobado en Chrome for Testing). |
 | Firma y dirección | `tools/crear-firma.ps1`, `tools/secretos-github.ps1`, `tools/secreto-servidor.ps1` | Crean la firma de Reswitch (solo en `privado/firma/`) y preparan los secretos de GitHub: la firma y la dirección del servidor (de `privado/servidor.txt`). Los lanza el usuario. |
@@ -112,13 +112,15 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    `ReproductorEnApp.fragmento`, que da el nuestro (`ReproductorMovil`, lo de Android: abrirlo, minimizarlo, la ventana
    flotante, seguir sonando fuera y cerrarlo) y su cara (`CaraMovil`, la lámina `MovilReproductor`). El motor
    (`EstadoReproductor`) se conecta al servicio con su aviso (`MotorServicio.Aviso`): en el móvil el servicio enseña
-   la notificación y la sesión multimedia de siempre (`avisoDelMotor`). El motor avanza en el modelo del fragmento, no en
+   la notificación y la sesión multimedia de siempre (`avisoDelMotor`), con «[canal] · [qué audio suena]» junto al título
+   (`CaraReproductor.audioNotificacion`, al día al cambiar el interruptor o caerse el servidor), y sus botones de 10 s y
+   los de los auriculares saltan con el motor (`saltoDelMotor`). El motor avanza en el modelo del fragmento, no en
    la pantalla, así que los huecos se cruzan también sonando fuera. Lo descargado y el reproductor alternativo siguen
    con la pantalla de Xtra (`ExoPlayerFragment`, `MediaPlayerFragment`). Las listas de Twitch (VOD y directo) se piden
    con `Repositorio.listaVod()` y `urlDirecto()`: así sale el 1440p, que Twitch solo da con la sesión y pidiendo
    HEVC/AV1. Los proxies de anuncios de Xtra quedan apagados y escondidos (decisión del usuario en `docs/PLAN.md`).
-   Lo de `AvodMovil` dentro de `ExoPlayerService.kt` (preparar, vigilar, perdida) ya no lo usa ningún VOD: se quita
-   en el lote 3.
+   Los archivos de Xtra ya no deciden nada del audio del servidor (lote 3 del reproductor único): los huecos, la caída
+   del servidor y qué suena se deciden solo en el motor, para la tele y el móvil (una prueba lo vigila).
 6. **Huecos de la grabación:** en ellos suena el audio de Twitch y al salir vuelve la grabación, cargando la otra
    lista en el mismo punto (hay un salto corto en cada cambio). La regla, con sus márgenes (3 s antes del hueco,
    0,5 s después), es `ListasHls.enHueco`, y cuándo cambiar lo decide `EleccionAudio`, en `EstadoReproductor.tic`
@@ -189,9 +191,10 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   capítulos y volumen), `AccionesMovil`; y lo que añade la lámina a la cara (la hoja «Más opciones», el diálogo
   «Apagar a una hora» y el destello), `CaraMovilMas.kt`. El temporizador es el de Xtra: lo lleva la actividad
   (`MainActivity.setSleepTimer`) y, sonando fuera de la app, el servicio (`EstadoReproductor.temporizadorServicio`).
-- **Audio en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos), dice qué suena (`suena`, «Audio
-  completo» / «Audio de Twitch»), lo enseña en el reproductor con `senal()` (sin «Audio completo» si falta algún tramo:
-  `textoSenal`, con `CaraReproductor.audioCompleto`) y marca las tarjetas con `etiquetar()` (que hay grabación).
+- **Grabaciones en el móvil:** `AvodMovil` guarda el índice del servidor (5 minutos; `grabaciones`, `conocidas`), que
+  usan el reproductor al abrir un VOD y «Servidor y aparatos», y marca las tarjetas de VOD de Xtra con `etiquetar()`
+  (que hay grabación). Qué audio suena lo dicen la insignia y la leyenda del reproductor (`CaraReproductor`) y la
+  notificación.
 - **Actualizaciones de la extensión:** `actualizar.ps1` (dentro de la extensión) y la tarea de Windows que crea
   `instalar-extension.cmd`, que también pone la primera copia con él (`-Desde`); la ventana avisa con «Versión X lista»
   cuando la carpeta ya tiene una nueva. Sin Chrome Web Store (`docs/PLAN.md`). El instalador no da por hecho que la
@@ -259,7 +262,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   cuándo vuelve a sonar), en la versión final.
 - **Saltos con las flechas (tele y móvil):** `Saltos` (con su prueba): los dos reproductores guardan los últimos
   `ATRAS_MS` vistos para volver atrás sin bajarlos otra vez, y saltan con la primera pulsación y juntan solo las
-  seguidas (`Saltos.espera`; en el móvil, `Saltos.Juntador` desde `AvodMovil.saltar`). En la extensión, `asegurar()`
+  seguidas (`Saltos.Juntador`, en el motor: la tele, el móvil y los botones de la notificación). En la extensión, `asegurar()`
   (`content.js`) pide primero el trozo del segundo actual y los siguientes cuando ya está, y mientras el vídeo sigue
   buscando no encola otro.
 - **Red del servidor:** `poner_red` (`comun.sh`; `actualizar.sh --red`): que una conexión no vuelva a empezar despacio

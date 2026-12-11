@@ -53,13 +53,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -553,7 +549,9 @@ private fun Controles(
                     val vel = AjustesReproductor.nombreVelocidad(e.velocidad)
                     BotonLetras(vel, "Velocidad: $vel") { tocar(); abrirOpciones() }
                 }
-                if (b.calidad) BotonVideo(Ico.Tuerca, "Calidad y opciones", texto = if (!vertical) e.calidadActual.ifBlank { null } else null) { tocar(); abrirOpciones() }
+                // Tumbado, la calidad en letras junto a la tuerca (lámina); con el chat al lado no cabe con el título, y se
+                // quita (sigue en la hoja).
+                if (b.calidad) BotonVideo(Ico.Tuerca, "Calidad y opciones", texto = if (!vertical && !chatAbierto) e.calidadActual.ifBlank { null } else null) { tocar(); abrirOpciones() }
                 if (b.menu) BotonVideo(Ico.Mas, "Más opciones") { abrirMas() }
             }
             // Centro
@@ -897,20 +895,7 @@ private fun Error(texto: String, modifier: Modifier, reintentar: () -> Unit) {
 @Composable
 private fun HojaOpciones(e: EstadoReproductor, vertical: Boolean, cerrar: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    val estado = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val oscuro = TemaMovil.oscuro(androidx.compose.ui.platform.LocalContext.current)
-    ModalBottomSheet(
-        onDismissRequest = cerrar,
-        sheetState = estado,
-        sheetMaxWidth = if (vertical) Dp.Unspecified else 560.dp,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = c.surfaceContainerLow,
-        contentColor = c.onSurface,
-        scrimColor = if (oscuro) Color(0x99000000) else Color(0x660E0E10),
-        // Encima del vídeo, los iconos de la barra de arriba, claros en los dos temas; los de abajo, los del tema.
-        properties = ModalBottomSheetProperties(false, !oscuro, SecureFlagPolicy.Inherit, true, true),
-        dragHandle = { Box(Modifier.padding(top = 16.dp, bottom = 8.dp).size(32.dp, 4.dp).background(c.outline, RoundedCornerShape(2.dp))) },
-    ) {
+    HojaDeAbajo(vertical, cerrar) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text("Calidad y opciones", Modifier.padding(horizontal = 24.dp, vertical = 4.dp), style = Reswitch.tituloPequeno, color = c.onSurface)
             Apartado("Calidad")

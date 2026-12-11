@@ -222,4 +222,19 @@ class CaraReproductorTest {
         assertNull(CaraReproductor.huecosBarra(sinAudio = true, servidorEnUso = true, huecos = h))
         assertNull(CaraReproductor.huecosBarra(sinAudio = false, servidorEnUso = false, huecos = h))
     }
+
+    @Test
+    fun laNotificacionDiceQueAudioSuenaJuntoAlCanal() {
+        // Un VOD con grabación: lo mismo que la insignia, pero siempre dicho (también si falta algún tramo).
+        assertEquals("Audio de tu servidor", CaraReproductor.audioNotificacion(enVivo = false, hayGrabacion = true, servidorEnUso = true))
+        // Con el interruptor apagado o el servidor caído suena Twitch.
+        assertEquals("Audio de Twitch", CaraReproductor.audioNotificacion(enVivo = false, hayGrabacion = true, servidorEnUso = false))
+        // Sin grabación no hay nada que decir; un directo lo dice (como la lámina `MovilNotificacion`).
+        assertNull(CaraReproductor.audioNotificacion(enVivo = false, hayGrabacion = false, servidorEnUso = false))
+        assertEquals("En directo", CaraReproductor.audioNotificacion(enVivo = true, hayGrabacion = false, servidorEnUso = false))
+        assertEquals("canal · Audio de Twitch", CaraReproductor.lineaNotificacion("canal", "Audio de Twitch"))
+        assertEquals("canal", CaraReproductor.lineaNotificacion("canal", null))
+        assertEquals("En directo", CaraReproductor.lineaNotificacion(" ", "En directo"))
+        assertNull(CaraReproductor.lineaNotificacion(null, null))
+    }
 }

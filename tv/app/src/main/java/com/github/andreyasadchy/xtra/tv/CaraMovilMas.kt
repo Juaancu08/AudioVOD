@@ -80,11 +80,13 @@ private fun icono(id: BotonesMovil.Id): Ico = when (id) {
 }
 
 /**
- * «Más opciones», la hoja del menú ⋮ (lámina, vista `mas`): las filas de 56 con su icono gris y, si lo tiene, lo que
- * dicen debajo («Quedan 25 min»). Como «Calidad y opciones»: tumbado, centrada y más estrecha.
+ * La hoja que sube desde abajo del reproductor del móvil, la de «Calidad y opciones» y la de «Más opciones» (lámina,
+ * `.hoja`): esquinas de 28 arriba, el asa, el fondo `surfaceContainerLow` y el velo del tema. De pie, a todo lo ancho y
+ * hasta 660 de alto; tumbado, centrada, de 560 de ancho y hasta 380 de alto (deja ver el vídeo arriba), y sin las barras
+ * de Android, como el vídeo que tapa.
  */
 @Composable
-fun HojaMas(entradas: List<BotonesMovil.Entrada>, vertical: Boolean, elegir: (BotonesMovil.Id) -> Unit, cerrar: () -> Unit) {
+fun HojaDeAbajo(vertical: Boolean, cerrar: () -> Unit, contenido: @Composable () -> Unit) {
     val c = MaterialTheme.colorScheme
     val estado = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val oscuro = TemaMovil.oscuro(LocalContext.current)
@@ -96,9 +98,44 @@ fun HojaMas(entradas: List<BotonesMovil.Entrada>, vertical: Boolean, elegir: (Bo
         containerColor = c.surfaceContainerLow,
         contentColor = c.onSurface,
         scrimColor = if (oscuro) Color(0x99000000) else Color(0x660E0E10),
+        // Encima del vídeo, los iconos de la barra de arriba, claros en los dos temas; los de abajo, los del tema.
         properties = ModalBottomSheetProperties(false, !oscuro, SecureFlagPolicy.Inherit, true, true),
         dragHandle = { Box(Modifier.padding(top = 16.dp, bottom = 8.dp).size(32.dp, 4.dp).background(c.outline, RoundedCornerShape(2.dp))) },
     ) {
+        // Tumbado, la ventana de la hoja tampoco enseña las barras de Android (salen al deslizar desde el borde).
+        val vista = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.DisposableEffect(vertical, vista) {
+            val barras = if (vertical) null else ventanaDe(vista)?.let { w -> androidx.core.view.WindowCompat.getInsetsController(w, w.decorView) }
+            barras?.apply {
+                systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+            // Si se pone de pie con la hoja abierta, las barras vuelven.
+            onDispose { barras?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
+        }
+        // El alto de la lámina, con el asa (28) dentro: el contenido baja si no cabe.
+        Box(Modifier.heightIn(max = (if (vertical) 660.dp else 380.dp) - 28.dp)) { contenido() }
+    }
+}
+
+/** La ventana del diálogo en el que está [vista] (la de la hoja), si la hay. */
+private fun ventanaDe(vista: android.view.View): android.view.Window? {
+    var v: android.view.ViewParent? = vista.parent
+    while (v != null) {
+        if (v is androidx.compose.ui.window.DialogWindowProvider) return v.window
+        v = v.parent
+    }
+    return null
+}
+
+/**
+ * «Más opciones», la hoja del menú ⋮ (lámina, vista `mas`): las filas de 56 con su icono gris y, si lo tiene, lo que
+ * dicen debajo («Quedan 25 min»). Como «Calidad y opciones»: tumbado, centrada y más estrecha.
+ */
+@Composable
+fun HojaMas(entradas: List<BotonesMovil.Entrada>, vertical: Boolean, elegir: (BotonesMovil.Id) -> Unit, cerrar: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    HojaDeAbajo(vertical, cerrar) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             entradas.forEach { m ->
                 Row(

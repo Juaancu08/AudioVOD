@@ -47,7 +47,10 @@ object MotorServicio {
             .setSeekForwardIncrementMs(ajustes.avanzarMs)
     }
 
-    /** Lo que enseña la notificación del motor en el móvil: el título del vídeo, el canal y su imagen. */
+    /**
+     * Lo que enseña la notificación del motor en el móvil: el título del vídeo, la segunda línea (el canal y qué audio
+     * suena, `CaraReproductor.lineaNotificacion`) y la imagen del canal.
+     */
     class Aviso(val titulo: String?, val canal: String?, val imagen: String?)
 
     /**
@@ -66,14 +69,15 @@ object MotorServicio {
      * [alFallar]; y si Xtra vuelve a coger el servicio (la interfaz de móvil abierta en la tele), [alPerder]. [soltar]
      * la cierra, y el servicio se para con su reproductor, sin notificación ni nada que quede vivo. Con [aviso] (el
      * móvil), el servicio enseña su notificación con los botones de siempre y deja seguir sonando fuera de la app; sin
-     * él (la tele), ninguna.
+     * él (la tele), ninguna. Los saltos de la notificación y de los auriculares van a [saltar].
      */
     class Conexion(
         context: Context,
         private val alConectar: (ExoPlayer) -> Unit,
         private val alFallar: () -> Unit,
         private val alPerder: () -> Unit,
-        private val aviso: Aviso? = null,
+        private var aviso: Aviso? = null,
+        private val saltar: (Long) -> Unit = {},
     ) {
         private val app = context.applicationContext
         private var soltada = false
@@ -86,6 +90,8 @@ object MotorServicio {
                 servicio = s
                 val reproductor = s.reproductorDelMotor() ?: return alFallar()
                 s.alQuitarMotor = { if (!soltada) alPerder() }
+                // Los botones de la notificación y de los auriculares saltan con el motor, como sus botones.
+                s.saltoDelMotor = { if (!soltada) saltar(it) }
                 alConectar(reproductor)
                 aviso?.let { s.avisoDelMotor(it.titulo, it.canal, it.imagen) }
             }
@@ -97,6 +103,13 @@ object MotorServicio {
 
         init {
             if (!enlazada) alFallar()
+        }
+
+        /** La notificación cambia (qué audio suena): se le dice al servicio si ya está conectado; si no, al conectarse. */
+        fun avisar(nuevo: Aviso) {
+            if (aviso == null || soltada) return
+            aviso = nuevo
+            servicio?.avisoDelMotor(nuevo.titulo, nuevo.canal, nuevo.imagen)
         }
 
         /** El temporizador del servicio (`setSleepTimer`): devuelve cuándo acababa el de antes; 0 si no hay servicio. */

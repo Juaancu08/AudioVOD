@@ -7,6 +7,17 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «Tumbado y fuera de la app» (reproductor único, lote 3) · 2026-12-11 (sin publicar)
+
+- **Móvil:** la notificación (y la pantalla de bloqueo) dice qué audio suena junto al canal: «Audio de tu servidor»,
+  «Audio de Twitch» o «En directo», y cambia al momento si apagas el audio de tu servidor o se cae.
+- **Móvil:** atrás y adelante de la notificación y de los auriculares saltan como los botones del reproductor (los toques
+  seguidos se juntan), con las flechas circulares de Reswitch; la ventana flotante lleva los iconos de Reswitch.
+- **Móvil:** tumbado, «Calidad y opciones» y «Más opciones» se quedan por debajo del título y sin la barra de Android
+  encima; de pie, la hoja no pasa del alto de su diseño. Con el chat al lado, el título del vídeo ya se lee.
+- **Por dentro:** el reproductor de Xtra ya no decide nada del audio de tu servidor: los huecos de la grabación, la caída
+  del servidor y qué suena se deciden en un solo sitio, el mismo para la tele y el móvil.
+
 ## Lote «El móvil de pie», segunda mitad · 2026-12-11 (sin publicar)
 
 - **Móvil:** el menú ⋮ del reproductor, con lo que traía Xtra (descargar, guardar, compartir, la lista de espectadores,

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- AudioVOD: recursos propios de la interfaz de móvil (la etiqueta «Audio completo», como la insignia de la tele). -->
 <resources>
-    <item name="audiovod_trabajo" type="id" />
     <item name="audiovod_video" type="id" />
 
     <style name="AudioVodInsignia">

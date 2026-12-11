@@ -7,7 +7,7 @@ import kotlin.math.max
 
 /**
  * Las listas HLS del audio de AudioVOD y la regla de los huecos, sin nada de Android: así se prueban en el PC
- * (`app/src/test`, dentro de `tools/check.ps1`). Las usan la tele (`Reproductor.kt`) y el móvil (`AvodMovil`).
+ * (`app/src/test`, dentro de `tools/check.ps1`). Las usa el motor (`AudioServidor`, `Reproductor.kt`), el mismo en la tele y el móvil.
  */
 object ListasHls {
 
@@ -82,7 +82,7 @@ object ListasHls {
      * (y sin la variante de solo audio). Así el reproductor trata vídeo y audio como un único contenido.
      * Null si la lista no tiene el formato esperado.
      */
-    fun maestraConAudio(maestra: String, uriAudio: String, conSoloAudio: Boolean = false): String? {
+    fun maestraConAudio(maestra: String, uriAudio: String): String? {
         val salida = StringBuilder()
         var variantes = 0
         var saltar = false
@@ -111,27 +111,9 @@ object ListasHls {
                 }
             }
         }
-        if (conSoloAudio && variantes > 0) {
-            // Variante de solo audio apuntando a la grabación, para el modo «solo audio» del reproductor del móvil.
-            salida.appendLine("#EXT-X-STREAM-INF:BANDWIDTH=160000,CODECS=\"mp4a.40.2\",STABLE-VARIANT-ID=\"audio_only\",IVS-NAME=\"Audio Only\"")
-            salida.appendLine(uriAudio)
-        }
         return if (variantes > 0) salida.toString() else null
     }
 
-    /** La dirección de la variante de solo audio de una lista maestra de Twitch (la que no tiene imagen), o null. */
-    fun soloAudio(maestra: String): String? {
-        var esAudio = false
-        for (linea in maestra.lineSequence()) {
-            val l = linea.trim()
-            when {
-                l.startsWith("#EXT-X-STREAM-INF:") -> esAudio = !l.contains("RESOLUTION=")
-                l.isEmpty() || l.startsWith("#") -> {}
-                else -> if (esAudio) return l else esAudio = false
-            }
-        }
-        return null
-    }
 
     private fun seg(x: Double) = String.format(Locale.US, "%.6f", x)
 }

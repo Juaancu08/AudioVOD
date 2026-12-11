@@ -114,6 +114,23 @@ object CaraReproductor {
         else -> null
     }
 
+    /**
+     * Lo que dice la notificación del móvil junto al canal (lámina `MovilNotificacion`): en un VOD con grabación, qué
+     * audio suena, como la insignia pero siempre dicho («Audio de tu servidor» aunque falte algún tramo, porque es el
+     * nombre del interruptor); con el interruptor apagado o el servidor caído, «Audio de Twitch»; en un directo, «En
+     * directo»; sin grabación, nada.
+     */
+    fun audioNotificacion(enVivo: Boolean, hayGrabacion: Boolean, servidorEnUso: Boolean): String? = when {
+        enVivo -> "En directo"
+        !hayGrabacion -> null
+        servidorEnUso -> "Audio de tu servidor"
+        else -> "Audio de Twitch"
+    }
+
+    /** La segunda línea de la notificación: «[canal] · [audio]», o lo que haya de los dos. */
+    fun lineaNotificacion(canal: String?, audio: String?): String? =
+        listOfNotNull(canal?.takeIf { it.isNotBlank() }, audio).joinToString(" · ").ifEmpty { null }
+
     /** Lo que dice el interruptor «Audio de tu servidor» de la hoja de opciones del móvil, debajo de su nombre. */
     fun detalleAudio(encendido: Boolean, tramos: List<TramoBarra>): String = when {
         !encendido -> "Apagado: suena el de Twitch, con silencios"

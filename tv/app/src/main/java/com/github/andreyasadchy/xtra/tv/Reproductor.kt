@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -29,6 +30,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -218,8 +221,25 @@ class EstadoReproductor(
             cargando = false
         },
         alPerder = ::perder,
-        aviso = avisoServicio,
+        aviso = avisoServicio?.let { conAudio(it) },
+        // Los botones de la notificación y de los auriculares saltan aquí, como los de la pantalla.
+        saltar = ::saltar,
     )
+
+    /** La notificación con qué audio suena junto al canal ([CaraReproductor.audioNotificacion]). */
+    private fun conAudio(a: MotorServicio.Aviso) = MotorServicio.Aviso(
+        a.titulo,
+        CaraReproductor.lineaNotificacion(a.canal, CaraReproductor.audioNotificacion(enVivo, hayGrabacion, servidorEnUso)),
+        a.imagen,
+    )
+
+    /** Tiene al día la notificación con qué audio suena; se para al soltar el reproductor. */
+    private val vigilaAviso: Job? = if (avisoServicio == null) null else scope.launch {
+        // Si cambia el audio (el interruptor, la caída del servidor), la notificación lo dice al momento.
+        snapshotFlow { conAudio(avisoServicio).canal }.drop(1).distinctUntilChanged().collect {
+            conexion.avisar(conAudio(avisoServicio))
+        }
+    }
 
     private val escucha = object : Player.Listener {
         override fun onTracksChanged(tracks: Tracks) {
@@ -432,7 +452,7 @@ class EstadoReproductor(
 
             val audio = audio
             val conServidor = hayServidor && audio != null && eleccion?.servidor(inicio, usarServidor) == true
-            val maestra = if (conServidor) audio!!.maestra(analisis, conSoloAudio = false) else null
+            val maestra = if (conServidor) audio!!.maestra(analisis) else null
             val parametros = player.trackSelectionParameters.buildUpon()
                 .clearOverridesOfType(C.TRACK_TYPE_AUDIO).clearOverridesOfType(C.TRACK_TYPE_VIDEO)
             when {
@@ -683,6 +703,7 @@ class EstadoReproductor(
         guardar()
         liberado = true
         trabajoCarga?.cancel()
+        vigilaAviso?.cancel()
         // El reproductor es del servicio: se para y se suelta, y el servicio se cierra con él (`MotorServicio.Conexion`).
         player?.let { p ->
             p.removeListener(escucha)
