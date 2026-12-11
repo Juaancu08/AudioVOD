@@ -527,7 +527,7 @@ private fun Info(e: EstadoReproductor, espectadores: Int?, abrirOpciones: () -> 
     val c = MaterialTheme.colorScheme
     val paleta = LocalPaleta.current
     val directo = (e.medio as? Medio.EnVivo)?.directo
-    val insignia = CaraReproductor.insignia(e.hayGrabacion, e.suenaServidor, e.tramosBarra)
+    val insignia = CaraReproductor.insignia(e.hayGrabacion, e.servidorEnUso, e.tramosBarra)
     Column(modifier.background(c.background)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp)) {
             Text(e.titulo, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.W600, fontSize = 16.sp, lineHeight = 22.sp), color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -561,7 +561,7 @@ private fun Info(e: EstadoReproductor, espectadores: Int?, abrirOpciones: () -> 
 @Composable
 private fun InsigniaMovil(e: EstadoReproductor, sobreVideo: Boolean, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    when (CaraReproductor.insignia(e.hayGrabacion, e.suenaServidor, e.tramosBarra)) {
+    when (CaraReproductor.insignia(e.hayGrabacion, e.servidorEnUso, e.tramosBarra)) {
         CaraReproductor.Insignia.COMPLETO -> Pastilla(
             "Audio completo",
             if (sobreVideo) Color(0xFF330C6E) else c.primaryContainer,

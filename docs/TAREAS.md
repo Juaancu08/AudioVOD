@@ -892,6 +892,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > aunque sonaba Twitch. Arreglado en el mismo lote (pedido por el ayudante): sin el audio del servidor (no responde
   > al abrir o se cae a mitad) ningún tramo cuenta como recuperado, en la tele y el móvil. Probado en el móvil virtual
   > con la puerta de pruebas parada: «Audio de Twitch», los tramos en rojo y «13 tramos silenciados sin grabación».
+  > Igual con «Audio de tu servidor» apagado; y en un hueco de la grabación (suena Twitch un momento) la insignia ya
+  > no pasa a «Audio de Twitch»: insignia y leyenda dicen siempre lo mismo (`CaraReproductor.insignia`, `huecosBarra`).
   > Para ti, cuando pase de verdad: la barra y la leyenda no dicen «recuperados» si el servidor no contesta.
 - [ ] Móvil · Un clip abierto desde un enlace sale sin título ni canal
   > Visto en el lote 2a: al abrir `clips.twitch.tv/…`, Xtra pasa el clip sin título ni canal y el reproductor solo

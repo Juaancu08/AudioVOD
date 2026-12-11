@@ -156,6 +156,10 @@ class EstadoReproductor(
 
     /** El usuario quiere oír el audio del servidor (por defecto sí). */
     var usarServidor by mutableStateOf(true)
+        private set
+
+    /** El audio del servidor está en uso: hay grabación que funciona y el usuario lo quiere (la insignia y la leyenda). */
+    val servidorEnUso: Boolean get() = hayServidor && usarServidor
 
     /** Lo que suena ahora mismo viene del servidor. */
     var suenaServidor by mutableStateOf(false)
@@ -313,7 +317,7 @@ class EstadoReproductor(
      * recuperara todos.
      */
     private fun pintarTramos() {
-        tramosBarra = CaraReproductor.tramos(tramos, hayGrabacion, CaraReproductor.huecosBarra(sinLista || sinGrabacion, hayServidor, audio?.huecos))
+        tramosBarra = CaraReproductor.tramos(tramos, hayGrabacion, CaraReproductor.huecosBarra(sinLista || sinGrabacion, servidorEnUso, audio?.huecos))
     }
 
     /** «Volver a cargar» (el móvil): el mismo vídeo, por donde iba. */
@@ -498,6 +502,7 @@ class EstadoReproductor(
     fun elegirAudio(servidor: Boolean) {
         if (usarServidor == servidor) return
         usarServidor = servidor
+        pintarTramos()
         recargar()
     }
 

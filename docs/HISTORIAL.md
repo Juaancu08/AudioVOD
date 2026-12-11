@@ -16,7 +16,8 @@ la instala.
   el chat al lado si lo pides; la ventana flotante, la notificación y seguir sonando con la pantalla apagada, como antes.
 - **Por dentro:** el móvil reproduce con el mismo motor que la tele; lo descargado sigue con el reproductor de Xtra.
 - **Tele y móvil:** el chat del reproductor con la letra y los márgenes del diseño, nombres en negrita y los mensajes
-  resaltados en el morado del tema (las menciones, en rojo); y si el servidor no contesta, los tramos ya no salen como recuperados.
+  resaltados en el morado del tema (las menciones, en rojo); y si el servidor no contesta o apagas su audio, los tramos ya no salen como recuperados y la insignia dice «Audio de
+  Twitch»; en un hueco de la grabación la insignia ya no cambia.
 
 ## Lote «Arreglos pequeños y limpieza de la lista» · 2026-12-11 (sin publicar)
 

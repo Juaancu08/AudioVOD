@@ -44,11 +44,12 @@ object CaraReproductor {
 
     /**
      * Los huecos con que se pintan los tramos ([tramos]): sin el audio del servidor ([sinAudio]: no se pudo pedir o no
-     * se puede colocar en el VOD) o con el servidor caído, null (ninguno se recupera); mientras se pide ([huecos] aún
+     * se puede colocar en el VOD), con el servidor caído o con el interruptor apagado ([servidorEnUso]), null (ninguno
+     * se recupera); mientras se pide ([huecos] aún
      * null), ninguno, como si los recuperara todos.
      */
-    fun huecosBarra(sinAudio: Boolean, hayServidor: Boolean, huecos: List<Tramo>?): List<Tramo>? =
-        if (sinAudio || !hayServidor) null else huecos.orEmpty()
+    fun huecosBarra(sinAudio: Boolean, servidorEnUso: Boolean, huecos: List<Tramo>?): List<Tramo>? =
+        if (sinAudio || !servidorEnUso) null else huecos.orEmpty()
 
     fun leyenda(tramos: List<TramoBarra>): Leyenda {
         val rec = tramos.count { it.recuperado }
@@ -95,13 +96,15 @@ object CaraReproductor {
     enum class Insignia { COMPLETO, TWITCH }
 
     /**
-     * «Audio completo» solo si suena la grabación y recupera todos los tramos silenciados ([audioCompleto]); «Audio de
-     * Twitch» si hay grabación pero suena Twitch (apagada, en un hueco o con el servidor caído); sin grabación, o
-     * sonando la grabación con algún tramo sin grabar, ninguna: ya lo dicen la barra y la leyenda.
+     * «Audio completo» si el audio del servidor está en uso ([servidorEnUso]: el interruptor encendido y el servidor
+     * respondiendo) y recupera todos los tramos silenciados ([audioCompleto]); «Audio de Twitch» si hay grabación pero
+     * no está en uso (apagado o servidor caído: entonces la leyenda tampoco da nada por recuperado, `huecosBarra`); sin
+     * grabación, o con algún tramo sin grabar, ninguna: ya lo dicen la barra y la leyenda. No cambia en los huecos de la
+     * grabación, donde suena Twitch un momento: lo que dice va con la leyenda, no con cada segundo.
      */
-    fun insignia(hayGrabacion: Boolean, suenaServidor: Boolean, tramos: List<TramoBarra>): Insignia? = when {
+    fun insignia(hayGrabacion: Boolean, servidorEnUso: Boolean, tramos: List<TramoBarra>): Insignia? = when {
         !hayGrabacion -> null
-        !suenaServidor -> Insignia.TWITCH
+        !servidorEnUso -> Insignia.TWITCH
         audioCompleto(tramos) -> Insignia.COMPLETO
         else -> null
     }

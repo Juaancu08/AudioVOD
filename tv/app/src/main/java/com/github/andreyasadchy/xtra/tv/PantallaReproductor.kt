@@ -352,7 +352,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                     }
                     if (e.enVivo) InsigniaDirecto(Modifier.padding(top = 6.dp), grande = true)
                     // «Audio completo» solo si la grabación recupera todos los tramos silenciados (`CaraReproductor.insignia`).
-                    else CaraReproductor.insignia(e.hayGrabacion, e.suenaServidor, e.tramosBarra)?.let {
+                    else CaraReproductor.insignia(e.hayGrabacion, e.servidorEnUso, e.tramosBarra)?.let {
                         InsigniaAudio(Modifier.padding(top = 6.dp), completo = it == CaraReproductor.Insignia.COMPLETO)
                     }
                 }

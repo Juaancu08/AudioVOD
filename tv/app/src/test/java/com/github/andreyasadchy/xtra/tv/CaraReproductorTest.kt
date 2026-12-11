@@ -144,14 +144,15 @@ class CaraReproductorTest {
 
     @Test
     fun laInsigniaDiceAudioCompletoSoloSiNoFaltaNingunTramo() {
-        assertEquals(CaraReproductor.Insignia.COMPLETO, CaraReproductor.insignia(true, suenaServidor = true, tramos = todosRecuperados))
-        // Sonando la grabación pero con un tramo sin grabar, no hay insignia: lo dicen la barra y la leyenda.
-        assertNull(CaraReproductor.insignia(true, suenaServidor = true, tramos = faltaUno))
-        // Con el audio de Twitch (apagado, en un hueco o con el servidor caído), «Audio de Twitch».
-        assertEquals(CaraReproductor.Insignia.TWITCH, CaraReproductor.insignia(true, suenaServidor = false, tramos = faltaUno))
-        assertEquals(CaraReproductor.Insignia.TWITCH, CaraReproductor.insignia(true, suenaServidor = false, tramos = todosRecuperados))
+        assertEquals(CaraReproductor.Insignia.COMPLETO, CaraReproductor.insignia(true, servidorEnUso = true, tramos = todosRecuperados))
+        // Con el audio del servidor en uso pero algún tramo sin grabar, no hay insignia: lo dicen la barra y la leyenda.
+        // También en un hueco de la grabación, donde ese momento suena Twitch: la insignia no cambia por segundos.
+        assertNull(CaraReproductor.insignia(true, servidorEnUso = true, tramos = faltaUno))
+        // Con el interruptor apagado o el servidor caído, «Audio de Twitch» (y la leyenda sin nada recuperado).
+        assertEquals(CaraReproductor.Insignia.TWITCH, CaraReproductor.insignia(true, servidorEnUso = false, tramos = faltaUno))
+        assertEquals(CaraReproductor.Insignia.TWITCH, CaraReproductor.insignia(true, servidorEnUso = false, tramos = todosRecuperados))
         // Sin grabación de este vídeo, ninguna.
-        assertNull(CaraReproductor.insignia(false, suenaServidor = false, tramos = CaraReproductor.tramos(tramos, false, emptyList())))
+        assertNull(CaraReproductor.insignia(false, servidorEnUso = false, tramos = CaraReproductor.tramos(tramos, false, emptyList())))
     }
 
     @Test
@@ -200,10 +201,11 @@ class CaraReproductorTest {
     fun losHuecosDeLaBarraSegunElServidor() {
         val h = listOf(Tramo(70.0, 110.0))
         // Con el audio del servidor, sus huecos; mientras se pide, ninguno (todos recuperados, provisional).
-        assertEquals(h, CaraReproductor.huecosBarra(sinAudio = false, hayServidor = true, huecos = h))
-        assertEquals(emptyList<Tramo>(), CaraReproductor.huecosBarra(sinAudio = false, hayServidor = true, huecos = null))
-        // Sin el audio (no se pudo pedir o no se coloca) o con el servidor caído, sin saber: ninguno recuperado.
-        assertNull(CaraReproductor.huecosBarra(sinAudio = true, hayServidor = true, huecos = h))
-        assertNull(CaraReproductor.huecosBarra(sinAudio = false, hayServidor = false, huecos = h))
+        assertEquals(h, CaraReproductor.huecosBarra(sinAudio = false, servidorEnUso = true, huecos = h))
+        assertEquals(emptyList<Tramo>(), CaraReproductor.huecosBarra(sinAudio = false, servidorEnUso = true, huecos = null))
+        // Sin el audio (no se pudo pedir o no se coloca), con el servidor caído o con el interruptor apagado: ninguno
+        // recuperado, igual que dice la insignia («Audio de Twitch»).
+        assertNull(CaraReproductor.huecosBarra(sinAudio = true, servidorEnUso = true, huecos = h))
+        assertNull(CaraReproductor.huecosBarra(sinAudio = false, servidorEnUso = false, huecos = h))
     }
 }
