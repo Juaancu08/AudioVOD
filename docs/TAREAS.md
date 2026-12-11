@@ -256,6 +256,10 @@ pantalla de bloqueo dicen qué audio suena, sus botones saltan con el motor, la 
 sus láminas, y el reproductor de Xtra ya no decide nada del audio de tu servidor (un solo sitio para la tele y el
 móvil). Con los tres lotes, el reproductor único está hecho. Sin publicar. Qué mirar, en la nota de Móvil nuevo 38.
 
+**Lote «Inicio del móvil, la propuesta» (2026-12-11, Móvil nuevo 47), solo Design:** la pantalla que sustituye a la
+portada de Xtra, en la página «Móvil · Inicio (propuesta)» del lienzo de aspecto y en `Prototipo`, que ahora abre en
+ese Inicio. No se programa nada hasta tu visto bueno; lo decidido sin ti, pregunta 12.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -339,6 +343,25 @@ móvil). Con los tres lotes, el reproductor único está hecho. Sin publicar. Qu
    todos los tramos silenciados; si falta alguno, la portada enseña solo la línea («5 min recuperados en 1 tramo · 3 sin
    grabación»). Las tarjetas, la fila y las etiquetas siguen marcando «hay grabación», y el título de la fila «Con
    audio completo» se queda aunque alguna grabación tenga huecos (puedes querer otro nombre).
+12. Decidido provisionalmente en la propuesta del Inicio del móvil (dormías; cámbialo si no te gusta; Móvil nuevo 47).
+   Puedes contestar por letras:
+   a. Abajo, cuatro pestañas: Inicio, Siguiendo, Explorar (la de «Juegos» de Xtra) y Guardado. Buscar y Ajustes van
+      arriba a la derecha: la lupa abre el buscador a pantalla completa, como en Ajustes, y Ajustes sigue entrando
+      desde la derecha con su flecha. En la tele son cinco pestañas arriba; aquí, los mismos nombres e iconos.
+   b. Guardado (marcadores y descargas) se queda; «Popular» deja de ser pestaña: sus directos salen en el Inicio.
+   c. Las filas, en el orden y con los nombres de la tele; «En directo ahora» lleva debajo «Canales que sigues» (en
+      una línea no cabía). Populares, al final, en lista hacia abajo y con clips.
+   d. El estado del servidor solo sale si falla: «Sin conexión», arriba, en rojo suave, que lleva a Ajustes. Si va
+      bien no se dice nada (en la tele, la cabecera lo dice siempre).
+   e. Sin servidor, la portada sigue (por dónde ibas lo saben Twitch y el móvil) sin la insignia ni los tramos, y no
+      sale «Con audio completo».
+   f. Sin sesión de Twitch, en lugar de la portada, «Entra con tu cuenta de Twitch» con su botón; debajo, solo
+      Populares. Vacío: «Todavía no hay grabaciones», como la tele, y Populares.
+   g. En la portada, el tiempo («1:12:40 de 3:38:07») va sobre la miniatura, junto a su barra; la tele lo pone en una
+      línea aparte.
+   h. La barra de arriba no se encoge al bajar: es la portada de la app y no tiene título grande.
+   i. Ajustes → Listas y pantallas → «Pestañas de abajo» pasará a ordenar Siguiendo, Explorar y Guardado (Inicio,
+      siempre la primera); se retoca al programarlo.
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -959,6 +982,13 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [ ] Interno · «A resource failed to call close» al abrir un vídeo en el móvil
   > Visto en el lote 2a: unas 28 líneas de aviso de Android al abrir un VOD, sin rastro de quién las causa (no son
   > errores). Hecho cuando se sabe de dónde salen (comparando con la 0.4.2) y, si son nuestras, se cierran.
+- [~] Móvil · Propuesta en Design del Inicio del móvil (sustituye a la portada de Xtra)
+  > Hecho cuando das el visto bueno a la página «Móvil · Inicio (propuesta)» del lienzo de aspecto: la lámina única
+  > `MovilInicio` (de pie, claro y oscuro; con grabaciones, sin conexión con el servidor, sin sesión de Twitch, vacío y
+  > textos largos) y el prototipo del móvil, que ya abre en ese Inicio (Play en «Prototipo · el móvil»; el tweak
+  > «inicio» elige el estado). Es lo de `TeleInicio` hecho para el dedo, con la barra de abajo Inicio, Siguiendo,
+  > Explorar y Guardado, y la lupa y el engranaje arriba. Lo decidido sin ti, pregunta 12. No se programa nada hasta tu
+  > visto bueno.
 
 ## Servidor
 

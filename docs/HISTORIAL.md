@@ -7,6 +7,12 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 2026-12-11 · Inicio del móvil, la propuesta (Móvil nuevo 47)
+
+- Propuesta en Design de la primera pantalla del móvil, que sustituye a la portada de Xtra: lo del Inicio de la tele
+  hecho para el dedo, con la barra de abajo nueva, en claro y oscuro y con sus estados; el prototipo del móvil ya abre
+  en ella. Sin programar nada.
+
 ## Lote «Tumbado y fuera de la app» (reproductor único, lote 3) · 2026-12-11 (sin publicar)
 
 - **Móvil:** la notificación (y la pantalla de bloqueo) dice qué audio suena junto al canal: «Audio de tu servidor»,
