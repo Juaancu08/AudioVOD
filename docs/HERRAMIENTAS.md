@@ -20,11 +20,18 @@ concretas de esta instalación están en `privado/PRIVADO.md`.
 powershell -File tools/check.ps1
 ```
 
-Mira que nada privado está en git, que `VERSION` y la versión de la extensión coinciden, que el grabador, las
-herramientas y la extensión no tienen errores de sintaxis y que los iconos son los que genera
-`tools/iconos/GenerarIconos.java`; pasa las pruebas automáticas y compila la versión final de la app (con R8). Acaba
-en `CHECK: BIEN` o `CHECK: MAL` con lo que ha fallado. `-SinApp` se salta la app y sus pruebas (unos segundos; los
-iconos sí, así que también necesita Java 21). La app, con lo compilado ya hecho, tarda poco; desde cero, varios
+Mira que nada privado va a git, que `VERSION` y la versión de la extensión coinciden, que las acciones de GitHub van
+fijadas, que el grabador, las herramientas (Python y PowerShell) y la extensión no tienen errores de sintaxis y que los
+iconos son los que genera `tools/iconos/GenerarIconos.java`; pasa las pruebas automáticas y compila la versión final
+de la app (con R8), con su firma y su paquete. Acaba en `CHECK: BIEN` o `CHECK: MAL` con lo que ha fallado. `-SinApp`
+se salta la app y sus pruebas (menos de un minuto; los iconos sí, así que también necesita Java 21).
+
+**Lo privado** lo busca `tools/vigilar_privado.py` en lo que va a git y en lo que entraría con el próximo commit (los
+archivos nuevos sin ignorar y lo preparado con `git add`): la dirección del servidor, su IP, la de casa, el dominio
+viejo y el usuario SSH (los lee de `privado/`), claves, tokens, rutas de un PC, correos que no sean anónimos y el nombre
+de este equipo. Dice el archivo y el motivo, nunca el dato. Sin `privado/` da MAL; en un equipo que no lo tenga,
+`-SinPrivado` busca solo los patrones. Si cambia la forma de `privado/PRIVADO.md` y ya no encuentra la IP o el usuario
+SSH (`ssh … usuario@ip`), también da MAL: así no deja de vigilar sin decirlo. La app, con lo compilado ya hecho, tarda poco; desde cero, varios
 minutos. Desde Bash:
 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/check.ps1`.
 
@@ -37,6 +44,9 @@ minutos. Desde Bash:
 - **App:** `tv/app/src/test` (JUnit, en el PC, sin aparatos): la lista de audio con sus huecos, la lista maestra, la
   etiqueta de tiempo de cada trozo (`ListasHls`, `FuenteAvod`) y qué audio suena en cada momento, huecos y caída
   del servidor incluidos (`EleccionAudio`, el mismo en la tele y el móvil). A mano: `cd tv; .\gradlew.bat :app:testDebugUnitTest` (la variante final no tiene tarea de pruebas).
+- **Herramientas:** `python -m unittest discover -s tools/pruebas -p "test_*.py"`: cada herramienta en Python se importa
+  de verdad (no basta la sintaxis), `vod_1440` no pone la sesión de Twitch en la orden y `vigilar_privado.py` encuentra
+  cada cosa que busca en un repositorio de mentira, sin avisos falsos con lo de Xtra.
 
 ## Compilar la app a mano
 
@@ -89,15 +99,30 @@ Solo con el sí del usuario: al publicarla, todos los aparatos la ven y se actua
    `RESWITCH_SERVIDOR` tiene que estar puesto («La dirección del servidor»).
 2. En `docs/HISTORIAL.md`, una sección `## X.Y.Z · fecha · título` con lo que cambia para quien la instala. **Es el
    texto de la release:** el flujo la copia tal cual y falla si no la encuentra.
-3. Commit y `git push`.
+3. Commit y `git push` a `main`: **antes que la etiqueta** (o en el mismo `git push origin main vX.Y.Z`). Una etiqueta
+   que no está en `main` no se publica.
 4. `git tag vX.Y.Z` y `git push origin vX.Y.Z`.
 
-GitHub compila solo (`.github/workflows/publicar.yml`): comprueba que la etiqueta coincide con `VERSION`, compila la
-app con la firma de sus secretos y comprueba que el APK lleva la firma registrada (`tools/huella-firma.txt`; si no,
-para sin publicar), empaqueta la extensión con ese número y crea la release con `Reswitch.apk`,
-`AudioVOD-extension.zip` e `instalar-extension.cmd`, y las notas de `docs/HISTORIAL.md` más un enlace a `LEEME.md`.
-Compilar y comprobar la firma es `.github/actions/compilar`, que comparte con «Probar firma». Si falla, los registros solo se ven con sesión en GitHub; las anotaciones
-de error sí se leen sin sesión (`/check-runs/{id}/annotations` de la API).
+GitHub lo hace solo (`.github/workflows/publicar.yml`), en tres trabajos, cada uno con lo justo:
+
+1. **probar** (sin secretos, solo lectura): la etiqueta coincide con `VERSION` y está en `main`, y pasan las pruebas
+   de la extensión y de la app. Si algo falla, para aquí.
+2. **compilar** (la firma y la dirección, sin permiso de escribir en el repositorio): compila la app con la firma de sus
+   secretos y comprueba que el APK lleva la firma registrada (`tools/huella-firma.txt`) y el paquete de Reswitch,
+   empaqueta la extensión con ese número y deja `Reswitch.apk`, `AudioVOD-extension.zip`, `instalar-extension.cmd` y
+   las notas de `docs/HISTORIAL.md` (más un enlace a `LEEME.md`) para el siguiente, guardados un día.
+3. **publicar** (puede escribir, no ve la firma): crea la release con esos tres archivos y las notas.
+
+Compilar y comprobar la firma es `.github/actions/compilar`, que comparte con «Probar firma»; preparar Java, el SDK y
+Gradle, `.github/actions/preparar`. Si falla, los registros solo se ven con sesión en GitHub; las anotaciones de error
+sí se leen sin sesión (`/check-runs/{id}/annotations` de la API).
+
+**Las acciones de otros** (`actions/checkout`, `setup-java`, `setup-node`, `upload-artifact`, `download-artifact`,
+`gradle/actions/setup-gradle`) van fijadas por el SHA de su versión, con la versión en un comentario: una etiqueta la
+puede mover su dueño y llevarse la firma o cambiar el APK que se instala solo en todos los aparatos. El check da MAL si
+alguna va por etiqueta o si un `checkout` deja la credencial guardada. Para subir una de versión, su SHA se saca sin la
+API con `git ls-remote --tags https://github.com/<dueño>/<acción>.git` (la línea `^{}` si la hay, que es la del
+commit) y se cambia junto con el comentario.
 
 No se vigila la publicación consultando la API de GitHub en bucle desde casa: el cupo sin sesión (60 consultas por hora)
 es de toda la conexión, y mientras esté gastado ningún aparato de casa puede buscar versión nueva. Se mira a mano en la
@@ -306,7 +331,8 @@ Va dentro de la app y de la extensión (`docs/PLAN.md`), nunca en git:
 
 - **Al publicar:** del secreto `RESWITCH_SERVIDOR` de GitHub (`https://dominio`, sin nada detrás). Lo crea el usuario
   en su ventana con `powershell -ExecutionPolicy Bypass -File tools\secreto-servidor.ps1`, que la lee de
-  `privado/servidor.txt` y la deja en el portapapeles. Sin él, `publicar.yml` para sin publicar. Si cambia el dominio,
+  `privado/servidor.txt` y la deja en el portapapeles sin pasar por su historial (Win+V) ni por la nube, como
+  `secretos-github.ps1` (los dos con `tools/portapapeles.ps1`), y lo vacía al acabar aunque se corte. Sin él, `publicar.yml` para sin publicar. Si cambia el dominio,
   se cambia en los dos sitios y se publica una versión.
 - **En este PC:** `privado/servidor.txt`, una línea. Sin él, la app se compila sin servidor (suena Twitch).
 - **Modo escondido de pruebas:** en la app, `audiovod://servidor?url=<dirección>` por adb (pregunta antes; sin `url`,

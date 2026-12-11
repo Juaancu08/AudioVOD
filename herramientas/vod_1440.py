@@ -19,11 +19,10 @@ import time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, "..", "servidor"))
-from grabador import buscar, cajas, gql, http_get, parse_lista, primera_marca  # noqa: E402
-import imageio_ffmpeg  # noqa: E402
+from formatos import buscar, cajas, parse_lista, primera_marca  # noqa: E402
+from grabador import conf_sesion, gql, http_get  # noqa: E402
 
 SL = os.path.join(AQUI, ".venv", "Scripts", "streamlink.exe")
-FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 DESCARGAS = os.path.join(os.path.expanduser("~"), "Downloads")
 
 
@@ -42,11 +41,17 @@ def preguntar(texto, defecto=""):
     return r or defecto
 
 
+def ffmpeg():
+    """El ffmpeg que trae imageio-ffmpeg (está en el .venv de descargar_1440.cmd)."""
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
 def streamlink(args, sesion, **kw):
-    orden = [SL]
-    if sesion:
-        orden.append("--twitch-api-header=Authorization=OAuth " + sesion)
-    return subprocess.run(orden + ["--twitch-supported-codecs", "h264,h265,av1"] + args, **kw)
+    """Lanza streamlink. La sesión va en un archivo temporal, como en el grabador (conf_sesion), y no en la orden."""
+    with conf_sesion(sesion) as conf:
+        orden = [SL] + (["--config", conf] if conf else [])
+        return subprocess.run(orden + ["--twitch-supported-codecs", "h264,h265,av1"] + args, **kw)
 
 
 def inicio_del_archivo(ruta):
@@ -190,11 +195,12 @@ def main():
     except Exception as e:
         print("No se pudo afinar el punto de inicio (%s); se usa %s." % (e, a_hms(desde_s)))
 
-    sonda = subprocess.run([FFMPEG, "-hide_banner", "-i", temporal], capture_output=True).stderr.decode("utf-8", "replace")
+    exe = ffmpeg()
+    sonda = subprocess.run([exe, "-hide_banner", "-i", temporal], capture_output=True).stderr.decode("utf-8", "replace")
     codec = (re.search(r"Video: (\w+)", sonda) or [None, "?"])[1]
     tam = (re.search(r"Video: .*? (\d{3,5}x\d{3,5})", sonda) or [None, "?"])[1]
     print("Vídeo: %s %s. Uniendo con el audio completo…" % (codec, tam))
-    orden = [FFMPEG, "-hide_banner", "-loglevel", "warning", "-stats", "-y", "-i", temporal]
+    orden = [exe, "-hide_banner", "-loglevel", "warning", "-stats", "-y", "-i", temporal]
     if inicio > 0.001:
         orden += ["-ss", "%.3f" % inicio]
     orden += ["-i", audio, "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-shortest"]

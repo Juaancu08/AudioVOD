@@ -286,6 +286,12 @@ las capturas viejas. Para ti: Actualizaciones solas 14 y Revisión 2. Lo siguien
 hacer sitio, y los detalles del grabador y la puerta (R30): grabador 2.2.0 y puerta 1.0.1. Ponerlos en el servidor es
 un paso aparte, con tu sí y sin directo. Lo siguiente: el lote 4 de la pregunta 13.
 
+**Lote «La publicación y el check» (2026-12-12, el lote 4 de la pregunta 13; Revisión 7, 8 y 10):** GitHub publica en
+tres pasos (pruebas, compilar con la firma sin poder escribir y publicar sin la firma), con sus piezas fijadas y solo
+desde `main`; el check busca de verdad lo privado (claves, tokens, rutas, correos, el usuario SSH) también en lo
+preparado con `git add`, y `vod_1440` vuelve a arrancar sin enseñar tu sesión. Para ti: Revisión 7 y 10. Lo siguiente:
+el lote 5 de la pregunta 13.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -1227,22 +1233,33 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Hecho cuando `capturas/` no está en git (llevan caras, nombres y un mensaje privado de otras personas).
   > Quitadas del árbol; `.gitignore` las ignora y el check da MAL si vuelve a entrar algo en `capturas/`. Siguen en la
   > historia del repositorio: eso es la pregunta 14.
-- [ ] Interno · Publicar con las acciones de GitHub fijadas y la firma aparte del permiso de escribir (R20)
+- [~] Interno · Publicar con las acciones de GitHub fijadas y la firma aparte del permiso de escribir (R20)
   > Hecho cuando las acciones van por SHA, la compilación no tiene permiso de escritura, las pruebas se pasan antes de
   > compilar, la etiqueta tiene que estar en `main` y la dirección va enmascarada en el registro; probado con
   > «Probar la firma».
-- [ ] Interno · El check vigila de verdad lo privado y las herramientas (R21)
+  > Cambiado `publicar.yml` (tres trabajos: pruebas, compilar con la firma sin poder escribir, publicar sin la firma),
+  > `probar-firma.yml` y las acciones de compilar; el check vigila los SHA. Leído el YAML y comprobados los SHA y las
+  > opciones de cada acción, pero sin lanzarlo en GitHub. Para ti (cuando puedas): en GitHub, Actions → «Probar firma» →
+  > Run workflow, y que acabe en verde. Lo de publicar se verá en la próxima versión: la etiqueta, después del commit
+  > en `main`.
+- [x] Interno · El check vigila de verdad lo privado y las herramientas (R21)
   > Hecho cuando el check busca también claves SSH, tokens, rutas de este PC, correos y el usuario SSH, mira lo ya
   > preparado con `git add`, da MAL sin `privado/` salvo que se pida, importa las herramientas de Python y mira la
   > sintaxis de los `.ps1`. Con una prueba de cada patrón que falle a propósito.
+  > `tools/vigilar_privado.py` y sus 32 pruebas (`tools/pruebas/test_vigilar_privado.py`). Con un archivo de mentira
+  > (clave SSH, ruta de este PC, correo y token) el check de antes daba BIEN y el de ahora da MAL; un `.ps1` roto, MAL.
 - [x] Interno · El permiso del aparato fuera de la copia de seguridad de Google y del paso a otro móvil (R17)
   > Hecho cuando las reglas de copia excluyen `audiovod_tv.xml` (también al pasar de móvil) y una prueba lo vigila.
   > El permiso pasa a sus propias preferencias (`audiovod_puerta`, movido solo desde `audiovod_tv` al abrir), y son
   > esas las que se excluyen: así los demás ajustes de `audiovod_tv` («Audio de mi servidor») siguen en la copia. Fuera
   > también, al pasar a otro móvil, la sesión de Twitch, y la instalación a medias de una versión. `CopiaSeguridadTest`.
-- [ ] PC · `vod_1440` arreglada o quitada, sin la sesión de Twitch en la línea de órdenes (R27)
+- [~] PC · `vod_1440` arreglada o quitada, sin la sesión de Twitch en la línea de órdenes (R27)
   > Hecho cuando `descargar_1440.cmd` funciona (o se quita con lo que la acompaña), la sesión va en un archivo temporal y
   > `secreto-servidor.ps1` no deja la dirección en el historial del portapapeles.
+  > Arreglada: arranca otra vez (lo vigila `tools/pruebas/test_herramientas.py`), la sesión va en un archivo temporal
+  > que se borra, y los dos scripts de secretos copian sin historial y vacían el portapapeles al acabar. Sin probar una
+  > descarga entera (pide tu sesión). Para ti (cuando puedas): doble clic en `herramientas\descargar_1440.cmd` con un
+  > VOD, y que llegue a descargar y unir el audio.
 - [ ] Móvil · Recuperar una copia de seguridad recupera los ajustes y no estropea la base (R14)
   > Hecho cuando, elegidos los dos archivos en cualquier orden, se recuperan los ajustes y la base, y la regla de qué
   > archivo es cuál tiene su prueba.

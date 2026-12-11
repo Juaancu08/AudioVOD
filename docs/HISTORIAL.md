@@ -7,6 +7,18 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «La publicación y el check» · 2026-12-12 (Revisión 7, 8 y 10; R20, R21 y R27)
+
+- La publicación en GitHub, en tres trabajos: las pruebas de la app y la extensión primero, sin secretos; compilar con
+  la firma, sin permiso de escribir; y crear la release, sin ver la firma. Las acciones de otros, fijadas por SHA (lo
+  vigila el check), la etiqueta tiene que estar en `main` y la dirección del servidor va tapada en el registro (R20).
+- El check vigila de verdad lo privado (`tools/vigilar_privado.py`): el usuario SSH, claves, tokens, rutas de un PC,
+  correos y el nombre del equipo, también en lo preparado con `git add`; MAL sin `privado/`. Además importa las
+  herramientas, lee los `.ps1`, no toma un fallo de git por «nada» y mira el paquete del APK (R21).
+- `vod_1440` vuelve a arrancar y pasa la sesión de Twitch a streamlink en un archivo temporal, con la misma función
+  que el grabador (`conf_sesion`, sin cambio para el servidor: va en el grabador 2.2.0, aún sin poner); los scripts de
+  los secretos de GitHub copian sin el historial del portapapeles (R27).
+
 ## Lote «El grabador» · 2026-12-11 (Servidor 7 a 10; R9, R10, R11, R30 y parte de R32)
 
 - El grabador sigue guardando tras 26 h de directo: la marca de tiempo del audio da la vuelta (26,5 h en TS, 24,8 h en

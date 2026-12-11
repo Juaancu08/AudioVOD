@@ -18,18 +18,17 @@ Write-Host "Abre en el navegador, con tu sesión de GitHub: $web"
 Write-Host '(es Settings -> Secrets and variables -> Actions -> New repository secret)'
 Write-Host ''
 
-# Al portapapeles sin pasar por su historial (Win+V) ni por el portapapeles en la nube, como un gestor de contraseñas
-Add-Type -AssemblyName System.Windows.Forms
-$datos = New-Object System.Windows.Forms.DataObject
-$datos.SetData([System.Windows.Forms.DataFormats]::UnicodeText, [Convert]::ToBase64String([IO.File]::ReadAllBytes($almacen)))
-$datos.SetData('CanIncludeInClipboardHistory', (New-Object IO.MemoryStream (, [byte[]](0, 0, 0, 0))))
-$datos.SetData('CanUploadToCloudClipboard', (New-Object IO.MemoryStream (, [byte[]](0, 0, 0, 0))))
-[System.Windows.Forms.Clipboard]::SetDataObject($datos, $true)
-Write-Host 'Secreto 1 de 2 (el almacén ya está copiado):' -ForegroundColor Yellow
-Write-Host '  Name:   RESWITCH_ALMACEN'
-Write-Host '  Secret: pega (Ctrl+V) y pulsa «Add secret».'
-Read-Host 'Pulsa Intro cuando lo hayas guardado'
-Set-Clipboard -Value ' '
+# Al portapapeles sin pasar por su historial (Win+V) ni por el portapapeles en la nube
+. (Join-Path $PSScriptRoot 'portapapeles.ps1')
+try {
+    Set-SecretoPortapapeles ([Convert]::ToBase64String([IO.File]::ReadAllBytes($almacen)))
+    Write-Host 'Secreto 1 de 2 (el almacén ya está copiado):' -ForegroundColor Yellow
+    Write-Host '  Name:   RESWITCH_ALMACEN'
+    Write-Host '  Secret: pega (Ctrl+V) y pulsa «Add secret».'
+    Read-Host 'Pulsa Intro cuando lo hayas guardado'
+} finally {
+    Clear-SecretoPortapapeles
+}
 
 Write-Host ''
 Write-Host 'Secreto 2 de 2: vuelve a abrir la misma dirección.' -ForegroundColor Yellow

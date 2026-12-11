@@ -1,5 +1,6 @@
 # Compila la versión final de la app con la firma de Reswitch y comprueba que el APK lleva la firma registrada en
-# Google (tools/huella-firma.txt). Lo usan publicar.yml y probar-firma.yml, después de sacar el repositorio.
+# Google (tools/huella-firma.txt). Lo usan publicar.yml y probar-firma.yml, después de sacar el repositorio, en un
+# trabajo sin permiso de escribir en el repositorio: la firma nunca está donde se puede publicar (R20).
 # Deja el APK en tv/app/build/outputs/apk/release/app-release.apk. No publica ni sube nada.
 
 name: Compilar y firmar Reswitch
@@ -16,22 +17,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-java@v5
-      with:
-        distribution: temurin
-        java-version: "21"
-
-    # Los servidores de GitHub ya traen el SDK de Android; solo se añaden la plataforma y las
-    # herramientas que usa la app (si fallara, Gradle las descarga por su cuenta).
-    - name: Componentes del SDK de Android
-      shell: bash
-      run: |
-        echo "sdk.dir=$ANDROID_HOME" > tv/local.properties
-        SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-        yes | "$SDKM" --licenses > /dev/null || true
-        "$SDKM" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null || echo "::warning::sdkmanager no pudo instalar los componentes"
-
-    - uses: gradle/actions/setup-gradle@v4
+    - uses: ./.github/actions/preparar
 
     - name: Firma de Reswitch
       shell: bash

@@ -1,0 +1,27 @@
+# Prepara una máquina de GitHub para compilar la app: Java 21, las piezas del SDK de Android y Gradle. Lo usan las
+# pruebas de publicar.yml y .github/actions/compilar, después de sacar el repositorio. No lleva ningún secreto.
+# Las acciones de otros van fijadas por su SHA (con la versión al lado): una etiqueta la puede mover su dueño, un SHA no
+# (R20 de docs/REVISION.md). Para subir de versión, cambiar el SHA por el de la versión nueva (docs/HERRAMIENTAS.md).
+
+name: Preparar la compilación de Reswitch
+description: Java 21, el SDK de Android y Gradle, sin secretos.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    # Los servidores de GitHub ya traen el SDK de Android; solo se añaden la plataforma y las
+    # herramientas que usa la app (si fallara, Gradle las descarga por su cuenta).
+    - name: Componentes del SDK de Android
+      shell: bash
+      run: |
+        echo "sdk.dir=$ANDROID_HOME" > tv/local.properties
+        SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+        yes | "$SDKM" --licenses > /dev/null || true
+        "$SDKM" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null || echo "::warning::sdkmanager no pudo instalar los componentes"
+
+    - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4

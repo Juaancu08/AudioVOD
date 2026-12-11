@@ -123,6 +123,10 @@ Si alguien moviera una etiqueta, podría llevarse la firma o cambiar el APK que 
 Además: ninguna prueba se pasa antes de publicar, no se mira que la etiqueta esté en `main` y la dirección normalizada no
 se enmascara en el registro (`publicar.yml:55-60`). *Arreglo:* acciones fijadas por SHA, compilar sin permiso de
 escritura y publicar en un trabajo aparte, las pruebas antes de compilar y `::add-mask::` (Revisión, 7).
+*Hecho (2026-12-12):* acciones por SHA (el check lo vigila), `checkout` sin credencial guardada, tres trabajos (pruebas
+sin secretos; compilar con la firma y solo lectura; publicar con escritura y sin la firma), la etiqueta tiene que estar
+en `main` y la dirección, tapada en los registros de GitHub (dentro del APK y de la extensión de la release sigue
+estando, como se decidió el 2026-12-08: escondida, no cifrada). Sin lanzar aún en GitHub.
 
 **R21 · El check vigila lo privado mucho menos de lo que dice.** Solo busca el dominio, la IP y el dominio viejo leídos
 de `privado/`, y las rutas de archivos privados (`check.ps1:50-99`): no el usuario SSH, claves SSH, tokens, rutas de
@@ -130,7 +134,9 @@ este PC, correos ni lo ya preparado con `git add` (`--cached`); sin `privado/` a
 `git grep` se lee como «nada encontrado» (`:84`). Además da BIEN con `herramientas/vod_1440.py` roto (importa de
 `grabador` lo que ahora está en `formatos.py`; el check solo mira la sintaxis) y no mira los `.ps1` que corren cada hora
 en los PC. *Arreglo:* esos patrones, `--cached`, MAL sin `privado/` salvo que se pida, importar las herramientas y la
-sintaxis de los `.ps1` (Revisión, 8).
+sintaxis de los `.ps1` (Revisión, 8). *Hecho (2026-12-12):* `tools/vigilar_privado.py` (con una prueba por patrón),
+MAL sin `privado/` salvo `-SinPrivado` o si `PRIVADO.md` cambia de forma, un fallo de `git grep` es MAL, las
+herramientas se importan, los `.ps1` se leen, la versión con partes de menos de 100 y el paquete del APK.
 
 **R22 · El estado del servidor se comprueba en dos sitios** (amplía Revisión, 5): `DatosInicio` (cabecera e Inicio) y
 `PantallaAparatos.comprobarServidor` (Ajustes), que en la tele pide el índice otra vez en cada visita y puede decir otra
@@ -166,7 +172,9 @@ bajado sin comprobarlo. *Arreglo:* mirar el VOD en cada `tick`, tono solo con la
 órdenes** (`vod_1440.py:22`, `:45-49`), donde la ve cualquier programa del PC; el grabador ya lo evita. Y
 `tools/secreto-servidor.ps1` copia la dirección al portapapeles normal (historial de Win+V). *Arreglo:* arreglarla o
 quitarla con lo que la acompaña (`descargar_1440.cmd`, `servir_video.js`); la sesión, en un archivo temporal; el
-portapapeles como `secretos-github.ps1` (Revisión, 10).
+portapapeles como `secretos-github.ps1` (Revisión, 10). *Hecho (2026-12-12):* arreglada (importa de `formatos`), la
+sesión en un archivo temporal que se borra (`conf_sesion` del grabador, la misma para los dos), y los dos scripts del portapapeles con `tools/portapapeles.ps1`. Sin
+probar una descarga entera.
 
 ## Menor
 

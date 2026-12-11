@@ -1,4 +1,4 @@
-# Prepara el secreto de GitHub con la dirección del servidor, que la app y la extensión llevan dentro al publicarse
+﻿# Prepara el secreto de GitHub con la dirección del servidor, que la app y la extensión llevan dentro al publicarse
 # (.github/workflows/publicar.yml). Se hace una vez, o cuando cambie el dominio.
 #
 #   powershell -ExecutionPolicy Bypass -File tools\secreto-servidor.ps1
@@ -21,11 +21,16 @@ Write-Host 'Secreto de GitHub con la dirección del servidor' -ForegroundColor C
 Write-Host "Abre en el navegador, con tu sesión de GitHub: $web"
 Write-Host '(es Settings -> Secrets and variables -> Actions -> New repository secret)'
 Write-Host ''
-Set-Clipboard -Value $direccion
-Write-Host 'La dirección ya está copiada:' -ForegroundColor Yellow
-Write-Host '  Name:   RESWITCH_SERVIDOR'
-Write-Host '  Secret: pega (Ctrl+V) y pulsa «Add secret».'
-Read-Host 'Pulsa Intro cuando lo hayas guardado'
-Set-Clipboard -Value ' '
+# Al portapapeles sin pasar por su historial (Win+V) ni por el portapapeles en la nube
+. (Join-Path $PSScriptRoot 'portapapeles.ps1')
+try {
+    Set-SecretoPortapapeles $direccion
+    Write-Host 'La dirección ya está copiada:' -ForegroundColor Yellow
+    Write-Host '  Name:   RESWITCH_SERVIDOR'
+    Write-Host '  Secret: pega (Ctrl+V) y pulsa «Add secret».'
+    Read-Host 'Pulsa Intro cuando lo hayas guardado'
+} finally {
+    Clear-SecretoPortapapeles
+}
 Write-Host ''
 Write-Host 'Listo. En Settings -> Secrets and variables -> Actions tiene que verse RESWITCH_SERVIDOR.' -ForegroundColor Green

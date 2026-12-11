@@ -16,6 +16,7 @@ Uso:
     python3 grabador.py --version
 """
 import argparse
+import contextlib
 import json
 import logging
 import math
@@ -81,6 +82,23 @@ def gql(query, variables):
     if d.get("errors") or "data" not in d:
         raise RuntimeError("Twitch respondió con error: %s" % str(d.get("errors"))[:200])
     return d["data"]
+
+
+@contextlib.contextmanager
+def conf_sesion(token):
+    """Archivo de configuración temporal de streamlink con la sesión de Twitch, para pasarlo con --config (None sin
+    sesión). La sesión no va en la orden, que la enseñaría a cualquier programa del equipo (ps, el Administrador de
+    tareas). Se borra al salir, también si algo falla. Lo usa también herramientas/vod_1440.py."""
+    if not token:
+        yield None
+        return
+    fd, conf = tempfile.mkstemp(prefix="streamlink-", suffix=".conf")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("twitch-api-header=Authorization=OAuth %s\n" % token)
+        yield conf
+    finally:
+        os.unlink(conf)
 
 
 def unix_a_nombre(t):
@@ -441,16 +459,12 @@ class Canal:
         anotar=False: lo del VOD, que no dice nada de si el directo se graba)."""
         avisar = self.aviso if anotar else (lambda texto, *a: log.debug("[%s] " + texto, self.nombre, *a))
         orden = [self.cfg["streamlink"], "--stream-url"]
-        conf = None
         try:
-            if self.cfg.get("oauth_token"):
-                # La sesión de Twitch va en un archivo propio y no en la orden, que la enseñaría a cualquiera (ps)
-                fd, conf = tempfile.mkstemp(prefix="streamlink-", suffix=".conf")
-                with os.fdopen(fd, "w") as f:
-                    f.write("twitch-api-header=Authorization=OAuth %s\n" % self.cfg["oauth_token"])
-                orden += ["--config", conf]
-            orden += [url, "audio_only"]
-            r = subprocess.run(orden, capture_output=True, text=True, timeout=90)
+            # La sesión de Twitch va en un archivo propio y no en la orden (conf_sesion)
+            with conf_sesion(self.cfg.get("oauth_token")) as conf:
+                if conf:
+                    orden += ["--config", conf]
+                r = subprocess.run(orden + [url, "audio_only"], capture_output=True, text=True, timeout=90)
         except FileNotFoundError:
             log.error("No encuentro el programa '%s'. Instálalo o pon su ruta en la configuración.",
                       self.cfg["streamlink"])
@@ -462,9 +476,6 @@ class Canal:
         except OSError as e:   # sin sitio para el archivo temporal, sin memoria para lanzarlo…
             avisar("No se pudo lanzar streamlink: %s", e)
             return None
-        finally:
-            if conf:
-                os.unlink(conf)
         salida = r.stdout.strip().splitlines()
         if r.returncode != 0 or not salida or not salida[-1].startswith("http"):
             motivo = ((r.stderr or "") + "\n" + (r.stdout or "")).strip().splitlines()

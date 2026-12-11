@@ -2,11 +2,13 @@
 #
 #   powershell -File tools/check.ps1            todo
 #   powershell -File tools/check.ps1 -SinApp    sin compilar la app (lo rápido: servidor, extensión y repositorio)
+#   powershell -File tools/check.ps1 -SinPrivado    en un equipo sin privado/: lo privado se busca solo por patrones
+#                                                   (sin -SinPrivado, que falte privado/ es MAL)
 #
 # Termina con «CHECK: BIEN» o con «CHECK: MAL» y la parte que ha fallado.
 # Las pruebas automáticas están en tools/pruebas (extensión) y tv/app/src/test (app); ver docs/HERRAMIENTAS.md.
 
-param([switch]$SinApp)
+param([switch]$SinApp, [switch]$SinPrivado)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -47,7 +49,7 @@ function Invoke-Paso([string]$nombre, [string]$carpeta, [scriptblock]$orden) {
 }
 
 # --- Repositorio: es público, así que nada privado puede estar dentro
-if (-not (Invoke-Paso 'Repositorio: nada privado en git' $root {
+if (-not (Invoke-Paso 'Repositorio: ningún archivo privado en git' $root {
     # capturas/: las capturas viejas llevaban caras, nombres y un mensaje privado de otras personas (R19); no vuelven.
     $dentro = @(git ls-files -- privado tv/local.properties servidor/config.json capturas)
     # Ninguna clave de firma (la de Reswitch vive solo en privado/firma); la única permitida es la de pruebas de Xtra,
@@ -62,65 +64,47 @@ if (-not (Invoke-Paso 'Repositorio: nada privado en git' $root {
     }
 })) { $fallos += 'Repositorio: datos privados en git' }
 
-# --- La dirección del servidor va dentro de la app y la extensión solo al publicar (secreto RESWITCH_SERVIDOR): en git,
-# nunca. Se lee de privado/ (si está) y se busca en lo que va a git, sin enseñarla.
-if (-not (Invoke-Paso 'Repositorio: la dirección del servidor no entra en git' $root {
-    $buscar = @()
-    if (Test-Path privado\servidor.txt) {
-        $buscar += ([uri]((Get-Content -Raw privado\servidor.txt).Trim())).Host
-    }
-    if (Test-Path privado\PRIVADO.md) {
-        $privado = Get-Content -Raw privado\PRIVADO.md
-        $buscar += [regex]::Matches($privado, 'IP `([0-9.]+)`') | ForEach-Object { $_.Groups[1].Value }
-        $buscar += [regex]::Matches($privado, '[a-z0-9-]+\.duckdns\.org') | ForEach-Object { $_.Value }
-    }
-    $buscar = $buscar | Where-Object { $_ } | Sort-Object -Unique
-    $nuevos = @(git ls-files --others --exclude-standard)
-    $hallados = @()
-    foreach ($b in $buscar) {
-        $hallados += @(git grep -l -i -F $b)
-        $hallados += $nuevos | Where-Object { (Get-Content -Raw $_ -ErrorAction SilentlyContinue) -like "*$b*" }
-    }
-    $hallados = $hallados | Where-Object { $_ } | Sort-Object -Unique
-    $global:LASTEXITCODE = 0   # git grep sale con 1 cuando no encuentra nada, que es lo bueno
-    if ($hallados) {
-        Write-Host ('   Llevan la dirección, la IP o el dominio viejo del servidor: ' + ($hallados -join ', ')) -ForegroundColor Red
-        $global:LASTEXITCODE = 1
-    }
-    # Y la extensión de git la trae vacía: la pone publicar.yml
+# --- Nada privado en lo que va a git: la dirección del servidor, su IP y su dominio, el usuario SSH (leídos de privado/),
+# claves, tokens, rutas de un PC, correos y el nombre de este equipo. Se mira el disco y lo ya preparado con «git add»,
+# sin enseñar el dato (tools/vigilar_privado.py; sus pruebas, en tools/pruebas/test_vigilar_privado.py).
+if (-not (Invoke-Paso 'Repositorio: nada privado en lo que va a git' $root {
+    if ($SinPrivado) { python tools/vigilar_privado.py --sin-privado } else { python tools/vigilar_privado.py }
+    $vigilado = $LASTEXITCODE
+    # La dirección va dentro de la app y la extensión solo al publicar (secreto RESWITCH_SERVIDOR): la extensión de git
+    # la trae vacía y la pone publicar.yml
     if ((Get-Content -Raw extension\direccion.js) -notmatch "(?m)^var RESWITCH_DIRECCION = '';\s*$") {
         Write-Host '   extension/direccion.js tiene que ir vacía en git (la dirección la pone publicar.yml)' -ForegroundColor Red
-        $global:LASTEXITCODE = 1
+        $vigilado = 1
     }
-    if (-not $buscar) {
-        Write-Host '   Aviso: sin privado/servidor.txt ni privado/PRIVADO.md no se vigila ninguna dirección' -ForegroundColor Yellow
-    } else {
-        Write-Host "   $($buscar.Count) direcciones vigiladas"
-    }
-})) { $fallos += 'Repositorio: dirección del servidor en git' }
+    $global:LASTEXITCODE = $vigilado
+})) { $fallos += 'Repositorio: datos privados en lo que va a git' }
 
 # --- Direcciones: el repositorio es Mvrex/Reswitch. La cuenta vieja solo vale en la historia (GitHub redirige mientras
 # nadie coja ese nombre; si alguien lo coge, lo que apunte allí deja de ver actualizaciones).
 if (-not (Invoke-Paso 'Direcciones: el repositorio de siempre, sin la cuenta vieja' $root {
     $vieja = 'Juaancu' + '08'
     $restos = @(git grep -l -i $vieja -- . ':!docs/HISTORIAL.md')
+    # git grep sale con 1 si no encuentra nada (lo bueno) y con más si falla: un fallo no es «nada encontrado»
+    if ($LASTEXITCODE -gt 1) { throw 'git grep falló' }
     $restos += @(git ls-files --others --exclude-standard | Where-Object { (Get-Content -Raw $_ -ErrorAction SilentlyContinue) -match $vieja })
-    if ($restos.Count -gt 0) {
+    $mal = $restos.Count -gt 0
+    if ($mal) {
         Write-Host ('   Siguen apuntando a la cuenta vieja: ' + ($restos -join ', ')) -ForegroundColor Red
-        $global:LASTEXITCODE = 1
     }
     # Y todas las que buscan versiones apuntan al mismo repositorio que Actualizador.REPOSITORIO
     $repo = [regex]::Match((Get-Content -Raw tv\app\src\main\java\com\github\andreyasadchy\xtra\tv\Actualizador.kt),
         'const val REPOSITORIO = "([^"]+)"').Groups[1].Value
     # (tv/README.md es el de Xtra, con sus propias versiones)
-    $otras = @(git grep -h -o -E 'github\.com/(repos/)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases' -- . ':!docs/HISTORIAL.md' ':!tv/README.md') |
-        ForEach-Object { $_ -replace '^github\.com/(repos/)?', '' -replace '/releases$', '' }
+    $otras = @(git grep -h -o -E 'github\.com/(repos/)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases' -- . ':!docs/HISTORIAL.md' ':!tv/README.md')
+    if ($LASTEXITCODE -gt 1) { throw 'git grep falló' }
+    $otras = $otras | ForEach-Object { $_ -replace '^github\.com/(repos/)?', '' -replace '/releases$', '' }
     $otras += [regex]::Match((Get-Content -Raw extension\version.js), "const REPOSITORIO = '([^']+)'").Groups[1].Value
     $otras = $otras | Where-Object { $_ -ne $repo } | Sort-Object -Unique
     if (-not $repo -or $otras) {
         Write-Host ("   Direcciones de versiones que no son $($repo): " + ($otras -join ', ')) -ForegroundColor Red
-        $global:LASTEXITCODE = 1
+        $mal = $true
     }
+    $global:LASTEXITCODE = [int]$mal
 })) { $fallos += 'Direcciones: repositorio' }
 
 # --- Publicación: la release lleva el APK con el nombre que buscan la app y la interfaz de móvil
@@ -136,12 +120,47 @@ if (-not (Invoke-Paso 'Publicación: el APK de la release es el que busca la app
     }
 })) { $fallos += 'Publicación: nombre del APK' }
 
+# --- Publicación: las acciones de otros, fijadas por su SHA (una etiqueta la puede mover su dueño y llevarse la firma o
+# cambiar el APK que se instala solo en todos los aparatos; R20), y ningún checkout que deje la credencial en .git
+if (-not (Invoke-Paso 'Publicación: acciones de GitHub fijadas y sin credencial guardada' $root {
+    $mal = @()
+    $yml = @(git ls-files --cached --others --exclude-standard -- '.github/*.yml' '.github/*.yaml')
+    if ($LASTEXITCODE -ne 0) { throw 'git ls-files falló' }
+    foreach ($f in $yml) {
+        $texto = Get-Content -Raw $f
+        foreach ($m in [regex]::Matches($texto, '(?m)^\s*(?:-\s*)?uses:\s*([^\s#]+)')) {
+            $accion = $m.Groups[1].Value
+            if ($accion -notmatch '^\./' -and $accion -notmatch '^[\w.-]+/[\w./-]+@[0-9a-f]{40}$') { $mal += "$($f): $accion" }
+        }
+        # Cada checkout lleva «persist-credentials: false» en su propio bloque (las líneas más metidas que su «uses:»)
+        $lineas = $texto -split "`r?`n"
+        for ($i = 0; $i -lt $lineas.Count; $i++) {
+            $m = [regex]::Match($lineas[$i], '^(\s*)(?:-\s*)?uses:\s*actions/checkout@')
+            if (-not $m.Success) { continue }
+            $sangria = $m.Groups[1].Value.Length
+            $bien = $false
+            for ($j = $i + 1; $j -lt $lineas.Count; $j++) {
+                if ($lineas[$j] -match '^\s*$') { continue }
+                if (($lineas[$j] -replace '^(\s*).*', '$1').Length -le $sangria) { break }
+                if ($lineas[$j] -match '^\s*persist-credentials:\s*false\s*(#.*)?$') { $bien = $true }
+            }
+            if (-not $bien) { $mal += "$($f):$($i + 1): checkout sin «persist-credentials: false»" }
+        }
+    }
+    if ($mal) {
+        Write-Host ('   ' + ($mal -join "`n   ")) -ForegroundColor Red
+        $global:LASTEXITCODE = 1
+    }
+})) { $fallos += 'Publicación: acciones de GitHub' }
+
 # --- Versión: la misma en VERSION y en la extensión (la app la lee de VERSION al compilar)
 if (-not (Invoke-Paso 'Versión: VERSION y extensión iguales' $root {
     $version = (Get-Content -Raw VERSION).Trim()
     $manifiesto = (Get-Content -Raw -Encoding UTF8 extension\manifest.json | ConvertFrom-Json).version
-    if ($version -notmatch '^\d+\.\d+\.\d+$') {
-        Write-Host "   VERSION no es del tipo 1.2.3: «$version»" -ForegroundColor Red
+    if ($version -notmatch '^\d{1,2}\.\d{1,2}\.\d{1,2}$') {
+        # El versionCode de la app junta las tres partes de dos en dos cifras (tv/app/build.gradle.kts): con una de 100
+        # o más, dos versiones darían el mismo número y Android no vería la nueva
+        Write-Host "   VERSION no es del tipo 1.2.3, con cada parte por debajo de 100: «$version»" -ForegroundColor Red
         $global:LASTEXITCODE = 1
     } elseif ($manifiesto -ne $version) {
         Write-Host "   VERSION dice $version y extension/manifest.json dice $manifiesto" -ForegroundColor Red
@@ -151,10 +170,20 @@ if (-not (Invoke-Paso 'Versión: VERSION y extensión iguales' $root {
     }
 })) { $fallos += 'Versión' }
 
-# --- Servidor y herramientas en Python: que se dejen leer (sin escribir __pycache__)
-if (-not (Invoke-Paso 'Servidor: Python sin errores de sintaxis' $root {
-    python -c "import ast, sys; [ast.parse(open(f, encoding='utf-8').read(), f) for f in sys.argv[1:]]" servidor/grabador.py servidor/formatos.py servidor/disco.py servidor/cloudflare_dns.py servidor/puerta.py herramientas/vod_1440.py herramientas/probar_sesion_twitch.py tools/grabacion_con_hueco.py
+# --- Servidor y herramientas en Python: que se dejen leer (sin escribir __pycache__). Todos los que van a git, salvo los
+# de Xtra.
+if (-not (Invoke-Paso 'Servidor y herramientas: Python sin errores de sintaxis' $root {
+    $py = @(git ls-files --cached --others --exclude-standard -- '*.py' ':!tv/')
+    if ($LASTEXITCODE -ne 0) { throw 'git ls-files falló' }
+    python -c "import ast, sys; [ast.parse(open(f, encoding='utf-8').read(), f) for f in sys.argv[1:]]" @py
 })) { $fallos += 'Servidor: Python' }
+
+# Las herramientas se importan de verdad (vod_1440 estuvo rota sin que la sintaxis lo viera) y el vigilante de lo
+# privado tiene una prueba por cada cosa que busca
+if (-not (Invoke-Paso 'Herramientas: pruebas' $root {
+    $env:PYTHONDONTWRITEBYTECODE = '1'
+    python -m unittest discover -s tools/pruebas -p 'test_*.py'
+})) { $fallos += 'Herramientas: pruebas' }
 
 if (-not (Invoke-Paso 'Servidor: pruebas del grabador y sus scripts' $root {
     $env:PYTHONDONTWRITEBYTECODE = '1'
@@ -174,6 +203,23 @@ if ($bash) {
 } else {
     Write-Host '== Servidor: instalar.sh sin comprobar (no hay bash en este equipo)' -ForegroundColor Yellow
 }
+
+# --- PowerShell: los .ps1 sin errores de sintaxis (extension/actualizar.ps1 corre cada hora en los PC de los dos)
+if (-not (Invoke-Paso 'PowerShell: sin errores de sintaxis' $root {
+    $ps = @(git ls-files --cached --others --exclude-standard -- '*.ps1')
+    if ($LASTEXITCODE -ne 0) { throw 'git ls-files falló' }
+    $mal = 0
+    foreach ($f in $ps) {
+        $errores = $null
+        [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $root $f), [ref]$null, [ref]$errores) | Out-Null
+        foreach ($e in $errores) {
+            Write-Host "   $($f):$($e.Extent.StartLineNumber): $($e.Message)" -ForegroundColor Red
+            $mal++
+        }
+    }
+    Write-Host "   $($ps.Count) archivos"
+    $global:LASTEXITCODE = [int]($mal -gt 0)
+})) { $fallos += 'PowerShell: sintaxis' }
 
 # --- Extensión de Chrome y herramientas en JavaScript
 if (-not (Invoke-Paso 'Extensión: JavaScript sin errores de sintaxis' $root {
@@ -227,18 +273,23 @@ if (-not $SinApp) {
         }
         if (-not (Invoke-Paso 'App: compilar la versión final' (Join-Path $root 'tv') { .\gradlew.bat :app:assembleRelease --console=plain -q })) {
             $fallos += 'App: compilar'
-        } elseif (-not (Invoke-Paso 'App: firmada con la firma registrada en Google' $root {
+        } elseif (-not (Invoke-Paso 'App: firmada con la firma registrada en Google, y su paquete' $root {
             # La misma comprobación que hace GitHub antes de publicar (.github/actions/compilar)
             $bt = Get-ChildItem (Join-Path $env:ANDROID_HOME 'build-tools') -Directory | Sort-Object { [version]($_.Name -replace '[^0-9.]', '') } | Select-Object -Last 1
             # Con la entrada vacía: apksigner.bat se queda esperando si hereda la de la consola
             $salida = $null | & (Join-Path $bt.FullName 'apksigner.bat') verify --print-certs tv\app\build\outputs\apk\release\app-release.apk
             $real = ([regex]::Match(($salida -join "`n"), 'certificate SHA-256 digest: ([0-9a-f]+)')).Groups[1].Value
             $esperada = ((Get-Content -Raw tools\huella-firma.txt) -replace '[:\s]', '').ToLower()
+            $insignia = $null | & (Join-Path $bt.FullName 'aapt2.exe') dump badging tv\app\build\outputs\apk\release\app-release.apk
+            $paquete = ([regex]::Match(($insignia -join "`n"), "package: name='([^']+)'")).Groups[1].Value
             if (-not $real -or $real -ne $esperada) {
                 Write-Host '   El APK no lleva la firma de tools/huella-firma.txt: privado/firma no es la firma registrada.' -ForegroundColor Red
                 $global:LASTEXITCODE = 1
+            } elseif ($paquete -ne 'com.mvrex.reswitch') {
+                Write-Host "   El APK es del paquete «$paquete», no com.mvrex.reswitch." -ForegroundColor Red
+                $global:LASTEXITCODE = 1
             } else {
-                Write-Host '   la de tools/huella-firma.txt'
+                Write-Host '   la de tools/huella-firma.txt, paquete com.mvrex.reswitch'
             }
         })) {
             $fallos += 'App: firma'
