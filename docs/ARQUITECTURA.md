@@ -112,7 +112,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    Si el VOD llega sin su grabación (la tele, antes de que el Inicio tenga el índice; el móvil, siempre), la busca la
    primera carga del motor en el índice (`ReglasMotor.grabacion`, como mucho 4 s; luego, con lo ya conocido), a la vez
    que pide la lista del VOD a Twitch: los tramos se cuentan cuando se sabe las dos cosas. Adónde
-   salta cada carga (al abrir, nunca a los últimos 15 s; al recargar, donde iba), cuándo puede cambiar de audio (con
+   salta cada carga (al abrir, nunca al último minuto, que cuenta como visto también en «Seguir viendo» y en lo que se manda a Twitch: `cercaDelFinal`, la única regla; al recargar, donde iba), cuándo puede cambiar de audio (con
    el reproductor cargado) y qué hacer si falla (`ReglasMotor.alFallar`: solo un fallo de algo pedido a tu servidor,
    `EleccionAudio.delServidor`, pasa a Twitch hasta el final; otro, como un corte de red, recarga en el mismo punto
    hasta 4 veces, y si sonaba la grabación, después a Twitch) están en `ReglasMotor` (sin Android, con su prueba),

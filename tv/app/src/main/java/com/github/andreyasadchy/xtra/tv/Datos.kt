@@ -646,8 +646,12 @@ class Repositorio(private val context: Context) {
     suspend fun posicion(id: String): Long {
         // Como mucho 3 s esperando a Twitch: si va lento o no hay red, el vídeo no se queda en negro.
         val enTwitch = withTimeoutOrNull(3_000) { posicionTwitch(id) }
+        // Lo del aparato dejado en su último minuto, con la duración guardada junto a él, ya está visto (Revisión 18):
+        // así también lo abre desde el principio la carga de Xtra (`ExoPlayerService.loadVideo`), que no pasa por el motor.
+        val reciente = recientes().firstOrNull { it.video.id == id }
         val local = id.toLongOrNull()?.let { xtra.playerRepository.getVideoPosition(it)?.position }
-        val localVisto = recientes().firstOrNull { it.video.id == id }?.visto
+            ?.let { PosicionTwitch.alEmpezar(it, reciente?.video?.duracion?.times(1000L)) }
+        val localVisto = reciente?.visto
         return PosicionTwitch.elegir(enTwitch, local, localVisto)
     }
 

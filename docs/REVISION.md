@@ -273,8 +273,8 @@ vuelva aunque quede el archivo de la clave), `escalaFoco`, `anilloFoco(Boolean)`
 combinado pide sus trozos a `AudioServidor.fabricaTrozos`; el nombre de una calidad, `nombreCalidad`; el tema de Xtra lo elige solo
 `applyTheme` (también en `AjustesActivity`); y `CaraMovil` pide a `AccionesMovil` lo que lee y guarda en Ajustes.
 `VersionNueva.cancelar` se queda: lo usa el botón «Cancelar» de la descarga (la revisión no vio el `::cancelar`). Las
-dos reglas de «cerca del final» siguen: juntarlas cambia cuándo un vídeo se abre desde el principio, y eso lo decides tú
-(pregunta 15; Revisión, 18).
+dos reglas de «cerca del final» son ya una (2026-12-12, pregunta 15): el último minuto en todo, `ReglasMotor.cercaDelFinal`
+(Revisión, 18).
 
 **R33 · Documentos que no dicen lo que hay:** `ARQUITECTURA.md` (el móvil «reutilizará» `AjustesReproductor` y ya lo
 usa; la fila de Ajustes de la tele; `DialogoAjustes`; la fila de la extensión en «Dónde va lo nuevo» sin `fondo.js`,

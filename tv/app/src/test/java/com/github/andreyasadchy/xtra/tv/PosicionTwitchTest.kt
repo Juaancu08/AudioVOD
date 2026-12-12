@@ -171,6 +171,19 @@ class PosicionTwitchTest {
         Reciente(Video(id, "t$id", "canal", "Canal", null, 3600, null, null, null), pos, visto)
 
     @Test
+    fun seguirViendo_loDejadoEnSuUltimoMinutoEstaTerminado_vengaDeDondeVenga() {
+        // Revisión 18: el vídeo dura 3600 s. Lo dejado a 30 s del final sale de la fila, del aparato o de Twitch, y no
+        // deja ver en su lugar una posición más vieja del mismo vídeo como si estuviera empezado.
+        val fin = 3_600_000L - 30_000
+        val delAparato = PosicionTwitch.unir(listOf(reciente("1", fin, 300), reciente("2", 600_000, 200)), listOf(reciente("1", 900_000, 100)))
+        assertEquals(listOf("2"), delAparato.map { it.video.id })
+        val deTwitch = PosicionTwitch.unir(listOf(reciente("1", 900_000, 100)), listOf(reciente("1", fin, 300)))
+        assertEquals(emptyList<String>(), deTwitch.map { it.video.id })
+        // Lo que llega de Twitch se queda con su posición tal cual hasta unirlo
+        assertEquals(fin, PosicionTwitch.vistos(listOf(reciente("1", 0, 0).video), mapOf("1" to (fin to 300L))).single().posicion)
+    }
+
+    @Test
     fun seguirViendo_uneTwitchYElAparato_conLoMasReciente() {
         val aparato = listOf(reciente("1", 50_000, 300), reciente("2", 10_000, 100))
         val twitch = listOf(reciente("3", 70_000, 400), reciente("1", 20_000, 200), reciente("4", 5_000, 50))

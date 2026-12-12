@@ -20,6 +20,10 @@ usuario y de su hermano.
 
 ## Decisiones tomadas
 
+- **El último minuto de un vídeo cuenta como visto, en todo (2026-12-12).** Con menos de 1 minuto por delante, el
+  vídeo se abre desde el principio y sale de «Seguir viendo» (venga del aparato o de Twitch), en la tele y el móvil y con una sola
+  regla (`ReglasMotor.cercaDelFinal`); es lo que hace Twitch. Palabras del usuario: «sí, pon el último minuto en todo»
+  (pregunta 15).
 - **Los arreglos de la revisión, en siete lotes y en su orden, antes de seguir con el móvil (2026-12-11).** El orden
   de la pregunta 13 de `docs/TAREAS.md`: el audio que suena solo o sin grabación; la app que se cae o no se actualiza y
   lo privado; el grabador; la publicación y el check; la extensión; lo medio de la tele y el móvil; y la limpieza.

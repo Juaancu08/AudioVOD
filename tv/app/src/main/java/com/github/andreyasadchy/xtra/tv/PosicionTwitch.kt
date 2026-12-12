@@ -113,16 +113,20 @@ object PosicionTwitch {
             if (pos <= 0) null else Reciente(v, pos, hora)
         }.sortedByDescending { it.visto }
 
-    /** Un VOD que dejaste en su último minuto se vuelve a ver desde el principio. */
+    /** Un VOD que dejaste en su último minuto se vuelve a ver desde el principio (`ReglasMotor.cercaDelFinal`). */
     fun alEmpezar(posMs: Long, duracionMs: Long?): Long =
-        if (duracionMs != null && duracionMs > 0 && posMs > duracionMs - 60_000) 0L else posMs
+        if (ReglasMotor.cercaDelFinal(posMs, duracionMs)) 0L else posMs
 
     /**
      * La fila «Seguir viendo»: lo visto en tu cuenta de Twitch (web, tele o móvil) y lo visto en este aparato que
-     * Twitch aún no sepa o no haya podido guardar, de cada VOD lo más reciente, como mucho 12.
+     * Twitch aún no sepa o no haya podido guardar, de cada VOD lo más reciente, como mucho 12. Lo dejado en su último
+     * minuto (`ReglasMotor.cercaDelFinal`) está terminado y no sale, venga de donde venga; se mira después de quedarse
+     * con lo más reciente, para que una posición más vieja del mismo VOD no salga en su lugar como empezada.
      */
     fun unir(aparato: List<Reciente>, twitch: List<Reciente>): List<Reciente> =
-        (aparato + twitch).sortedByDescending { it.visto }.distinctBy { it.video.id }.take(12)
+        (aparato + twitch).sortedByDescending { it.visto }.distinctBy { it.video.id }
+            .filterNot { ReglasMotor.cercaDelFinal(it.posicion, it.video.duracion * 1000L) }
+            .take(12)
 
     private fun texto(o: JSONObject, k: String): String? = if (o.isNull(k)) null else o.optString(k).takeIf { it.isNotBlank() }
 
@@ -147,7 +151,7 @@ object PosicionTwitch {
 
         fun toca(posMs: Long, ahora: Long, forzar: Boolean, duracionMs: Long? = null): Boolean {
             if (posMs < 1000) return false
-            if (duracionMs != null && duracionMs > 0 && posMs > duracionMs - 60_000) return false
+            if (ReglasMotor.cercaDelFinal(posMs, duracionMs)) return false
             if (ultimaPos >= 0 && posMs / 1000 == ultimaPos / 1000) return false
             return forzar || ahora - ultimaHora >= intervalo
         }

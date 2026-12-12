@@ -7,6 +7,12 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «El último minuto» · 2026-12-12 (Revisión 18; R32)
+
+- Un vídeo al que le queda menos de 1 minuto cuenta como visto: se abre desde el principio (antes, solo con menos de
+  15 s), también con el reproductor de Xtra, y sale de «Seguir viendo», lo vieras en este aparato o en otro. Una sola
+  regla en la tele y el móvil, con su prueba. Sin publicar.
+
 ## Lote «Limpieza», 7c · 2026-12-12 (Más adelante 1; R3)
 
 - El grabador (2.2.1), partido solo moviendo código: `grabador.py` (configuración, canales en marcha y bucle principal),

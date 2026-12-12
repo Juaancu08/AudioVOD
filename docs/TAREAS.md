@@ -323,6 +323,9 @@ modelos de `Datos.kt`. Nada cambia de lo que ves.
 `grabaciones.py` y `red.py` (grabador 2.2.1, solo en el repositorio: ponerlo en el servidor espera tu sí). `content.js`,
 `Reproductor.kt`, `CatalogoAjustes.kt` y el `Repositorio` se quedan enteros (R3). Nada cambia de lo que ves.
 
+**Lote «El último minuto» (2026-12-12, Revisión 18, tu respuesta a la pregunta 15):** un vídeo al que le queda menos
+de 1 minuto cuenta como visto en todo, en la tele y el móvil, con una sola regla. Para ti: Revisión 18.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -452,10 +455,8 @@ modelos de `Datos.kt`. Nada cambia de lo que ves.
        faltan (Pruebas 7) van con cada lote.
 14. Contestada el 2026-12-12 («sí, bórralas también de la historia»): las capturas viejas (Revisión 6) ya no están
     en la historia de GitHub. Lo que GitHub aún guarda de antes, en Revisión 17.
-15. (Revisión 18) Un vídeo que dejaste casi al final: hoy, si quedaban menos de 15 s, al abrirlo empieza desde el
-    principio; si quedaban entre 15 s y 1 min, sigue ahí, aunque «Seguir viendo» ya lo enseña como sin empezar. Mi
-    recomendación: el último minuto en todo (lo mismo que hace Twitch), para que «Seguir viendo» y el vídeo digan lo
-    mismo. ¿Lo pongo así?
+15. Contestada el 2026-12-12 («sí, pon el último minuto en todo»): el último minuto cuenta como visto en todo
+    (Revisión 18; `docs/PLAN.md`).
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -1371,9 +1372,12 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Hecho cuando GitHub contesta que los ha borrado. Para ti (cuando puedas): en support.github.com/contact, con tu
   > sesión, pide que borren de Mvrex/Reswitch esos commits y sus vistas en caché. Los pasos y la lista de commits están
   > en `privado/soporte-github-capturas.md` (no va a git).
-- [ ] Tele y móvil · Una sola regla de «cerca del final» (R32, espera la pregunta 15)
-  > Hoy, al abrir un vídeo, lo guardado en sus últimos 15 s empieza desde el principio, pero «Seguir viendo» y lo que se
-  > manda a Twitch usan el último minuto. Hecho cuando hay una sola regla, la que elijas, con su prueba.
+- [~] Tele y móvil · Una sola regla de «cerca del final»: el último minuto en todo (R32, pregunta 15)
+  > Hecho cuando un vídeo dejado a menos de 1 minuto del final se abre desde el principio y sale de «Seguir viendo»
+  > (lo vieras aquí o en otro aparato), en la tele y el móvil, con una sola regla y su prueba
+  > (`ReglasMotor.cercaDelFinal`, `ReglasMotorTest`, `PosicionTwitchTest`). Para ti: deja un VOD a unos 30 s del final y
+  > sal: en el Inicio ya no sale en «Seguir viendo» ni en la portada, y al abrirlo empieza desde el principio; con
+  > 2 minutos por delante, sale con su barra y sigue donde lo dejaste.
 
 ## Funciones de Xtra en la tele
 

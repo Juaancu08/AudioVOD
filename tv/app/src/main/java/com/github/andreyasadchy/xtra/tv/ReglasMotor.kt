@@ -10,8 +10,16 @@ import kotlinx.coroutines.withTimeout
  */
 object ReglasMotor {
 
-    /** Al abrir un vídeo, lo guardado tan cerca del final no vale: se empieza desde el principio. */
-    const val CERCA_DEL_FINAL_MS = 15_000L
+    /**
+     * Con menos de un minuto por delante, un vídeo cuenta como visto: se abre desde el principio, sale de «Seguir
+     * viendo» y no se manda a Twitch (decidido por el usuario el 2026-12-12, pregunta 15). La única regla
+     * de «cerca del final», en la tele y el móvil: la usan [salto] y `PosicionTwitch`.
+     */
+    const val CERCA_DEL_FINAL_MS = 60_000L
+
+    /** Si a [posMs] le queda menos de [CERCA_DEL_FINAL_MS] para acabar; sin duración conocida, nunca. */
+    fun cercaDelFinal(posMs: Long, duracionMs: Long?): Boolean =
+        duracionMs != null && duracionMs > 0 && posMs > duracionMs - CERCA_DEL_FINAL_MS
 
     /**
      * Adónde saltar al cargar, en milisegundos; null, desde el principio. [recarga]: el mismo vídeo otra vez (un hueco
@@ -19,7 +27,7 @@ object ReglasMotor {
      */
     fun salto(inicio: Long, duracionMs: Long, recarga: Boolean): Long? = when {
         inicio <= 0 -> null
-        recarga || duracionMs <= 0 || inicio < duracionMs - CERCA_DEL_FINAL_MS -> inicio
+        recarga || !cercaDelFinal(inicio, duracionMs) -> inicio
         else -> null
     }
 

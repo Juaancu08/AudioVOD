@@ -27,6 +27,27 @@ class ReglasMotorTest {
     }
 
     @Test
+    fun conMenosDeUnMinutoPorDelanteSeAbreDesdeElPrincipio() {
+        // Revisión 18 (pregunta 15): el último minuto cuenta como visto, igual que en «Seguir viendo».
+        assertNull(ReglasMotor.salto(hora - 30_000, hora, recarga = false))
+        assertNull(ReglasMotor.salto(hora - 59_000, hora, recarga = false))
+        assertEquals(hora - 61_000, ReglasMotor.salto(hora - 61_000, hora, recarga = false))
+    }
+
+    @Test
+    fun elUltimoMinutoEsUnaSolaReglaEnElReproductorYEnSeguirViendo() {
+        // Revisión 18: abrir el vídeo, «Seguir viendo» y lo que se manda a Twitch dicen lo mismo en cada punto.
+        val r = PosicionTwitch.Ritmo()
+        for (pos in listOf(1_000L, 600_000L, hora - 61_000, hora - 60_000, hora - 59_000, hora - 1_000)) {
+            val cerca = ReglasMotor.cercaDelFinal(pos, hora)
+            assertEquals(cerca, ReglasMotor.salto(pos, hora, recarga = false) == null)
+            assertEquals(cerca, PosicionTwitch.alEmpezar(pos, hora) == 0L)
+            assertEquals(!cerca, r.toca(pos, ahora = pos * 10, forzar = true, duracionMs = hora))
+        }
+        assertFalse(ReglasMotor.cercaDelFinal(hora - 1_000, null))
+    }
+
+    @Test
     fun elNombreDeUnaCalidadSaleDeUnSoloSitio() {
         assertEquals("1080p60", nombreCalidad(1080, 60f))
         assertEquals("720p", nombreCalidad(720, 30f))
