@@ -86,6 +86,8 @@ val LocalPantallaTele = staticCompositionLocalOf { "" }
 /** Lo que en la tele se hace distinto que en el móvil: la cuenta, con la sesión de la tele y su código de twitch.tv/activate. */
 class AjustesEnLaTele(
     val usuario: String?,
+    /** Lo que sabe del servidor el Inicio de la tele, lo mismo que dice su cabecera (null mientras se pide). */
+    val servidor: EstadoDelServidor?,
     val entrar: () -> Unit,
     val cerrarSesion: () -> Unit,
 )
@@ -110,6 +112,7 @@ fun AjustesDeLaTele(m: Modelo) {
                 alCambiarCuenta = { m.inicio.sesionCambiada() },
                 tele = AjustesEnLaTele(
                     usuario = m.inicio.usuario,
+                    servidor = m.inicio.servidor,
                     entrar = { m.abrir(Pantalla.Sesion) },
                     cerrarSesion = { m.cerrarSesion() },
                 ),

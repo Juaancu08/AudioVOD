@@ -63,7 +63,9 @@ import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.prefs
 import com.github.andreyasadchy.xtra.util.tokenPrefs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Los Ajustes de la interfaz de móvil, nuestros (objetivo «Móvil nuevo», 3 y 10): por bloques, en Material 3 Expressive
@@ -178,14 +180,16 @@ internal fun PantallaAjustes(
     // ----- Servidor -----
     val direccion = repo.direccionServidor
     var activo by remember { mutableStateOf(repo.servidorActivo) }
-    var comprobado by remember { mutableStateOf<EstadoDelServidor?>(null) }
+    var comprobadoAqui by remember { mutableStateOf<EstadoDelServidor?>(null) }
+    // En la tele, lo que ya sabe su Inicio (lo mismo que dice la cabecera); en el móvil, Ajustes es otra actividad y lo
+    // comprueba al abrir, al volver a la app y al entrar en «Servidor y aparatos» (mientras, se ve lo de antes).
+    val comprobado = if (tele != null) tele.servidor else comprobadoAqui
     val enAparatos = pila.lastOrNull() == PANTALLA_APARATOS
-    LaunchedEffect(direccion, activo) { comprobado = null }
+    LaunchedEffect(direccion, activo) { comprobadoAqui = null }
     LaunchedEffect(direccion, activo, vuelta, enAparatos) {
-        // vuelta es 0 hasta el primer onResume, que llega enseguida: se comprueba al abrir, al volver a la app y al
-        // entrar en «Servidor y aparatos» (mientras, se ve lo de antes).
-        if (vuelta == 0 || direccion.isBlank() || !activo) return@LaunchedEffect
-        comprobado = comprobarServidor(context, repo)
+        // vuelta es 0 hasta el primer onResume, que llega enseguida.
+        if (tele != null || vuelta == 0 || direccion.isBlank() || !activo) return@LaunchedEffect
+        comprobadoAqui = comprobarServidor(context, repo)
     }
     val hayDireccion = direccion.isNotBlank()
     val encendido = activo && hayDireccion
@@ -212,7 +216,7 @@ internal fun PantallaAjustes(
     val buscarVersion = BuscadorDeVersion(version)
     var pestanas by rememberSaveable { mutableStateOf<String?>(null) } // la clave de la lista que se está ordenando
 
-    // ----- Copia de seguridad: la hace y la recupera Xtra (sus ajustes y su base de datos), como antes -----
+    // ----- Copia de seguridad: la guarda Xtra (sus ajustes y su base de datos); la recupera `RecuperarCopia` -----
     val guardarCopia = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { carpeta ->
         if (carpeta != null) {
             xtra.backupSettings(carpeta.toString())
@@ -220,13 +224,21 @@ internal fun PantallaAjustes(
         }
     }
     val recuperarCopia = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { archivos ->
-        if (archivos.isNotEmpty()) {
-            xtra.restoreSettings(
-                list = archivos.map { it.toString() },
-                networkLibrary = prefs.getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                gqlHeaders = TwitchApiHelper.getGQLHeaders(context, true),
-                helixHeaders = TwitchApiHelper.getHelixHeaders(context),
-            )
+        if (archivos.isNotEmpty()) alcance.launch {
+            val plan = withContext(Dispatchers.IO) { RecuperarCopia.leer(context, archivos) }
+            when (plan) {
+                is RecuperarCopia.Plan.No -> Toast.makeText(context, plan.motivo, Toast.LENGTH_LONG).show()
+                is RecuperarCopia.Plan.Recuperar -> {
+                    Toast.makeText(context, "Recuperando la copia…", Toast.LENGTH_SHORT).show()
+                    try {
+                        withContext(Dispatchers.IO) { RecuperarCopia.recuperar(context, plan) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Toast.makeText(context, "No se pudo leer la copia. Vuelve a intentarlo.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
         }
     }
 

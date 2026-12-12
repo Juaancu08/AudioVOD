@@ -34,26 +34,43 @@ import org.json.JSONObject
 /** El título de la pantalla, que es también su clave en la pila de Ajustes (`AjustesActivity`). */
 const val PANTALLA_APARATOS = "Servidor y aparatos"
 
-/** Lo que se sabe del servidor al abrir los Ajustes del móvil: lo usan la fila «Audio de mi servidor» y esta pantalla. */
+/**
+ * Lo que se sabe del servidor: lo usan la cabecera y el Inicio (`DatosInicio.servidor`), la fila «Audio de mi servidor»
+ * y «Servidor y aparatos». Se calcula solo con [servidorDentro] y [servidorTrasFallo] (R22: antes, el Inicio y Ajustes
+ * lo decían cada uno a su manera).
+ */
 class EstadoDelServidor(val estado: Estado, val resumen: AccesoServidor.Resumen, val grabador: JSONObject?, val cuenta: String)
 
+/** El servidor ha dado [grabaciones] grabaciones: con `estado.json`, lo que se dice de él. */
+suspend fun servidorDentro(repo: Repositorio, grabaciones: Int): EstadoDelServidor {
+    val e = repo.estadoGrabador()
+    return EstadoDelServidor(
+        Estado.DENTRO, AccesoServidor.resumen(Estado.DENTRO, "", e, grabaciones, System.currentTimeMillis() / 1000), e,
+        repo.acceso().cuenta,
+    )
+}
+
+/** No se han podido pedir las grabaciones: lo que se dice según cómo fue la última entrada. */
+fun servidorTrasFallo(repo: Repositorio): EstadoDelServidor {
+    val a = repo.acceso()
+    val estado = AccesoServidor.trasFallo(a.estado)
+    return EstadoDelServidor(estado, AccesoServidor.resumen(estado, a.detalle, null, 0, System.currentTimeMillis() / 1000), null, a.cuenta)
+}
+
 /**
- * Comprueba el servidor: pide las grabaciones y `estado.json`. No fuerza la entrada (el límite de la puerta es el de
- * toda la casa): tras un fallo, `Puerta` espera sus 10 minutos.
+ * Comprueba el servidor (los Ajustes del móvil, que son otra actividad): pide las grabaciones y `estado.json`. No fuerza
+ * la entrada (el límite de la puerta es el de toda la casa): tras un fallo, `Puerta` espera sus 10 minutos. La tele no
+ * lo usa: enseña lo que ya sabe su Inicio.
  */
 suspend fun comprobarServidor(context: Context, repo: Repositorio): EstadoDelServidor {
-    val ahora = { System.currentTimeMillis() / 1000 }
-    return try {
-        val n = AvodMovil.grabaciones(context, nuevo = true).size
-        val e = repo.estadoGrabador()
-        EstadoDelServidor(Estado.DENTRO, AccesoServidor.resumen(Estado.DENTRO, "", e, n, ahora()), e, repo.acceso().cuenta)
+    val n = try {
+        AvodMovil.grabaciones(context, nuevo = true).size
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        val a = repo.acceso()
-        val estado = AccesoServidor.trasFallo(a.estado)
-        EstadoDelServidor(estado, AccesoServidor.resumen(estado, a.detalle, null, 0, ahora()), null, a.cuenta)
+        return servidorTrasFallo(repo)
     }
+    return servidorDentro(repo, n)
 }
 
 /**

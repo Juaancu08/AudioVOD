@@ -297,6 +297,12 @@ de entradas de la casa con un permiso rechazado, al pasar a otro VOD no suena el
 detalles de R31, y el actualizador pone la versión nueva solo con Chrome cerrado y con una copia fija. Para ti: Audio
 19, cuando haya versión publicada. Lo siguiente: el lote 6 de la pregunta 13.
 
+**Lote «Lo medio de la tele y el móvil», 6a (2026-12-12, el lote 6 de la pregunta 13, partido en dos; Actualizaciones
+solas 15, Revisión 5, 11 y 12):** recuperar una copia de seguridad recupera los dos archivos en cualquier orden (o
+ninguno, con un aviso), el Inicio de la tele pide a Twitch solo lo que falta y de 4 en 4, la cabecera y Ajustes de la
+tele dicen lo mismo del servidor, la versión nueva se descarga sin volver a preguntar a GitHub y sin cortarse al salir,
+y los detalles de la tele de R28. Para ti: Revisión 11 y 12. Lo siguiente, 6b: Audio 17, Revisión 13 y 14.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -420,7 +426,8 @@ detalles de R31, y el actualizador pone la versión nueva solo con Chrome cerrad
     3. El grabador: Servidor 7 a 10; luego, con tu sí y sin directo, al servidor.
     4. La publicación y el check: Revisión 7, 8 y 10.
     5. La extensión: Audio 18 y 19.
-    6. Lo medio de la tele y el móvil: Audio 17, Actualizaciones solas 15, Revisión 5 y 11 a 14.
+    6. Lo medio de la tele y el móvil: Audio 17, Actualizaciones solas 15, Revisión 5 y 11 a 14. En dos partes: 6a
+       (Actualizaciones solas 15, Revisión 5, 11 y 12) y 6b (Audio 17, Revisión 13 y 14).
     7. Limpieza, documentos y archivos grandes: Revisión 15 y 16, Más adelante 1, Documentación 1. Las pruebas que
        faltan (Pruebas 7) van con cada lote.
 14. Contestada el 2026-12-12 («sí, bórralas también de la historia»): las capturas viejas (Revisión 6) ya no están
@@ -495,9 +502,12 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > La regla, en `ActualizacionSola.trasInstalar` (`RespuestaInstaladorTest`); un fallo de la que se instala sola tira
   > la descarga y vuelve a mirar a la hora. Para ti, con la versión nueva (cuando puedas): si Android pregunta
   > «¿Actualizar esta app?» y cancelas, «Actualizar» de Ajustes vuelve a descargarla e instalarla.
-- [ ] Interno · La descarga de una versión nueva no vuelve a empezar ni gasta el cupo de GitHub cada vez que vuelves (R15)
+- [x] Interno · La descarga de una versión nueva no vuelve a empezar ni gasta el cupo de GitHub cada vez que vuelves (R15)
   > Hecho cuando salir y volver a la app no hace otra consulta a GitHub si se miró hace menos de 6 h y la descarga sigue
   > aunque se salga.
+  > Lo mirado cuenta en cuanto GitHub contesta y la versión se recuerda con su enlace; la descarga va aparte y no se
+  > corta al salir (`ActualizacionSola.tocaDescargar`, con su prueba en `BuscarVersionTest`). No probado de punta a punta
+  > en un aparato: se verá con la próxima versión publicada.
 - [x] Interno · Fuera la rama de instalar de Xtra en `MainActivity`, que otra app puede usar (R16)
   > Hecho cuando `MainActivity` no atiende `INSTALL_UPDATE` y la actualización sigue funcionando con `ReceptorInstalacion`.
   > Quitada; lo que la usaba era el actualizador de Xtra, que ya no se llama.
@@ -1244,10 +1254,12 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Guardados, un VOD con grabación lleva la etiqueta «Audio completo» como en la lista de vídeos y uno sin ella no.
   > Puesta la misma llamada que en la lista de vídeos. Sin ver en el móvil virtual (sin una sesión de Twitch de verdad no
   > carga): para ti, en el móvil, guarda un VOD con «Audio completo» y míralo en Guardados (cuando puedas).
-- [ ] Interno · En la tele, la cabecera y la fila del servidor de Ajustes comprueban el servidor cada una por su lado
+- [x] Interno · En la tele, la cabecera y la fila del servidor de Ajustes comprueban el servidor cada una por su lado
   > Lo vio la revisión del lote A de la tele: pueden decir cosas distintas un momento. Hecho cuando la fila de Ajustes
   > usa el estado del `Modelo` de la tele (`resumenServidor`) en vez de pedirlo otra vez.
   > La revisión entera lo amplía (R22): también en el móvil son dos funciones; queda una.
+  > Una sola forma (`servidorDentro` y `servidorTrasFallo`); la pestaña Ajustes de la tele enseña lo de su Inicio sin
+  > pedirlo otra vez. Visto en la tele virtual: la cabecera y la fila dicen lo mismo.
 - [x] Interno · Fuera las capturas viejas del repositorio (R19)
   > Hecho cuando `capturas/` no está en git (llevan caras, nombres y un mensaje privado de otras personas).
   > Quitadas del árbol; `.gitignore` las ignora y el check da MAL si vuelve a entrar algo en `capturas/`. Borradas
@@ -1280,12 +1292,21 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > que se borra, y los dos scripts de secretos copian sin historial y vacían el portapapeles al acabar. Sin probar una
   > descarga entera (pide tu sesión). Para ti (cuando puedas): doble clic en `herramientas\descargar_1440.cmd` con un
   > VOD, y que llegue a descargar y unir el audio.
-- [ ] Móvil · Recuperar una copia de seguridad recupera los ajustes y no estropea la base (R14)
+- [~] Móvil · Recuperar una copia de seguridad recupera los ajustes y no estropea la base (R14)
   > Hecho cuando, elegidos los dos archivos en cualquier orden, se recuperan los ajustes y la base, y la regla de qué
   > archivo es cuál tiene su prueba.
-- [ ] Tele · El Inicio de la tele sin tormenta de consultas a Twitch y sin los detalles de R28 (R23 y R28)
+  > Con `RecuperarCopia` y su prueba. En el móvil virtual: guardada una copia, cambiado el tema y recuperada eligiendo
+  > primero «database»: la app se vuelve a abrir con el tema de la copia; con un solo archivo avisa y no cambia nada.
+  > Para ti, en el móvil (cuando puedas): Ajustes → Guardar una copia; cambia algo (el tema); Recuperar una copia,
+  > elige los dos archivos y mira que vuelve lo de la copia.
+- [~] Tele · El Inicio de la tele sin tormenta de consultas a Twitch y sin los detalles de R28 (R23 y R28)
   > Hecho cuando al abrir se pide a Twitch solo lo que falta (como mucho 4 a la vez, los seguidos una vez), el aviso
   > de la portada sale de `ReglasInicio`, como el móvil, y cada caso de R28 en `docs/REVISION.md` está arreglado.
+  > Lo que se hizo, en `docs/REVISION.md` (R23 y R28), con sus pruebas. En la tele virtual (sin sesión de Twitch ni
+  > servidor): «Seguir viendo» dice el minuto nuevo al volver de un vídeo, las miniaturas salen al moverse por la barra,
+  > Ajustes dice lo mismo que la cabecera y el código de entrar sale. Para ti, en el Chromecast (cuando puedas): que el
+  > Inicio abra igual de rápido o más, con las filas y Siguiendo completos, y que al volver de un vídeo la portada diga
+  > por dónde ibas.
 - [ ] Móvil · El reproductor del móvil vuelve donde ibas tras cerrarse la app y sin fugas (R25)
   > Hecho cuando cada caso de R25 en `docs/REVISION.md` está arreglado; lo de Android 12, visto en el móvil virtual.
 - [ ] Móvil · Los Ajustes del móvil: la lupa, el cambio de cuenta y «Traducir a» (R29)

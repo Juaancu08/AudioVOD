@@ -6,7 +6,13 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+
+/** Cuántas grabaciones se piden a Twitch a la vez al recargar el Inicio (R23). */
+private const val A_LA_VEZ = 4
 
 /** Edad a partir de la cual el índice del servidor se vuelve a pedir al volver al Inicio. */
 private const val INDICE_VIEJO_MS = 2 * 60_000L
@@ -17,7 +23,8 @@ private const val INDICE_VIEJO_MS = 2 * 60_000L
  * ellos, en `ReglasInicio`.
  *
  * [pedirIndice]: cómo se pide el índice del servidor (`AvodMovil`, que lo guarda unos minutos para las tarjetas y el
- * reproductor, en la tele y el móvil). [alCambiarGrabaciones]: llega un vídeo de una grabación (la tele rehace sus canales).
+ * reproductor, en la tele y el móvil). [alCambiarGrabaciones]: llegan las grabaciones y, luego, sus vídeos (la tele
+ * vuelve a cruzar sus canales, sin pedir nada).
  * [alCargarTwitch]: se recargan las filas de Twitch (la tele pide también sus juegos).
  */
 class DatosInicio(
@@ -31,8 +38,12 @@ class DatosInicio(
     var cargando by mutableStateOf(true)
     var servidorOk by mutableStateOf<Boolean?>(null)
 
-    /** Lo que se dice del servidor (Ajustes, cabecera e Inicio): funcionando, sin conexión, cuenta sin acceso… */
-    var resumenServidor by mutableStateOf<AccesoServidor.Resumen?>(null)
+    /** Lo que se sabe del servidor (cabecera, Inicio y, en la tele, Ajustes); null mientras se pide (R22). */
+    var servidor by mutableStateOf<EstadoDelServidor?>(null)
+        private set
+
+    /** Lo que se dice de él: funcionando, sin conexión, cuenta sin acceso… */
+    val resumenServidor: AccesoServidor.Resumen? get() = servidor?.resumen
 
     /** Hay servidor en uso: con dirección y con «Audio de mi servidor» encendido. */
     var servidorConfigurado by mutableStateOf(repo.servidor.isNotBlank())
@@ -69,6 +80,7 @@ class DatosInicio(
 
     /** «Reintentar»: vuelve a entrar en el servidor ya, aunque haga poco que falló, y recarga. */
     fun reintentar() {
+        fallidos.clear()
         alcance.launch {
             repo.entrarAhora()
             refrescar()
@@ -84,60 +96,62 @@ class DatosInicio(
         indicePedido = System.currentTimeMillis()
         servidorConfigurado = repo.servidor.isNotBlank()
         servidorPedido = repo.servidor
-        if (!alVolver) resumenServidor = null
+        if (!alVolver) servidor = null
+        // Una recarga a la vez: la nueva para la anterior, para que una respuesta vieja no pise a una más nueva.
+        trabajoIndice?.cancel()
         val trabajo = alcance.launch {
             cargando = true
             try {
                 val indice = pedirIndice()
                 servidorOk = true
-                launch {
-                    resumenServidor = AccesoServidor.resumen(
-                        AccesoServidor.Estado.DENTRO, "", repo.estadoGrabador(), indice.size, System.currentTimeMillis() / 1000,
-                    )
-                }
+                launch { servidor = servidorDentro(repo, indice.size) }
                 val previos = elementos.associateBy { it.grabacion.carpeta }
                 elementos = indice.map { g ->
                     val p = previos[g.carpeta]
                     // Los huecos de una grabación en directo cambian: se vuelven a pedir.
                     Elemento(g, p?.video, p?.tramos ?: repo.tramosEnCache(g.vodId), p?.huecos?.takeUnless { g.enDirecto })
                 }
-                for (g in indice) {
-                    val id = g.vodId ?: continue
-                    // Al volver al Inicio, lo ya sabido de un vídeo terminado no cambia: solo se piden las nuevas.
-                    val p = previos[g.carpeta]
-                    if (alVolver && !g.enDirecto && p?.video != null && p.tramos != null) continue
+                alCambiarGrabaciones()
+                // A Twitch, solo lo que falta (`ReglasInicio.quePedir`) y como mucho [A_LA_VEZ] grabaciones a la vez.
+                val ahora = System.currentTimeMillis()
+                val turnos = Semaphore(A_LA_VEZ)
+                val pedidos = elementos.mapNotNull { e ->
+                    val g = e.grabacion
+                    val id = g.vodId ?: return@mapNotNull null
+                    val antes = previos[g.carpeta]?.grabacion?.enDirecto == true
+                    val pedir = ReglasInicio.quePedir(g, e.video != null, repo.tramosGuardadosEn(id), ahora, fallidos[id], antes)
+                    if (!pedir.video && !pedir.tramos) return@mapNotNull null
                     launch {
-                        val v = try {
-                            repo.video(id)
-                        } catch (e: Exception) {
-                            null
+                        turnos.withPermit {
+                            var fallo = false
+                            if (pedir.video) intento { repo.video(id) }?.let { v -> cambiar(g) { it.copy(video = v) } } ?: run { fallo = true }
+                            if (pedir.tramos) intento { repo.tramos(id) }?.let { t -> cambiar(g) { it.copy(tramos = t) } } ?: run { fallo = true }
+                            if (fallo) fallidos[id] = System.currentTimeMillis() else fallidos.remove(id)
                         }
-                        if (v != null) {
-                            cambiar(g) { it.copy(video = v) }
-                            alCambiarGrabaciones()
-                        }
-                        val t = try {
-                            repo.tramos(id)
-                        } catch (e: Exception) {
-                            null
-                        }
-                        if (t != null) cambiar(g) { it.copy(tramos = t) }
                     }
+                }
+                if (pedidos.isNotEmpty()) launch {
+                    pedidos.joinAll()
+                    alCambiarGrabaciones()
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 servidorOk = false
-                val a = repo.acceso()
-                val estado = AccesoServidor.trasFallo(a.estado)
-                resumenServidor = AccesoServidor.resumen(estado, a.detalle, null, 0, System.currentTimeMillis() / 1000)
+                servidor = servidorTrasFallo(repo)
+                alCambiarGrabaciones()
             }
             cargando = false
-            alCambiarGrabaciones()
         }
+        trabajoIndice = trabajo
         if (!alVolver) cargarTwitch()
         return trabajo
     }
+
+    private var trabajoIndice: Job? = null
+
+    /** Cuándo falló lo último pedido a Twitch de cada VOD: no se repite enseguida (`ReglasInicio.quePedir`). */
+    private val fallidos = HashMap<String, Long>()
 
     /** El servidor con el que se pidió el índice: si cambia (Ajustes), se vuelve a pedir. */
     private var servidorPedido = repo.servidor

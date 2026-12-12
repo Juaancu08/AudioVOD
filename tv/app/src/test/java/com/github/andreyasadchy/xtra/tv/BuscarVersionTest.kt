@@ -122,4 +122,27 @@ class BuscarVersionTest {
         assertFalse(ActualizacionSola.sinPreguntar(sdk = 34, permiso = false))
         assertFalse(ActualizacionSola.sinPreguntar(sdk = 30, permiso = true))
     }
+
+    // ---------- R15: la versión encontrada se recuerda y su descarga no vuelve a empezar al salir ----------
+
+    @Test
+    fun laVersionEncontradaSeDescargaSinVolverAMirar() {
+        val h = 3_600_000L
+        // Se miró hace 1 h y se encontró la 0.6.0: al volver a la app no toca mirar, pero sí descargar lo recordado.
+        assertFalse(ActualizacionSola.tocaMirar(ultimaVez = 10 * h, ahora = 11 * h))
+        assertTrue(ActualizacionSola.tocaDescargar(recordada = "0.6.0", actual = "0.5.0", lista = null, falloEn = 0, ahora = 11 * h))
+        // Ya descargada, o no más nueva que la instalada: nada.
+        assertFalse(ActualizacionSola.tocaDescargar("0.6.0", "0.5.0", lista = "0.6.0", falloEn = 0, ahora = 11 * h))
+        assertFalse(ActualizacionSola.tocaDescargar("0.5.0", "0.5.0", lista = null, falloEn = 0, ahora = 11 * h))
+        assertFalse(ActualizacionSola.tocaDescargar(null, "0.5.0", lista = null, falloEn = 0, ahora = 11 * h))
+    }
+
+    @Test
+    fun unaDescargaFallidaSeRepiteALaHora() {
+        val h = 3_600_000L
+        assertFalse(ActualizacionSola.tocaDescargar("0.6.0", "0.5.0", null, falloEn = 10 * h, ahora = 10 * h + 30 * 60_000))
+        assertTrue(ActualizacionSola.tocaDescargar("0.6.0", "0.5.0", null, falloEn = 10 * h, ahora = 11 * h))
+        // El reloj ha ido hacia atrás: se puede probar.
+        assertTrue(ActualizacionSola.tocaDescargar("0.6.0", "0.5.0", null, falloEn = 20 * h, ahora = 11 * h))
+    }
 }

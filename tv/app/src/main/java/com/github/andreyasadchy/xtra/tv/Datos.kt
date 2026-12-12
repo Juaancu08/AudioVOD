@@ -92,7 +92,7 @@ data class Video(
 )
 
 /** Hojas de miniaturas que Twitch genera para un VOD: una imagen cada [intervalo] segundos, en rejilla. */
-class VistaPrevia(
+class VistaPrevia private constructor(
     val intervalo: Int,
     val ancho: Int,
     val alto: Int,
@@ -100,7 +100,26 @@ class VistaPrevia(
     val filas: Int,
     val total: Int,
     val hojas: List<String>,
-)
+) {
+    private val porHoja get() = columnas * filas
+
+    /** La miniatura del instante [posMs], entre las que hay. */
+    private fun indice(posMs: Long) =
+        (posMs / 1000 / intervalo).coerceIn(0L, (minOf(total, porHoja * hojas.size) - 1).toLong()).toInt()
+
+    /** En qué hoja está la miniatura de [posMs]. */
+    fun hoja(posMs: Long) = indice(posMs) / porHoja
+
+    /** Su sitio dentro de la hoja (de izquierda a derecha y de arriba abajo). */
+    fun celda(posMs: Long) = indice(posMs) % porHoja
+
+    companion object {
+        /** Null si Twitch da una rejilla sin sentido (algo en 0 o sin hojas): sin miniaturas, en vez de dividir por cero (R28). */
+        fun de(intervalo: Int, ancho: Int, alto: Int, columnas: Int, filas: Int, total: Int, hojas: List<String>): VistaPrevia? =
+            if (listOf(intervalo, ancho, alto, columnas, filas, total).any { it <= 0 } || hojas.isEmpty()) null
+            else VistaPrevia(intervalo, ancho, alto, columnas, filas, total, hojas)
+    }
+}
 
 data class Canal(val login: String, val nombre: String, val logo: String?, val ultimoDirecto: String?, val enDirecto: Boolean = false)
 
@@ -371,7 +390,7 @@ class Repositorio(private val context: Context) {
                 val o = (0 until a.length()).map { a.getJSONObject(it) }.let { l -> l.firstOrNull { it.optString("quality") == "high" } ?: l.firstOrNull() }
                 o?.let {
                     val img = it.getJSONArray("images")
-                    VistaPrevia(
+                    VistaPrevia.de(
                         it.getInt("interval"), it.getInt("width"), it.getInt("height"), it.getInt("cols"), it.getInt("rows"), it.getInt("count"),
                         (0 until img.length()).map { i -> base + img.getString(i) },
                     )
@@ -642,6 +661,16 @@ class Repositorio(private val context: Context) {
             val o = JSONObject(j)
             val a = o.getJSONArray("d")
             (0 until a.length()).map { a.getJSONArray(it).let { x -> Tramo(x.getDouble(0), x.getDouble(1)) } }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Cuándo se guardaron los tramos de [vodId] (ms), o null si no lo están (`ReglasInicio.quePedir`). */
+    fun tramosGuardadosEn(vodId: String?): Long? {
+        val j = propias.getString("tramos_$vodId", null) ?: return null
+        return try {
+            JSONObject(j).optLong("t", 0L)
         } catch (e: Exception) {
             null
         }

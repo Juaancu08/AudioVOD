@@ -7,6 +7,17 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «Lo medio de la tele y el móvil», 6a · 2026-12-12 (Actualizaciones solas 15, Revisión 5, 11 y 12; R14, R15, R22, R23 y R28)
+
+- Recuperar una copia de seguridad recupera los ajustes y la base en cualquier orden en que se elijan, o nada si falta
+  uno (con un aviso), y la app se vuelve a abrir siempre: antes podía no recuperar nada o machacar la base.
+- El Inicio de la tele pide a Twitch solo lo que le falta, de 4 en 4, y los canales que sigues una vez (antes, cientos
+  de consultas al abrir); «Seguir viendo» dice por dónde ibas nada más volver de un vídeo; las miniaturas de la barra
+  se cargan según se buscan.
+- La cabecera y Ajustes de la tele dicen lo mismo del servidor; Atrás solo actúa sobre la pantalla de arriba; el código
+  de entrar con Twitch se renueva antes de caducar.
+- La versión nueva se descarga sin volver a preguntar a GitHub y no vuelve a empezar al salir de la app.
+
 ## Lote «La extensión» · 2026-12-12 (Audio 18 y 19; R18, R26 y R31)
 
 - Si el servidor rechaza un permiso recién dado, la extensión ya no vuelve a entrar en cada petición (gastaba el límite

@@ -50,6 +50,14 @@ object ActualizacionSola {
     fun tocaMirar(ultimaVez: Long, ahora: Long): Boolean = ahora < ultimaVez || ahora - ultimaVez >= CADA_MS
 
     /**
+     * Toca descargar la versión [recordada] (la última encontrada, sin volver a preguntar a GitHub, R15) si es más nueva
+     * que la [actual], no está ya [lista] y no falló su descarga hace menos de [REINTENTO_MS] ([falloEn]).
+     */
+    fun tocaDescargar(recordada: String?, actual: String, lista: String?, falloEn: Long, ahora: Long): Boolean =
+        recordada != null && Actualizador.esMasNueva(recordada, actual) && lista != recordada &&
+            (ahora < falloEn || ahora - falloEn >= REINTENTO_MS)
+
+    /**
      * Android instala sin preguntar una app que se actualiza a sí misma desde Android 12, si tiene el permiso de
      * instalar apps y declara `UPDATE_PACKAGES_WITHOUT_USER_ACTION` (el manifiesto).
      */
@@ -90,7 +98,8 @@ object ActualizacionSola {
     private var girando = 0
     private var vigilancia: Job? = null
     private var alSalir: Job? = null
-    private var descargando = false
+    /** La descarga en marcha: va aparte de la vigilancia y sigue aunque se salga de la app (R15). */
+    private var descarga: Job? = null
     /** Se ha pedido a Android que instale la versión descargada y aún no ha contestado. */
     var instalando = false
         private set
@@ -165,8 +174,11 @@ object ActualizacionSola {
         vigilancia?.cancel()
         vigilancia = alcance.launch {
             while (isActive) {
-                val ultimaVez = guardado(app).getLong("ultima_vez", 0)
-                if (encendida() && tocaMirar(ultimaVez, System.currentTimeMillis())) mirar()
+                if (encendida()) {
+                    val ultimaVez = guardado(app).getLong("ultima_vez", 0)
+                    if (tocaMirar(ultimaVez, System.currentTimeMillis())) mirar()
+                    descargarSiFalta()
+                }
                 delay(15 * 60_000L)
             }
         }
@@ -179,8 +191,8 @@ object ActualizacionSola {
     }
 
     /**
-     * Busca versión nueva y, si Android deja, la descarga para instalarla al salir. Si la descarga se corta (se sale de
-     * la app), no cuenta como mirado: se vuelve a intentar al volver.
+     * Busca versión nueva (la única consulta a GitHub) y la recuerda con su enlace, para descargarla sin volver a
+     * preguntar ([descargarSiFalta]). Lo mirado cuenta ya, aunque luego se salga de la app a mitad de la descarga.
      */
     private suspend fun mirar() {
         val ahora = System.currentTimeMillis()
@@ -193,34 +205,58 @@ object ActualizacionSola {
             is Actualizador.Busqueda.Hecha -> b.ultima?.takeIf { Actualizador.esMasNueva(it.numero, Actualizador.actual) }
         }
         nueva = v?.numero
-        guardado(app).edit { putString("nueva", v?.numero) }
-        if (v == null || lista == v.numero || descargando || Actualizador.enCurso.isNotEmpty()) {
-            guardado(app).edit { putLong("ultima_vez", ahora) }
-            return
+        guardado(app).edit {
+            putString("nueva", v?.numero)
+            putString("nueva_apk", v?.urlApk)
+            putLong("nueva_tamano", v?.tamano ?: 0L)
+            putLong("ultima_vez", ahora)
         }
-        Log.i("AudioVOD", "actualización sola: hay la ${v.numero} (instalada la ${Actualizador.actual})")
-        if (!sinPreguntar(Build.VERSION.SDK_INT, Actualizador.puedeInstalar(app))) {
+        if (v != null && lista != v.numero) Log.i("AudioVOD", "actualización sola: hay la ${v.numero} (instalada la ${Actualizador.actual})")
+        if (v != null && lista != v.numero && !sinPreguntar(Build.VERSION.SDK_INT, Actualizador.puedeInstalar(app))) {
             Log.i("AudioVOD", "actualización sola: Android no deja instalarla sin preguntar; se queda en el aviso")
-            guardado(app).edit { putLong("ultima_vez", ahora) }
             avisarUnaVez(v.numero)
-            return
         }
-        descargando = true
-        try {
-            limpiar()
-            val id = Actualizador.preparar(app, v) {}
-            guardado(app).edit { putInt("sesion", id); putString("numero", v.numero); putLong("ultima_vez", ahora) }
-            lista = v.numero
-            Log.i("AudioVOD", "actualización sola: la ${v.numero} está descargada; se instala al salir de la app")
-            if (!enPrimerPlano) instalarAlSalir()
-        } catch (e: CancellationException) {
-            Log.i("AudioVOD", "actualización sola: descarga cortada al salir de la app; se sigue al volver")
-            throw e
-        } catch (e: Exception) {
-            Log.w("AudioVOD", "actualización sola: no se pudo descargar la ${v.numero}", e)
-            guardado(app).edit { putLong("ultima_vez", ahora - CADA_MS + REINTENTO_MS) }
-        } finally {
-            descargando = false
+    }
+
+    /** La última versión encontrada por [mirar], si se recuerda entera. */
+    private fun recordada(): Version? {
+        val g = guardado(app)
+        val numero = g.getString("nueva", null) ?: return null
+        val apk = g.getString("nueva_apk", null) ?: return null
+        return Version(numero, apk, g.getLong("nueva_tamano", 0L), "")
+    }
+
+    /**
+     * Descarga la versión recordada si hace falta ([tocaDescargar]) y Android deja instalarla sin preguntar. La descarga
+     * no se corta al salir de la app (antes empezaba de cero cada vez, con otra consulta a GitHub): solo si se cierra el
+     * proceso. Al acabar, si ya se ha salido, se instala.
+     */
+    private fun descargarSiFalta() {
+        if (descarga?.isActive == true || Actualizador.enCurso.isNotEmpty()) return
+        val v = recordada() ?: return
+        val g = guardado(app)
+        if (!tocaDescargar(v.numero, Actualizador.actual, lista, g.getLong("fallo_descarga", 0L), System.currentTimeMillis())) return
+        if (!sinPreguntar(Build.VERSION.SDK_INT, Actualizador.puedeInstalar(app))) return
+        // Una más nueva que la que ya esperaba lista: la vieja se tira (no se instala al salir ni ocupa sitio).
+        if (lista != null && lista != v.numero) {
+            alSalir?.cancel()
+            g.edit { remove("sesion"); remove("numero") }
+            lista = null
+        }
+        descarga = alcance.launch {
+            try {
+                limpiar()
+                val id = Actualizador.preparar(app, v) {}
+                guardado(app).edit { putInt("sesion", id); putString("numero", v.numero); remove("fallo_descarga") }
+                lista = v.numero
+                Log.i("AudioVOD", "actualización sola: la ${v.numero} está descargada; se instala al salir de la app")
+                if (!enPrimerPlano) instalarAlSalir()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AudioVOD", "actualización sola: no se pudo descargar la ${v.numero}", e)
+                guardado(app).edit { putLong("fallo_descarga", System.currentTimeMillis()) }
+            }
         }
     }
 
@@ -273,7 +309,9 @@ object ActualizacionSola {
         instalando = false
         alSalir?.cancel()
         limpiar()
-        guardado(app).edit { putLong("ultima_vez", System.currentTimeMillis() - CADA_MS + REINTENTO_MS) }
+        // Dentro de una hora se vuelve a mirar y a descargar (no antes: fallaría igual).
+        val ahora = System.currentTimeMillis()
+        guardado(app).edit { putLong("ultima_vez", ahora - CADA_MS + REINTENTO_MS); putLong("fallo_descarga", ahora) }
     }
 
     /** El reproductor del móvil (el de Xtra) sigue abierto: su servicio está en marcha. */

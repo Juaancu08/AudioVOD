@@ -18,6 +18,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** Lo que se puede reproducir. */
@@ -60,7 +62,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         repo, viewModelScope,
         // El índice, guardado unos minutos en `AvodMovil`: el mismo que usa el reproductor al abrir un VOD.
         pedirIndice = { AvodMovil.grabaciones(app, nuevo = true) },
-        alCambiarGrabaciones = { cargarCanales() }, alCargarTwitch = { cargarJuegos() },
+        alCambiarGrabaciones = { cruzarCanales() }, alCargarTwitch = { cargarJuegos(); cargarSeguidos() },
     )
 
     /** Versión nueva publicada en GitHub, si la hay, y progreso de su descarga (null = sin descargar): la misma pieza que en el móvil. */
@@ -74,6 +76,13 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     /** Siguiendo: tus canales (los de las grabaciones primero). Explorar: los juegos populares. Solo la tele. */
     var canales by mutableStateOf<List<Canal>>(emptyList())
     var juegos by mutableStateOf<List<Juego>>(emptyList())
+
+    /**
+     * Los canales que sigues, pedidos una vez por recarga entera del Inicio (no por cada grabación que llega, R23). Van
+     * antes de `init`, que ya los usa.
+     */
+    private var seguidos: List<Canal> = emptyList()
+    private var trabajoSeguidos: Job? = null
 
     /**
      * Lo último buscado y los canales que salieron: al volver de un canal, Buscar los enseña ya y el foco vuelve al que
@@ -91,8 +100,26 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     /** Por cada nivel de la pila de pantallas, la tarjeta que se abrió: al volver atrás recupera el foco. */
     val retorno = HashMap<Int, String>()
 
+    /**
+     * «Seguir viendo» al día en cuanto el reproductor guarda por dónde vas (en segundo plano, también al cerrarlo): antes
+     * se leía al volver al Inicio, a veces antes de que acabara de guardarse, y se quedaba la posición vieja (R28).
+     */
+    private val dejarDeEscuchar = repo.escucharRecientes { inicio.recientesDelAparato() }
+
     init {
         inicio.refrescar()
+    }
+
+    /**
+     * Si la tele tiene el reproductor en pantalla, para `ActualizacionSola`. Con el `Modelo` y no con la actividad: un
+     * objeto global que la guardara la retendría tras cerrarse (R28); al acabar el modelo, se suelta.
+     */
+    val viendo: () -> Boolean = { pila.lastOrNull() is Pantalla.Reproductor }
+
+    override fun onCleared() {
+        if (ActualizacionSola.teleViendo === viendo) ActualizacionSola.teleViendo = { false }
+        dejarDeEscuchar()
+        super.onCleared()
     }
 
     fun abrir(p: Pantalla) {
@@ -128,18 +155,25 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun cargarCanales() {
-        viewModelScope.launch {
-            val usuario = inicio.usuario
-            val elementos = inicio.elementos
-            val seguidos = if (usuario != null) DatosInicio.intento { repo.seguidos() } ?: emptyList() else emptyList()
-            // Los canales con grabaciones van siempre, aunque no haya sesión iniciada.
-            val grabados = elementos.map { it.grabacion.canal }.distinct().map { login ->
-                val v = elementos.firstOrNull { it.grabacion.canal == login && it.video != null }?.video
-                seguidos.firstOrNull { it.login.equals(login, true) } ?: Canal(login, v?.canalNombre ?: login, v?.canalLogo, null)
-            }
-            canales = grabados + seguidos.filter { s -> grabados.none { it.login.equals(s.login, true) } }
+    private fun cargarSeguidos() {
+        trabajoSeguidos?.cancel()
+        val usuario = inicio.usuario
+        if (usuario == null) {
+            seguidos = emptyList()
+            cruzarCanales()
+            return
         }
+        trabajoSeguidos = viewModelScope.launch {
+            val l = DatosInicio.intento { repo.seguidos() } ?: return@launch
+            if (inicio.usuario != usuario) return@launch
+            seguidos = l
+            cruzarCanales()
+        }
+    }
+
+    /** Siguiendo: las grabaciones con lo que se sabe de tus canales, sin pedir nada (`ReglasInicio.canalesSiguiendo`). */
+    private fun cruzarCanales() {
+        canales = ReglasInicio.canalesSiguiendo(inicio.elementos, seguidos)
     }
 
     fun cerrarSesion() {
@@ -171,6 +205,12 @@ class Retorno(private val m: Modelo, private val nivel: Int) {
 
 val LocalRetorno = staticCompositionLocalOf<Retorno?> { null }
 
+/**
+ * Si la pantalla es la de arriba de la pila. Mientras una se va (la animación dura unos 240 ms) sigue compuesta, y su
+ * Atrás no debe actuar sobre ella (R28). En el móvil, siempre.
+ */
+val LocalPantallaActiva = compositionLocalOf { true }
+
 class TvActivity : AppCompatActivity(), AnfitrionChat {
 
     private val modelo: Modelo by viewModels()
@@ -194,7 +234,7 @@ class TvActivity : AppCompatActivity(), AnfitrionChat {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("es"))
         }
         ActualizacionSola.arrancar(this)
-        ActualizacionSola.teleViendo = { modelo.pila.lastOrNull() is Pantalla.Reproductor }
+        ActualizacionSola.teleViendo = modelo.viendo
         setContent {
             Lienzo {
                 BackHandler(enabled = modelo.pila.size > 1) { modelo.volver() }
@@ -223,7 +263,10 @@ class TvActivity : AppCompatActivity(), AnfitrionChat {
                 ) { p ->
                     val nivel = modelo.pila.lastIndexOf(p).let { if (it >= 0) it else modelo.pila.size }
                     guardado.SaveableStateProvider("nivel$nivel") {
-                        CompositionLocalProvider(LocalRetorno provides remember(nivel) { Retorno(modelo, nivel) }) {
+                        CompositionLocalProvider(
+                            LocalRetorno provides remember(nivel) { Retorno(modelo, nivel) },
+                            LocalPantallaActiva provides (modelo.pila.lastOrNull() === p),
+                        ) {
                             when (p) {
                                 Pantalla.Principal -> PantallaPrincipal(modelo)
                                 is Pantalla.PaginaCanal -> PantallaCanal(modelo, p.canal)

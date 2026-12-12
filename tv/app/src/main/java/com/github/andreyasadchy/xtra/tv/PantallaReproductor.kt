@@ -100,15 +100,20 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
+import kotlin.math.abs
 import com.github.andreyasadchy.xtra.ui.chat.ChatFragment
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val Cristal = Color(0x29FFFFFF)
+
+/** Cuántas hojas de miniaturas de la barra se guardan a la vez. */
+private const val HOJAS_EN_MEMORIA = 4
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -136,16 +141,25 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
     // Datos del VOD que llegan aparte: el canal (para el chat) y las miniaturas de la barra (`ChatReproductor.kt`).
     val extras = extrasVod(m.repo, vod)
     val vista = extras.vista
+    // Solo la hoja del instante que se busca y la siguiente, y como mucho [HOJAS_EN_MEMORIA]: en un VOD largo son
+    // decenas, y todas a la vez podían agotar la memoria de una tele modesta (R28).
     val hojas = remember { mutableStateMapOf<Int, ImageBitmap>() }
-    LaunchedEffect(vista) {
+    var hojaBuscada by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(vista, hojaBuscada) {
         val previa = vista ?: return@LaunchedEffect
+        if (hojaBuscada < 0) return@LaunchedEffect
         val cargador = SingletonImageLoader.get(context)
-        previa.hojas.forEachIndexed { i, url ->
-            try {
-                val r = cargador.execute(ImageRequest.Builder(context).data(url).allowHardware(false).build())
-                (r as? SuccessResult)?.image?.toBitmap()?.let { hojas[i] = it.asImageBitmap() }
-            } catch (ex: Exception) {
-            }
+        for (i in listOf(hojaBuscada, hojaBuscada + 1)) {
+            if (i !in previa.hojas.indices || hojas.containsKey(i)) continue
+            val imagen = DatosInicio.intento {
+                val r = cargador.execute(
+                    ImageRequest.Builder(context).data(previa.hojas[i]).allowHardware(false)
+                        .memoryCachePolicy(CachePolicy.DISABLED).build(),
+                )
+                (r as? SuccessResult)?.image?.toBitmap()?.asImageBitmap()
+            } ?: continue
+            hojas[i] = imagen
+            while (hojas.size > HOJAS_EN_MEMORIA) hojas.remove(hojas.keys.maxBy { abs(it - hojaBuscada) })
         }
     }
 
@@ -161,7 +175,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
             m.alParar = null
             m.reproductor = null
             e.liberar()
-            m.inicio.recargarRecientes()
+            // «Seguir viendo» se pone al día solo al guardarse la posición (`Modelo`) y al volver a la pantalla principal.
         }
     }
     LaunchedEffect(Unit) {
@@ -214,7 +228,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
         if (e.aviso === a) e.aviso = null
     }
 
-    BackHandler {
+    BackHandler(enabled = LocalPantallaActiva.current) {
         when {
             panel -> panel = false
             visibles && e.reproduciendo -> visibles = false
@@ -371,7 +385,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                         .padding(start = 56.dp, end = 56.dp, top = 70.dp, bottom = 26.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (!e.enVivo) ZonaBarra(e, vista, hojas, interactiva = true) { actividad++ }
+                    if (!e.enVivo) ZonaBarra(e, vista, hojas, interactiva = true, alBuscarHoja = { hojaBuscada = it }) { actividad++ }
                     else Texto(
                         directo?.let { "${cifra(it.espectadores)} personas viendo" }.orEmpty(),
                         tam = 16, color = Col.Texto2, interlineado = 1.375f, lineas = 1,
@@ -416,7 +430,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
                     Modifier.fillMaxWidth()
                         .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000))))
                         .padding(start = 56.dp, end = 56.dp, top = 60.dp, bottom = 30.dp),
-                ) { ZonaBarra(e, vista, hojas, interactiva = false) {} }
+                ) { ZonaBarra(e, vista, hojas, interactiva = false, alBuscarHoja = { hojaBuscada = it }) {} }
             }
 
             // Aviso de tramo silenciado y avisos de conexión
@@ -608,7 +622,8 @@ private fun BotonCristal(
 /** Tiempo, barra fina con los tramos silenciados y, al moverse por ella, la miniatura de ese instante. */
 @Composable
 private fun ZonaBarra(
-    e: EstadoReproductor, vista: VistaPrevia?, hojas: Map<Int, ImageBitmap>, interactiva: Boolean, alTocar: () -> Unit,
+    e: EstadoReproductor, vista: VistaPrevia?, hojas: Map<Int, ImageBitmap>, interactiva: Boolean,
+    alBuscarHoja: (Int) -> Unit, alTocar: () -> Unit,
 ) {
     val fuente = remember { MutableInteractionSource() }
     var enfocado by remember { mutableStateOf(false) }
@@ -672,6 +687,8 @@ private fun ZonaBarra(
             if (vista != null && e.buscando) {
                 val ancho = 232.dp
                 val x = (maxWidth * frac - ancho / 2).coerceIn(0.dp, (maxWidth - ancho).coerceAtLeast(0.dp))
+                val hoja = vista.hoja(e.posicion)
+                LaunchedEffect(hoja) { alBuscarHoja(hoja) }
                 Miniaturita(vista, hojas, e.posicion, Modifier.offset(x = x, y = (-124).dp).width(ancho).requiredHeight(131.dp))
             }
         }
@@ -689,18 +706,18 @@ private fun Muestra(color: Color, texto: String) {
 
 @Composable
 private fun Miniaturita(v: VistaPrevia, hojas: Map<Int, ImageBitmap>, posMs: Long, modifier: Modifier) {
-    val indice = (posMs / 1000 / v.intervalo.coerceAtLeast(1)).toInt().coerceIn(0, (v.total - 1).coerceAtLeast(0))
-    val porHoja = (v.columnas * v.filas).coerceAtLeast(1)
-    val hoja = hojas[indice / porHoja]
-    val celda = indice % porHoja
+    val hoja = hojas[v.hoja(posMs)]
+    val celda = v.celda(posMs)
+    val origen = IntOffset((celda % v.columnas) * v.ancho, (celda / v.columnas) * v.alto)
     Box(
         modifier.clip(Reswitch.formaOpcion).background(Col.Superficie).border(2.dp, Col.Texto, Reswitch.formaOpcion),
     ) {
-        if (hoja != null) {
+        // Una hoja más pequeña de lo que dice Twitch no se dibuja (fuera de ella, Android se cierra).
+        if (hoja != null && origen.x + v.ancho <= hoja.width && origen.y + v.alto <= hoja.height) {
             Canvas(Modifier.fillMaxSize()) {
                 drawImage(
                     hoja,
-                    srcOffset = IntOffset((celda % v.columnas) * v.ancho, (celda / v.columnas) * v.alto),
+                    srcOffset = origen,
                     srcSize = IntSize(v.ancho, v.alto),
                     dstSize = IntSize(size.width.toInt(), size.height.toInt()),
                 )

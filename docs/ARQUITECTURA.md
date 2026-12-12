@@ -96,7 +96,11 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    al abrir la app y al volver al Inicio (`DatosInicio.alVolver`: en la tele, de un vídeo o de otra app; en el móvil,
    de otra app, de otra pestaña o de Ajustes): con otra cuenta de Twitch, todo de nuevo; con otro servidor (o
    encendido o apagado), las grabaciones; si no, solo si el índice tiene más de 2 minutos (`refrescarSiViejo`: las
-   grabaciones nuevas, sin recargar las filas de Twitch). En el móvil, deslizar hacia abajo lo recarga todo.
+   grabaciones nuevas, sin recargar las filas de Twitch). En el móvil, deslizar hacia abajo lo recarga todo. De cada
+   grabación se pide a Twitch solo lo que falta (`ReglasInicio.quePedir`: el vídeo si no se tiene; los tramos si no
+   están guardados, o cada media hora como mucho mientras el VOD tiene menos de 48 h, que es cuando Twitch aún silencia;
+   todo, si sigue en directo o acaba de terminar; lo que falló, no antes de media hora salvo con «Reintentar»), como mucho 4 grabaciones a la vez. Una recarga para la anterior. En la tele, Siguiendo
+   cruza las grabaciones con los canales que sigues, pedidos una vez por recarga entera (`ReglasInicio.canalesSiguiendo`).
 2. Al reproducir, `Repositorio.analizarVod()` lee la lista del VOD (calidades y tramos `muted`), `info()` el
    `info.json`, y `listaHls()` arma la lista de audio con los huecos donde no hay grabación (`ListasHls.audio`).
 3. `ListasHls.maestraConAudio()` añade esa pista a la lista maestra de Twitch y `FuenteAvod` sirve las listas
@@ -177,9 +181,16 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   como fallo), y tras no poder entrar no reintenta en 10 minutos (salvo con «Reintentar» en la tele). Si la sesión de
   Twitch cambia, entra con la nueva; si se cierra, olvida el permiso. La sesión solo viaja por https. Lo que tiene lógica (origen, qué hacer con cada
   respuesta, cuándo reintentar, la lista de aparatos y lo que se dice del servidor: `resumen()`), en
-  `AccesoServidor` (con su prueba), lo mismo que la extensión. Lo enseñan la fila «Audio de mi servidor» y la pantalla
-  «Servidor y aparatos» del móvil (`PantallaAparatos.kt`: estado, cuenta, aparatos con su papelera y la dirección) y,
-  en la tele, la fila del servidor en Ajustes, la cabecera y el Inicio (`DatosInicio.resumenServidor`); en el Inicio del móvil, «Sin conexión» si falla (`ReglasInicio.sinConexion`).
+  `AccesoServidor` (con su prueba), lo mismo que la extensión. Lo que se sabe del servidor (`EstadoDelServidor`) se
+  calcula solo con `servidorDentro` y `servidorTrasFallo` (`PantallaAparatos.kt`). La tele lo pide una vez, con el
+  índice del Inicio (`DatosInicio.servidor`), y lo enseñan su cabecera (`ReglasInicio.indicador`), el Inicio y, sin
+  volver a pedirlo, la fila del servidor y «Servidor y aparatos» de su pestaña Ajustes (`AjustesEnLaTele.servidor`). En
+  el móvil, Ajustes es otra actividad y lo comprueba al abrirse (`comprobarServidor`): la fila «Audio de mi servidor» y
+  «Servidor y aparatos» (estado, cuenta, aparatos con su papelera y la dirección); en su Inicio, «Sin conexión» si
+  falla (`ReglasInicio.sinConexion`).
+- **Copia de seguridad (Ajustes del móvil):** la guarda Xtra (`SettingsViewModel.backupSettings`: sus ajustes y su base
+  de datos); la recupera `RecuperarCopia` (con su prueba): mira por dentro qué archivo es cuál, recupera los dos o
+  ninguno (los deja al lado y los pone en su sitio cambiándoles el nombre) y vuelve a abrir la app siempre. El `restoreSettings` de Xtra ya no se usa.
 - **Ajustes (móvil y tele):** todos en `CatalogoAjustes` (pantallas, filas, clave de Xtra y valor de fábrica, lo quitado
   con su valor seguro y el buscador); `PantallaAjustes` (`AjustesActivity.kt`) los pinta con las piezas de
   `FilasAjustes.kt` y `AjustesAcciones.kt`. En el móvil, en su actividad; en la tele, la misma pantalla en la pestaña
@@ -210,7 +221,8 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 - **El Inicio (tele y móvil):** los datos, en `DatosInicio` (grabaciones cruzadas con Twitch, lo que se dice del
   servidor, «Seguir viendo», directos y vídeos de tus canales y populares; la tele lo tiene en `Modelo.inicio`, el
   móvil en `ModeloInicioMovil`), y qué se enseña con ellos, en `ReglasInicio` (sin Android, con su prueba: la portada,
-  lo recuperado, «Sin conexión», la fila de grabaciones y el aviso en lugar de la portada). Lo pintan `Pantallas.kt`
+  lo recuperado, «Sin conexión», la fila de grabaciones, el aviso en lugar de la portada en la tele y el móvil, el
+  indicador de la cabecera de la tele, qué se pide a Twitch y los canales de Siguiendo). Lo pintan `Pantallas.kt`
   (tele, `TeleInicio`) y `PantallaInicioMovil.kt` (móvil, `MovilInicio`). En el móvil, el Inicio es la primera
   pantalla de la navegación de Xtra (`InicioMovilFragment`), con la barra de abajo nuestra (`BarraAbajoMovil`: Inicio
   y, según «Pestañas de abajo», Siguiendo, Explorar y Guardado, que siguen siendo las de Xtra).
@@ -231,9 +243,11 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   fijo, así que basta el número); si tampoco, el motivo (`MOTIVO_CUPO`, `MOTIVO_CONEXION`). Pruebas: `BuscarVersionTest`
   y `extension-version.test.js`.
 - **Actualizaciones de la app:** una sola forma sola, `ActualizacionSola` (tele y móvil, la arrancan `TvActivity` y
-  `MainActivity`): con la app abierta mira cada 6 horas; si hay una nueva y Android deja instalar sin preguntar (12 o
-  más, el permiso de instalar y `UPDATE_PACKAGES_WITHOUT_USER_ACTION` en el manifiesto), la descarga
-  (`Actualizador.preparar()`, una sesión de `PackageInstaller` sin confirmar, que sobrevive a cerrar la app) y la
+  `MainActivity`): con la app abierta mira cada 6 horas (la única consulta a GitHub) y recuerda la versión encontrada
+  con su enlace; si es nueva y Android deja instalar sin preguntar (12 o más, el permiso de instalar y
+  `UPDATE_PACKAGES_WITHOUT_USER_ACTION` en el manifiesto), la descarga sin volver a mirar (`tocaDescargar`; tras un
+  fallo, a la hora) y sin cortarla al salir de la app (`Actualizador.preparar()`, una sesión de `PackageInstaller` sin
+  confirmar, que sobrevive a cerrar la app) y la
   instala al salir de la app (`confirmar()`), nunca con un vídeo abierto (la tele lo dice con `teleViendo`; en el móvil,
   el servicio del reproductor en marcha, que desde el motor único también usa la tele): espera a que se cierre. Girar la pantalla no cuenta como salir. Si
   no deja, avisa (la cabecera de la tele y, en el móvil, un aviso una vez por versión). `Actualizador.enCurso`: las
@@ -250,7 +264,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   3 s de espera) salvo que lo del aparato sea más nuevo, y sin sesión o si no responde, lo del aparato; `guardarPosicion()` lo guarda en el aparato y `avisarTwitch()` lo manda a
   Twitch (cada 30 s, al pausar y al cerrar; nunca el principio ni al acabar), en la tele (`Reproductor.guardar`) y en
   el móvil (`ExoPlayerService`). Las consultas a Twitch y sus reglas, en `PosicionTwitch` (con su prueba).
-  «Seguir viendo» del Inicio, tele y móvil (`DatosInicio.recargarRecientes`), une `recientes()` del aparato con `vistosEnTwitch()`; el del móvil se pone al día mientras suena un vídeo con el Inicio debajo (`Repositorio.escucharRecientes`) y al volver al Inicio (`recientesDelAparato`).
+  «Seguir viendo» del Inicio, tele y móvil (`DatosInicio.recargarRecientes`), une `recientes()` del aparato con `vistosEnTwitch()`; se pone al día en cuanto el reproductor guarda la posición (`Repositorio.escucharRecientes`: en la tele, todo el rato, desde el `Modelo`; en el móvil, con el Inicio debajo) y al volver al Inicio (`recientesDelAparato`).
 - **Extensión y servidor:** todo lo del servidor pasa por `fondo.js` (mensaje `{tipo: 'pedir', ruta, bytes}`, que
   entra con Twitch si hace falta y repite una vez con 401; `{tipo: 'entrar'}`, solo desde la ventana). Tras no poder
   entrar, las páginas no reintentan en 10 minutos (el límite de la puerta es por IP), y tras un 429 tampoco la ventana;
@@ -266,7 +280,8 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   `Miniatura`, `IconoReswitch` (la marca de audio completo, con el dibujo real del icono), `InsigniaAudio`,
   `InsigniaDirecto`, `BarraProgreso`, `Entrada` (aparición animada), `Estado`; las filas de Ajustes, `FilaTele`; foco
   con `anilloFoco` (claro y separado, también con esquinas distintas), `escalaFoco`, `focoDeRetorno` y `Retorno`
-  (volver a la tarjeta de la que se salió); `Texto`, `Col` (los colores de `Reswitch.oscuro`), `Grotesk`, `Inter`,
+  (volver a la tarjeta de la que se salió); `LocalPantallaActiva` (solo la pantalla de arriba de la pila atiende
+  Atrás, también mientras la otra se va); `Texto`, `Col` (los colores de `Reswitch.oscuro`), `Grotesk`, `Inter`,
   `reloj()`, `duracionLarga()`, `diaCorto()`, `cifra()`.
 - **Chat de Xtra junto al reproductor (tele y móvil):** qué chat se abre, los datos del VOD que llegan aparte y cómo lo
   mueve el reproductor, en `ChatReproductor.kt`; la tele lo incrusta con `ChatXtra` (`PantallaReproductor.kt`) y el

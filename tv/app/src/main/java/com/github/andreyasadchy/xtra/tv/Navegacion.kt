@@ -71,7 +71,8 @@ fun PilaAnimada(
     // La pila de ahora, también dentro de un gesto que empezó antes de que cambiara.
     val pilaActual by rememberUpdatedState(pila)
     val tele = LocalAjustesTele.current
-    BackHandler(enabled = tele && pila.isNotEmpty()) { atras() }
+    // Con otra pantalla de la tele encima (o yéndose esta), el Atrás no es de aquí.
+    BackHandler(enabled = tele && pila.isNotEmpty() && LocalPantallaActiva.current) { atras() }
     PredictiveBackHandler(enabled = !tele && pila.isNotEmpty()) { eventos ->
         val inicio = pilaActual
         conGesto = inicio

@@ -90,11 +90,18 @@ con el nuestro, `closePlayer` falla por su `findFragmentById(...)!!` (`MainActiv
 archivo de la base, la app se reinicia antes de copiar los ajustes; si solo se elige el de ajustes, la app no se
 reinicia y los ajustes en memoria lo pisan al siguiente cambio; y con un proveedor cuyas direcciones no acaban en
 «.xml» (sin confirmar), el de ajustes se copia encima de la base. *Arreglo:* leer el nombre real de cada archivo,
-ajustes antes que la base, los dos o ninguno, y reiniciar siempre (Revisión, 11).
+ajustes antes que la base, los dos o ninguno, y reiniciar siempre (Revisión, 11). *Hecho (2026-12-12):*
+`RecuperarCopia` (nuestro) sustituye a `restoreSettings`: qué archivo es cuál se mira por dentro (la cabecera de SQLite
+y el `<map>` de las preferencias), no por el nombre; con uno solo, dos iguales o uno ajeno avisa y no toca nada; copia
+los dos junto a los de verdad y luego los pone en su sitio cambiándoles el nombre (no se quedan a medias) y vuelve a abrir la app siempre; con los avisos de directos apagados en la copia, quita su
+tarea. Con su prueba (`RecuperarCopiaTest`) y probado en el móvil virtual: elegida primero la base, se recuperan los dos.
 
 **R15 · La descarga de una versión nueva se corta al salir de la app; al volver, otra consulta a GitHub y otra vez de
 cero** (`ActualizacionSola.kt:151-164`, `:196-204`). Gasta el cupo de GitHub de toda la casa y datos móviles.
 *Arreglo:* recordar la versión encontrada 6 h y que la descarga no dependa de la app abierta (Actualizaciones solas, 15).
+*Hecho (2026-12-12):* lo mirado cuenta en cuanto GitHub contesta, y la versión encontrada se recuerda con su enlace; la
+descarga va aparte de la vigilancia y no se corta al salir (`tocaDescargar`, con su prueba; tras un fallo, a la hora).
+De paso, `teleViendo` ya no retiene la actividad de la tele. Sin probar de punta a punta en un aparato.
 
 **R16 · `MainActivity` (exportada) sigue atendiendo la acción de instalar de Xtra** (`MainActivity.kt:795-809`): otra
 app instalada puede hacer que Reswitch abra, con su identidad, pantallas no exportadas. El daño concreto, sin confirmar.
@@ -141,13 +148,19 @@ herramientas se importan, los `.ps1` se leen, la versión con partes de menos de
 
 **R22 · El estado del servidor se comprueba en dos sitios** (amplía Revisión, 5): `DatosInicio` (cabecera e Inicio) y
 `PantallaAparatos.comprobarServidor` (Ajustes), que en la tele pide el índice otra vez en cada visita y puede decir otra
-cosa. `ARQUITECTURA.md` dice que es uno. *Arreglo:* una sola función; la tele pasa a Ajustes lo del `Modelo` (Revisión, 5).
+cosa. `ARQUITECTURA.md` dice que es uno. *Arreglo:* una sola función; la tele pasa a Ajustes lo del `Modelo` (Revisión, 5). *Hecho (2026-12-12):*
+`servidorDentro` y `servidorTrasFallo` son la única forma de decir cómo está; la tele guarda el `EstadoDelServidor` en
+`DatosInicio.servidor` y su pestaña Ajustes lo enseña sin volver a pedirlo; el indicador de la cabecera sale de
+`ReglasInicio.indicador`, con su prueba.
 
 **R23 · El Inicio pide a Twitch unas 4 consultas por grabación en cada recarga entera, todas a la vez; la tele, además,
 pide los canales seguidos (hasta 5 páginas) una vez por cada grabación que llega** (`DatosInicio.kt:104-126`,
 `TvActivity.kt:59, 126-137`). Con 180 grabaciones, cientos de consultas al abrir; Twitch puede frenarlas y fallar otras
 filas, y la última respuesta pisa a las demás. *Arreglo:* pedir solo lo que falta, con un tope de 4 a la vez, y los
-seguidos una vez (Revisión, 12).
+seguidos una vez (Revisión, 12). *Hecho (2026-12-12):* `ReglasInicio.quePedir` (con su prueba): el vídeo si falta, los
+tramos si no están guardados o, mientras el VOD tiene menos de 48 h (Twitch aún puede silenciar), cada media hora como
+mucho; en directo, todo; recién terminada, todo una vez; lo que falló (un VOD ya borrado), no antes de media hora salvo con «Reintentar». Cuatro grabaciones a la vez, una recarga para la anterior, y los seguidos, una vez por
+recarga entera, cruzados sin pedir nada (`ReglasInicio.canalesSiguiendo`).
 
 **R24 · Más del reproductor (tele y móvil):** recargar en los últimos 15 s manda el vídeo al principio (la regla de
 abrir, aplicada también al recargar, `Reproductor.kt:492`); el motor que se va puede parar el vídeo siguiente si se abre
@@ -189,7 +202,13 @@ guardarla); Atrás durante la animación actúa sobre la pantalla que se va; dos
 el Inicio; el código de entrar con Twitch no caduca; `catch (e: Exception)` que se traga la cancelación; las
 miniaturas de la barra, todas en memoria y sin validar la rejilla de Twitch (división por cero si da 0, sin confirmar);
 el aviso de la portada se decide distinto que en el móvil (`Pantallas.kt:468-490` frente a `ReglasInicio.aviso`).
-*Arreglo:* lo del aviso en `ReglasInicio`; lo demás, uno a uno (Revisión, 12).
+*Arreglo:* lo del aviso en `ReglasInicio`; lo demás, uno a uno (Revisión, 12). *Hecho (2026-12-12):* «Seguir viendo»
+se pone al día cuando el reproductor acaba de guardar (`escucharRecientes` en el `Modelo`); solo la pantalla de arriba
+atiende Atrás (`LocalPantallaActiva`, también en `PilaAnimada`); las tarjetas de directo llevan su fila en la clave; el
+código de twitch.tv/activate se cambia por otro a los 25 min; las consultas de la tele usan `DatosInicio.intento` (la
+cancelación ya no se toma por un fallo); las miniaturas, solo la hoja que se busca y la siguiente (como mucho 4) y una
+rejilla sin sentido no da miniaturas (`VistaPrevia.de`, con su prueba); el aviso en lugar de la portada,
+`ReglasInicio.aviso` para los dos.
 
 **R29 · Más de los Ajustes del móvil:** con la lupa, una fila cambiada no se ve cambiada en la pantalla de debajo
 (`FilasAjustes.kt:290`, cada fila lee su valor una sola vez); entrar o salir de la cuenta desde nuestros Ajustes hace

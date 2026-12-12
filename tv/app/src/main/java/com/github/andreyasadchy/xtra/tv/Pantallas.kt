@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.tv
 
+import android.os.SystemClock
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -178,13 +179,15 @@ fun PantallaPrincipal(m: Modelo) {
                     Texto(texto, tam = 15, peso = 600, color = Col.AcentoTexto, lineas = 1)
                 }
             }
-            when {
-                !m.inicio.servidorConfigurado -> Estado("Sin servidor", Col.Rojo)
-                m.inicio.servidorOk == true && m.inicio.resumenServidor?.bien == false -> Estado(m.inicio.resumenServidor!!.linea, Col.Rojo)
-                m.inicio.servidorOk == true -> Estado("Servidor conectado", Col.Verde)
-                m.inicio.servidorOk == false -> Estado(m.inicio.resumenServidor?.linea ?: "Servidor sin conexión", Col.Rojo)
-                else -> Estado("Conectando…", Col.Texto2)
-            }
+            val indicador = ReglasInicio.indicador(m.inicio.servidorConfigurado, m.inicio.servidorOk, m.inicio.resumenServidor)
+            Estado(
+                indicador.texto,
+                when (indicador.tono) {
+                    ReglasInicio.Tono.BIEN -> Col.Verde
+                    ReglasInicio.Tono.MAL -> Col.Rojo
+                    ReglasInicio.Tono.NEUTRO -> Col.Texto2
+                },
+            )
         }
         CompositionLocalProvider(LocalArriba provides arriba) {
         AnimatedContent(
@@ -325,7 +328,7 @@ private fun TarjetaVod(m: Modelo, v: Video, foco: FocusRequester? = null, conCan
 }
 
 @Composable
-private fun TarjetaDirecto(m: Modelo, d: Directo, foco: FocusRequester? = null, modifier: Modifier = Modifier) {
+private fun TarjetaDirecto(m: Modelo, d: Directo, foco: FocusRequester? = null, modifier: Modifier = Modifier, fila: String = "") {
     TarjetaVideo(
         modifier = modifier,
         titulo = d.titulo.ifBlank { d.canalNombre },
@@ -338,7 +341,8 @@ private fun TarjetaDirecto(m: Modelo, d: Directo, foco: FocusRequester? = null, 
         foco = foco,
         enDirecto = true,
         pie = "${cifra(d.espectadores)} viendo",
-        clave = "directo:" + d.canalLogin,
+        // Con la fila: un canal que sigues puede salir también en Populares, y las dos tarjetas se pelearían el foco al volver.
+        clave = "directo:$fila:" + d.canalLogin,
     )
 }
 
@@ -439,7 +443,7 @@ private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, foco
         }
         if (m.inicio.directosSeguidos.isNotEmpty()) {
             Fila("seguidos", "En directo ahora · canales que sigues") {
-                items(m.inicio.directosSeguidos, key = { "s" + it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem()) }
+                items(m.inicio.directosSeguidos, key = { "s" + it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem(), fila = "seguidos") }
             }
         }
         if (m.inicio.videosSeguidos.isNotEmpty()) {
@@ -449,7 +453,7 @@ private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, foco
         }
         if (m.inicio.directosPopulares.isNotEmpty()) {
             Fila("populares", "Populares ahora en Twitch") {
-                items(m.inicio.directosPopulares, key = { "p" + it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem()) }
+                items(m.inicio.directosPopulares, key = { "p" + it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem(), fila = "populares") }
             }
         }
       }
@@ -468,22 +472,24 @@ private fun Portada(m: Modelo, portada: ReglasInicio.Portada?, foco: FocusReques
     if (portada == null) {
         Box(Modifier.fillMaxWidth().height(220.dp).padding(horizontal = 64.dp), contentAlignment = Alignment.CenterStart) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                when {
-                    !m.inicio.servidorConfigurado -> {
+                val i = m.inicio
+                when (ReglasInicio.aviso(i.usuario != null, false, i.servidorConfigurado, i.servidorOk, i.cargando, tele = true)) {
+                    ReglasInicio.Aviso.SIN_SERVIDOR -> {
                         Texto("Bienvenido a Reswitch", tam = 26, peso = 700, fuente = Grotesk)
                         Texto(AccesoServidor.SIN_CONFIGURAR, tam = 17, color = Col.Texto2)
-                        Boton("Reintentar", { m.inicio.reintentar() }, foco = foco, principal = true, icono = Ico.Reintentar)
+                        Boton("Reintentar", { i.reintentar() }, foco = foco, principal = true, icono = Ico.Reintentar)
                     }
-                    m.inicio.cargando -> Texto("Cargando…", tam = 22, color = Col.Texto2)
-                    m.inicio.servidorOk == false -> {
-                        Texto(m.inicio.resumenServidor?.titulo ?: "No se ha podido conectar con el servidor de grabaciones", tam = 26, peso = 700, fuente = Grotesk)
-                        Texto(m.inicio.resumenServidor?.detalle ?: "Comprueba la conexión a internet de la tele y vuelve a intentarlo.", tam = 17, color = Col.Texto2)
-                        Boton("Reintentar", { m.inicio.reintentar() }, foco = foco, principal = true, icono = Ico.Reintentar)
+                    ReglasInicio.Aviso.CARGANDO -> Texto("Cargando…", tam = 22, color = Col.Texto2)
+                    ReglasInicio.Aviso.FALLO -> {
+                        Texto(i.resumenServidor?.titulo ?: "No se ha podido conectar con el servidor de grabaciones", tam = 26, peso = 700, fuente = Grotesk)
+                        Texto(i.resumenServidor?.detalle ?: "Comprueba la conexión a internet de la tele y vuelve a intentarlo.", tam = 17, color = Col.Texto2)
+                        Boton("Reintentar", { i.reintentar() }, foco = foco, principal = true, icono = Ico.Reintentar)
                     }
-                    else -> {
+                    ReglasInicio.Aviso.VACIO -> {
                         Texto("Todavía no hay grabaciones", tam = 26, peso = 700, fuente = Grotesk)
                         Texto("El servidor grabará el próximo directo en cuanto empiece.", tam = 17, color = Col.Texto2)
                     }
+                    ReglasInicio.Aviso.ENTRAR, null -> Unit
                 }
             }
         }
@@ -621,11 +627,7 @@ fun PantallaJuego(m: Modelo, juego: Juego) {
     val foco = remember { FocusRequester() }
     val retorno = LocalRetorno.current
     LaunchedEffect(juego.id) {
-        directos = try {
-            m.repo.directosDeJuego(juego)
-        } catch (e: Exception) {
-            emptyList()
-        }
+        directos = DatosInicio.intento { m.repo.directosDeJuego(juego) } ?: emptyList()
         delay(80)
         if (retorno?.hayPendiente() != true) pedir(foco)
     }
@@ -680,11 +682,8 @@ private fun Buscar(m: Modelo) {
         }
         buscando = true
         delay(500) // se espera a que se deje de escribir
-        resultados = try {
-            m.repo.buscarCanales(buscado)
-        } catch (e: Exception) {
-            emptyList()
-        }
+        // Salir a mitad (la cancelación) no borra lo que se había encontrado: solo un fallo de verdad (R28).
+        resultados = DatosInicio.intento { m.repo.buscarCanales(buscado) } ?: emptyList()
         // Una búsqueda que falló o no encontró nada se vuelve a pedir la próxima vez.
         m.busqueda = if (resultados.isEmpty()) null else buscado to resultados
         buscando = false
@@ -777,23 +776,12 @@ fun PantallaCanal(m: Modelo, canal: Canal) {
     val retorno = LocalRetorno.current
     LaunchedEffect(canal.login) {
         m.inicio.recargarRecientes()
-        directo = try {
-            m.repo.directoDe(canal.login)
-        } catch (e: Exception) {
-            null
-        }
-        videos = try {
-            m.repo.videosDeCanal(canal)
-        } catch (e: Exception) {
-            emptyList()
-        }
+        // `intento`: un fallo deja la fila vacía; salir de la pantalla (la cancelación) no se toma por un fallo (R28).
+        directo = DatosInicio.intento { m.repo.directoDe(canal.login) }
+        videos = DatosInicio.intento { m.repo.videosDeCanal(canal) } ?: emptyList()
         delay(80)
         if (retorno?.hayPendiente() != true) pedir(foco)
-        clips = try {
-            m.repo.clipsDeCanal(canal)
-        } catch (e: Exception) {
-            emptyList()
-        }
+        clips = DatosInicio.intento { m.repo.clipsDeCanal(canal) } ?: emptyList()
     }
     // `TeleCanal`: el avatar con el nombre a 40 y si emite; debajo, su directo, los anteriores y los clips en filas.
     Column(
@@ -857,6 +845,9 @@ fun PantallaCanal(m: Modelo, canal: Canal) {
 
 // ---------- Inicio de sesión con código ----------
 
+/** Cuánto se usa un código de twitch.tv/activate antes de pedir otro (Twitch los da para 30 minutos). */
+private const val CODIGO_VALE_MS = 25 * 60_000L
+
 @Composable
 fun PantallaSesion(m: Modelo) {
     var codigo by remember { mutableStateOf<String?>(null) }
@@ -865,27 +856,22 @@ fun PantallaSesion(m: Modelo) {
     LaunchedEffect(Unit) {
         delay(50)
         pedir(foco)
-        val par = try {
-            m.repo.pedirCodigo()
-        } catch (e: Exception) {
-            null
-        }
-        if (par == null) {
-            fallo = true
-            return@LaunchedEffect
-        }
-        codigo = par.second
+        // El código de twitch.tv/activate caduca a la media hora: antes de eso se pide otro y se enseña el nuevo (R28).
         while (true) {
-            delay(5000)
-            val hecho = try {
-                m.repo.comprobarCodigo(par.first)
-            } catch (e: Exception) {
-                false
+            val par = DatosInicio.intento { m.repo.pedirCodigo() }
+            if (par == null) {
+                fallo = true
+                return@LaunchedEffect
             }
-            if (hecho) {
-                m.inicio.sesionCambiada()
-                m.volver()
-                break
+            codigo = par.second
+            val hasta = SystemClock.elapsedRealtime() + CODIGO_VALE_MS
+            while (SystemClock.elapsedRealtime() < hasta) {
+                delay(5000)
+                if (DatosInicio.intento { m.repo.comprobarCodigo(par.first) } == true) {
+                    m.inicio.sesionCambiada()
+                    m.volver()
+                    return@LaunchedEffect
+                }
             }
         }
     }
