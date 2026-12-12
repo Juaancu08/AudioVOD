@@ -416,8 +416,10 @@ class Detalles(ConCarpeta):
         self.assertEqual(visto, [0o600, 0o640, 0o644])
         self.assertEqual(r.stat().st_mode & 0o777, 0o644)
 
+    @unittest.skipUnless((SERVIDOR.parent / "tools").is_dir(), "en el servidor solo está servidor/")
     def test_las_herramientas_del_pc_arrancan(self):
-        # Usan el grabador: si se le quita algo que usan, que se note aquí y no al ir a usarlas
+        # Usan el grabador: si se le quita algo que usan, que se note aquí y no al ir a usarlas. En el servidor,
+        # actualizar.sh pasa estas pruebas con solo la carpeta servidor/: allí no están y se salta
         r = subprocess.run([sys.executable, str(SERVIDOR.parent / "tools" / "grabacion_con_hueco.py"), "--help"],
                            capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
         self.assertEqual(r.returncode, 0, r.stderr)

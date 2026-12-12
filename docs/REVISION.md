@@ -51,8 +51,8 @@ basta. *Arreglo:* marcarlo caído solo si el error viene del servidor; si no, re
 **R9 · El grabador deja de guardar hacia las 25–26 h de directo.** La marca de tiempo del audio da la vuelta (33 bits
 en TS, `formatos.py:268`, a las 26,5 h; 32 bits en fMP4 con `tfdt` v0, `:198-199`, a las 24,8 h) y desde ahí cada trozo
 se descarta por «línea de tiempo distinta» (`canal.py`, `Canal.procesar`). Solo en maratones; sin confirmar qué formato da
-Twitch hoy. *Arreglo:* corregir la vuelta, con su prueba (Servidor, 7). *Hecho (2026-12-11, grabador 2.2.0, sin poner
-aún en el servidor):* cada trozo dice cada cuánto da la vuelta su marca y `formatos.desenrollar` la pone donde debería
+Twitch hoy. *Arreglo:* corregir la vuelta, con su prueba (Servidor, 7). *Hecho (2026-12-11, grabador 2.2.0, puesto en
+el servidor el 2026-12-12 con el 2.2.1):* cada trozo dice cada cuánto da la vuelta su marca y `formatos.desenrollar` la pone donde debería
 caer (lo que dice la lista o lo ya grabado); igual en el relleno con el VOD y en el ancla exacta. Pruebas en
 `test_aguante.py` (TS con y sin el tiempo de la lista, fMP4 de 32 bits, reconexión, relleno y ancla tras la vuelta).
 La app ya enmascara la marca a 33 bits al ponerla en el audio, y la extensión solo resta el ancla: las dos valen.
@@ -60,14 +60,14 @@ La app ya enmascara la marca a 33 bits al ponerla en el audio, y la extensión s
 **R10 · Un cambio de formato del audio a mitad de emisión pierde el resto de la grabación.** El `dt` queda fijado en
 `info.json` y todo lo que llega después se descarta, no solo «ese tramo» como dice el aviso (`canal.py`, `Canal.rellenar`).
 Frecuencia sin confirmar. *Arreglo:* con otro formato, abrir una grabación nueva (Servidor, 8). *Hecho (2026-12-11,
-sin poner aún en el servidor):* la de antes se cierra y lo que llega sigue en otra de la misma emisión (carpeta `…-2`,
+puesto en el servidor el 2026-12-12):* la de antes se cierra y lo que llega sigue en otra de la misma emisión (carpeta `…-2`,
 con `sigue_a`, la misma hora, el mismo VOD y la misma ancla), también si el grabador se reinició entre medias; al
 reconectar vuelve a la de su formato. `indice.json` publica solo la primera (en directo mientras se graba cualquier
 parte): la segunda queda guardada, se limpia y se repasa, pero aún no suena (Audio, 20).
 
 **R11 · Con el disco lleno, el grabador no arranca.** `Indice.__init__` escribe `indice.json` sin capturar el fallo
 (`grabaciones.py`, `Indice`); systemd lo relanza cada 10 s y `liberar()`, que haría sitio, nunca llega a correr. *Arreglo:*
-capturarlo para que el bucle libere (Servidor, 9). *Hecho (2026-12-11, sin poner aún en el servidor):* arranca
+capturarlo para que el bucle libere (Servidor, 9). *Hecho (2026-12-11, puesto en el servidor el 2026-12-12):* arranca
 aunque no pueda escribir, lo que quedó en directo cuenta como terminado para poder borrarlo, el bucle libera antes de
 limpiar y `limpiar` solo escribe si borra; lo escrito a medias se borra (`disco.py`, y al arrancar los restos de un
 apagado brusco). Con su prueba, también del bucle entero (`main`) con el disco lleno.
@@ -237,7 +237,7 @@ sin canales, bucle de reinicios; se pide `videos/None` al buscar el ancla exacta
 `info.json`; hasta 2 min sin audio con fallos 5xx antes de reconectar; cuatro escrituras atómicas distintas; volver
 atrás no deshace lo nuevo de una actualización (y el comentario de `actualizar.sh:151` lo dice al revés); textos viejos
 («secreto SERVIDOR»). *Arreglo:* uno a uno, con prueba los de la puerta y el ancla (Servidor, 10). *Hecho
-(2026-12-11, grabador 2.2.0 y puerta 1.0.1, sin poner aún en el servidor):* la puerta solo apunta la marca de
+(2026-12-11, grabador 2.2.0 y puerta 1.0.1, puestos en el servidor el 2026-12-12):* la puerta solo apunta la marca de
 `cuentas.json` si lo ha leído, y las cuentas se escriben con sus permisos puestos antes del cambio; sin canales en
 `config.json` el grabador sigue en marcha; el VOD y el relleno leen y escriben siempre en la grabación viva; un relleno
 a la vez por carpeta; la lista del directo pide otra dirección tras 3 fallos o 20 s; una sola escritura atómica

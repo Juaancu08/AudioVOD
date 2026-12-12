@@ -7,21 +7,44 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## 0.5.1 · 2026-12-12 · Seguir viendo con el último minuto y muchos arreglos
+
+- **Seguir viendo:** un vídeo al que le queda menos de 1 minuto cuenta como visto. Sale de «Seguir viendo» (lo vieras
+  en este aparato o en otro) y, al abrirlo, empieza desde el principio. Igual en la tele y el móvil.
+- **El audio:** una pausa sigue en pausa al cruzar un tramo, cambiar el audio o bloquear la pantalla; «Apagar a una
+  hora» ya no hace que el vídeo vuelva a sonar desde el principio; un corte de red vuelve al mismo punto en vez de
+  pasarse al audio de Twitch; abrir un VOD ya no espera al servidor si está caído.
+- **Móvil:** la barra y la velocidad de la notificación van con el reproductor de Reswitch; si Android cierra la app,
+  el vídeo vuelve por donde iba (y en pausa si lo estaba); cambiar el modo oscuro ya no lo pausa.
+- **Tele:** el Inicio carga antes y pide mucho menos a Twitch; «Seguir viendo» dice por dónde ibas nada más volver de
+  un vídeo; la cabecera y Ajustes dicen lo mismo del servidor.
+- **Actualizaciones y copias:** una instalación que falla ya no deja la app sin actualizarse; la versión nueva se
+  descarga sin volver a preguntar a GitHub; recuperar una copia de seguridad recupera los ajustes y la base, o nada con
+  un aviso; el permiso de tu servidor no sale del aparato en las copias.
+- **Chrome:** la extensión ya no gasta el límite de entradas de la casa con un permiso rechazado; al pasar a otro VOD
+  ya no suena un momento el anterior; a 1,5× o 2× la grabación no suena aguda; se pone al día solo con Chrome cerrado.
+
+## Grabador 2.2.1 en el servidor · 2026-12-12
+
+- Puestos en el servidor el grabador 2.2.1 (con lo del 2.2.0: maratones de más de 26 h, cambio de formato del audio,
+  disco lleno y R30) y la puerta 1.0.1, sin directo y con `actualizar.sh`. La prueba de las herramientas del PC se
+  salta allí, donde solo está `servidor/` (paraba la actualización).
+
 ## Lote «El último minuto» · 2026-12-12 (Revisión 18; R32)
 
 - Un vídeo al que le queda menos de 1 minuto cuenta como visto: se abre desde el principio (antes, solo con menos de
   15 s), también con el reproductor de Xtra, y sale de «Seguir viendo», lo vieras en este aparato o en otro. Una sola
-  regla en la tele y el móvil, con su prueba. Sin publicar.
+  regla en la tele y el móvil, con su prueba. En la 0.5.1.
 
 ## Lote «Limpieza», 7c · 2026-12-12 (Más adelante 1; R3)
 
 - El grabador (2.2.1), partido solo moviendo código: `grabador.py` (configuración, canales en marcha y bucle principal),
   `canal.py` (cada canal: grabar, buscar el VOD y rellenar), `grabaciones.py` (el índice y cada grabación) y `red.py`
   (lo que se pide a Twitch). `actualizar.sh` copia los archivos nuevos; sus pruebas, las dos herramientas que lo usan y
-  `tools/grabacion_con_hueco.py` apuntan al archivo nuevo de cada cosa. Solo en el repositorio: no está en el servidor.
+  `tools/grabacion_con_hueco.py` apuntan al archivo nuevo de cada cosa. Puesto en el servidor el 2026-12-12.
 - Se quedan enteros, con el porqué en `docs/REVISION.md` (R3): `content.js`, `Reproductor.kt`, `CatalogoAjustes.kt` y
   el `Repositorio` de `Datos.kt`.
-- Comprobado con el check y las 124 pruebas del grabador, las mismas que antes. Sin publicar.
+- Comprobado con el check y las 124 pruebas del grabador, las mismas que antes.
 
 ## Lote «Limpieza», 7b · 2026-12-12 (Más adelante 1; R3)
 
@@ -41,7 +64,7 @@ la instala.
 - Una sola forma de cada cosa: pedir el foco, el modo combinado del audio, el nombre de una calidad y el tema de Xtra;
   la cara del reproductor del móvil ya solo pinta. Las dos reglas de «cerca del final» esperan la pregunta 15.
 - `ARQUITECTURA.md`, `HERRAMIENTAS.md` y `tv/AUDIOVOD.md` dicen lo que hay; del `LEEME.md`, corregido lo falso.
-- Comprobado con el check y una pasada por la tele y el móvil virtuales (abrir, Inicio, un VOD y Ajustes). Sin publicar.
+- Comprobado con el check y una pasada por la tele y el móvil virtuales (abrir, Inicio, un VOD y Ajustes).
 
 ## Lote «Lo medio de la tele y el móvil», 6b · 2026-12-12 (Audio 17, Revisión 13 y 14; R24, R25 y R29)
 
@@ -93,7 +116,7 @@ la instala.
   correos y el nombre del equipo, también en lo preparado con `git add`; MAL sin `privado/`. Además importa las
   herramientas, lee los `.ps1`, no toma un fallo de git por «nada» y mira el paquete del APK (R21).
 - `vod_1440` vuelve a arrancar y pasa la sesión de Twitch a streamlink en un archivo temporal, con la misma función
-  que el grabador (`conf_sesion`, sin cambio para el servidor: va en el grabador 2.2.0, aún sin poner); los scripts de
+  que el grabador (`conf_sesion`, sin cambio para el servidor: va en el grabador 2.2.0, puesto con el 2.2.1); los scripts de
   los secretos de GitHub copian sin el historial del portapapeles (R27).
 
 ## Lote «El grabador» · 2026-12-11 (Servidor 7 a 10; R9, R10, R11, R30 y parte de R32)
@@ -105,8 +128,8 @@ la instala.
 - Con el disco lleno, el grabador arranca igual y borra lo más antiguo para hacer sitio (R11).
 - Los detalles del grabador y la puerta (R30): quitar una cuenta vale siempre, sin canales sigue en marcha, la lista
   del directo pide otra dirección a los 3 fallos o 20 s, una sola escritura atómica (`disco.py`) y volver atrás para la
-  puerta si la trajo la actualización. Fuera `--servir` del grabador y de `grabacion_con_hueco.py` (R32). Grabador 2.2.0 y puerta 1.0.1, sin poner aún en el
-  servidor.
+  puerta si la trajo la actualización. Fuera `--servir` del grabador y de `grabacion_con_hueco.py` (R32). Grabador 2.2.0 y puerta 1.0.1, puestos en el
+  servidor el 2026-12-12 con el 2.2.1.
 
 ## Lote «La app que se cae o no se actualiza, y lo privado» · 2026-12-11 (Actualizaciones solas 14 y 16, Revisión 2, 6 y 9; R12, R13, R16, R17 y R19)
 

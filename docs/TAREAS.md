@@ -283,8 +283,8 @@ las capturas viejas. Para ti: Actualizaciones solas 14 y Revisión 2. Lo siguien
 
 **Lote «El grabador» (2026-12-11, el lote 3 de la pregunta 13; Servidor 7 a 10):** el grabador sigue guardando tras
 26 h de directo, con un cambio de formato del audio sigue en una grabación aparte, arranca con el disco lleno para
-hacer sitio, y los detalles del grabador y la puerta (R30): grabador 2.2.0 y puerta 1.0.1. Ponerlos en el servidor es
-un paso aparte, con tu sí y sin directo. Lo siguiente: el lote 4 de la pregunta 13.
+hacer sitio, y los detalles del grabador y la puerta (R30): grabador 2.2.0 y puerta 1.0.1, puestos en el servidor el
+2026-12-12 con el 2.2.1. Lo siguiente: el lote 4 de la pregunta 13.
 
 **Lote «La publicación y el check» (2026-12-12, el lote 4 de la pregunta 13; Revisión 7, 8 y 10):** GitHub publica en
 tres pasos (pruebas, compilar con la firma sin poder escribir y publicar sin la firma), con sus piezas fijadas y solo
@@ -320,11 +320,14 @@ se podían partir sin reescribir: `CaraMovil.kt`, `Pantallas.kt`, `PantallaRepro
 modelos de `Datos.kt`. Nada cambia de lo que ves.
 
 **Lote «Limpieza», 7c (2026-12-12, Más adelante 1):** `grabador.py` partido, solo moviendo, en `canal.py`,
-`grabaciones.py` y `red.py` (grabador 2.2.1, solo en el repositorio: ponerlo en el servidor espera tu sí). `content.js`,
+`grabaciones.py` y `red.py` (grabador 2.2.1, puesto en el servidor el 2026-12-12). `content.js`,
 `Reproductor.kt`, `CatalogoAjustes.kt` y el `Repositorio` se quedan enteros (R3). Nada cambia de lo que ves.
 
 **Lote «El último minuto» (2026-12-12, Revisión 18, tu respuesta a la pregunta 15):** un vídeo al que le queda menos
 de 1 minuto cuenta como visto en todo, en la tele y el móvil, con una sola regla. Para ti: Revisión 18.
+
+**Publicada la 0.5.1 (2026-12-12)**, con los lotes de la revisión y el último minuto; el grabador 2.2.1 y la puerta
+1.0.1, puestos en el servidor el mismo día.
 
 **Espera por ti.**
 
@@ -1232,7 +1235,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > «Medir los saltos».
 - [~] Servidor · La grabación sigue guardando tras 25 h de directo (R9, grave en maratones)
   > Hecho cuando el grabador corrige la vuelta de la marca de tiempo (TS y fMP4), con su prueba con muestras que la dan.
-  > Ponerlo en el servidor, con tu sí y sin directo (grabador 2.2.0; sus pruebas, en `test_aguante.py`). Para ti,
+  > Puesto en el servidor el 2026-12-12 (grabador 2.2.1; sus pruebas, en `test_aguante.py`). Para ti,
   > cuando haya un maratón de más de 26 h: su VOD suena con «Audio completo» también pasadas las 26 h (cuando puedas).
 - [~] Servidor · Un cambio de formato del audio no pierde el resto de la emisión (R10, grave si pasa)
   > Hecho cuando, con otro formato, el grabador abre una grabación nueva y sigue guardando, con su prueba, y está puesto
