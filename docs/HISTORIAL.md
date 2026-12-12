@@ -7,6 +7,16 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «Limpieza», 7a · 2026-12-12 (Revisión 15 y 16; R32 y R33)
+
+- Fuera lo que no usaba nadie (dos funciones del foco de la tele, un icono, un texto que solo usaban las pruebas y
+  `fonttools`) y, solo en el repositorio, la ruta vieja del servidor con la clave (`--quitar-lo-viejo`), quitada del
+  servidor al publicar la 0.4.0.
+- Una sola forma de cada cosa: pedir el foco, el modo combinado del audio, el nombre de una calidad y el tema de Xtra;
+  la cara del reproductor del móvil ya solo pinta. Las dos reglas de «cerca del final» esperan la pregunta 15.
+- `ARQUITECTURA.md`, `HERRAMIENTAS.md` y `tv/AUDIOVOD.md` dicen lo que hay; del `LEEME.md`, corregido lo falso.
+- Comprobado con el check y una pasada por la tele y el móvil virtuales (abrir, Inicio, un VOD y Ajustes). Sin publicar.
+
 ## Lote «Lo medio de la tele y el móvil», 6b · 2026-12-12 (Audio 17, Revisión 13 y 14; R24, R25 y R29)
 
 - La barra y la velocidad de la notificación del móvil pasan por el reproductor de Reswitch, como sus saltos (el chat

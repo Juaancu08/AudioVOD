@@ -310,6 +310,11 @@ oscuro no lo pausa, la ventana flotante solo sale con el reproductor grande, la 
 día, cambiar de cuenta vuelve a empezar la app y la copia lleva «Audio de mi servidor». Para ti: Audio 17, Revisión 13
 y 14. Lo siguiente: el lote 7 de la pregunta 13.
 
+**Lote «Limpieza», 7a (2026-12-12, el lote 7 de la pregunta 13, partido en dos; Revisión 15 y 16):** fuera el código
+que no usa nadie y las dos formas de lo mismo de R32, y `ARQUITECTURA.md`, `HERRAMIENTAS.md` y `tv/AUDIOVOD.md` dicen lo
+que hay; del `LEEME.md`, solo lo que era falso (la pregunta 3 sigue esperando). Nada cambia de lo que ves: no hay nada
+que probar a mano. Para ti, la pregunta 15 (Revisión 18). Lo siguiente, 7b: partir los archivos grandes (Más adelante 1).
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -439,6 +444,10 @@ y 14. Lo siguiente: el lote 7 de la pregunta 13.
        faltan (Pruebas 7) van con cada lote.
 14. Contestada el 2026-12-12 («sí, bórralas también de la historia»): las capturas viejas (Revisión 6) ya no están
     en la historia de GitHub. Lo que GitHub aún guarda de antes, en Revisión 17.
+15. (Revisión 18) Un vídeo que dejaste casi al final: hoy, si quedaban menos de 15 s, al abrirlo empieza desde el
+    principio; si quedaban entre 15 s y 1 min, sigue ahí, aunque «Seguir viendo» ya lo enseña como sin empezar. Mi
+    recomendación: el último minuto en todo (lo mismo que hace Twitch), para que «Seguir viendo» y el vídeo digan lo
+    mismo. ¿Lo pongo así?
 
 **A saber.** La comprobación va con `powershell -File tools/check.ps1`: compila, mira la sintaxis y pasa las pruebas
 automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
@@ -1225,6 +1234,9 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 - [~] Servidor · Los detalles del grabador y la puerta (R30)
   > Hecho cuando cada caso de R30 en `docs/REVISION.md` está arreglado; quitar una cuenta vale siempre, con su prueba,
   > y está puesto en el servidor (grabador 2.2.0, puerta 1.0.1).
+- [ ] Servidor · Borrar del servidor la copia de lo viejo (`/opt/audio-vod/lo-viejo`), con tu sí y sin directo
+  > `--quitar-lo-viejo` guardó ahí la clave vieja y el Caddyfile de antes para poder volver; la orden ya no existe (lote
+  > 7a). Hecho cuando la carpeta ya no está y el servidor sigue respondiendo (`actualizar.sh --comprobar`).
 
 ## Pruebas
 
@@ -1339,15 +1351,21 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > desde la lupa sale cambiada debajo. Sin ver el cambio de cuenta (pide tu sesión de Twitch). Para ti, en el móvil
   > (cuando puedas): en Ajustes, sal de tu cuenta de Twitch y vuelve a entrar: la app vuelve a empezar, sin nada de la
   > cuenta de antes en Siguiendo.
-- [ ] Interno · Fuera el código muerto y las dos formas de lo mismo de la revisión (R32)
+- [x] Interno · Fuera el código muerto y las dos formas de lo mismo de la revisión (R32)
   > Al tocar cada parte. Hecho cuando no queda nada de R32.
-- [ ] Interno · Los documentos dicen lo que hay (R33)
+  > Hecho en el lote 7a (`docs/REVISION.md`, R32), con sus pruebas. `VersionNueva.cancelar` no era código muerto (es el
+  > botón «Cancelar» de la descarga) y se queda. Las dos reglas de «cerca del final» cambian lo que ves: en Revisión 18.
+- [x] Interno · Los documentos dicen lo que hay (R33)
   > Hecho cuando `ARQUITECTURA.md` y `HERRAMIENTAS.md` no tienen nada de R33.
+  > Hecho en el lote 7a; del `LEEME.md`, solo lo falso (lo de Google Cloud espera la pregunta 3).
 - [ ] PC · Pedir al soporte de GitHub que borre los commits viejos con las capturas
   > GitHub guarda un tiempo los commits de antes de reescribir la historia: quien tenga su número aún puede abrirlos.
   > Hecho cuando GitHub contesta que los ha borrado. Para ti (cuando puedas): en support.github.com/contact, con tu
   > sesión, pide que borren de Mvrex/Reswitch esos commits y sus vistas en caché. Los pasos y la lista de commits están
   > en `privado/soporte-github-capturas.md` (no va a git).
+- [ ] Tele y móvil · Una sola regla de «cerca del final» (R32, espera la pregunta 15)
+  > Hoy, al abrir un vídeo, lo guardado en sus últimos 15 s empieza desde el principio, pero «Seguir viendo» y lo que se
+  > manda a Twitch usan el último minuto. Hecho cuando hay una sola regla, la que elijas, con su prueba.
 
 ## Funciones de Xtra en la tele
 

@@ -24,6 +24,7 @@ import androidx.lifecycle.withStarted
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.hls.playlist.HlsMultivariantPlaylist
 import androidx.media3.exoplayer.hls.playlist.HlsPlaylistParser
+import androidx.media3.ui.AspectRatioFrameLayout
 import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.model.VideoQuality
 import com.github.andreyasadchy.xtra.model.ui.Game
@@ -399,13 +400,33 @@ class AccionesMovil(private val f: ReproductorMovil) {
         ctx.prefs().edit { putBoolean(C.KEY_CHAT_BAR_VISIBLE, cajaDelChat) }
     }
 
+    // ----- Lo que la cara lee y guarda en Ajustes (la cara solo pinta) -----
+
+    /** «Forma de la imagen», guardada como la guardaba Xtra. */
+    val forma: Int get() = ctx.prefs().getInt(C.ASPECT_RATIO_LANDSCAPE, AspectRatioFrameLayout.RESIZE_MODE_FIT)
+
+    /** La forma siguiente a [actual] (las cinco de Xtra, en rueda), ya guardada. */
+    fun siguienteForma(actual: Int): Int {
+        val nueva = (actual + 1).let { if (it < 5) it else 0 }
+        ctx.prefs().edit { putInt(C.ASPECT_RATIO_LANDSCAPE, nueva) }
+        return nueva
+    }
+
+    /** «Dos toques abren el chat» de Ajustes. */
+    val chatConDosToques: Boolean get() = leer(C.PLAYER_DOUBLE_TAP, true)
+
     // ----- «Apagar a una hora» (el de Xtra: la actividad lo lleva y, sonando fuera, el servicio) -----
+
+    /** El reloj de Xtra si así se eligió en Ajustes ([conReloj]); si no, nuestro diálogo ([dialogo]). */
+    fun abrirTemporizador(dialogo: () -> Unit) {
+        if (conReloj) abrirReloj() else dialogo()
+    }
 
     /** Lo que falta para que se pare, o null si no está puesto. */
     fun quedaMs(): Long? = (f.activity as? MainActivity)?.getSleepTimerTimeLeft()?.takeIf { it > 0 }
 
     /** «Elegir la hora con un reloj» de Ajustes: entonces, el reloj de Material de Xtra en lugar de nuestro diálogo. */
-    val conReloj: Boolean get() = leer(C.SLEEP_TIMER_USE_TIME_PICKER, false)
+    private val conReloj: Boolean get() = leer(C.SLEEP_TIMER_USE_TIME_PICKER, false)
 
     /** Lo último que se eligió, en minutos (el de Xtra; 30 si nunca, como la lámina). */
     val ultimoMinutos: Int get() = ctx.prefs().getInt(C.SLEEP_TIMER_MINUTES, 30)

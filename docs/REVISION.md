@@ -266,11 +266,24 @@ Ajustes; `fonttools` en `requisitos.txt` sin usar. *Arreglo:* al tocar cada part
 (2026-12-11):* fuera `grabador.py --servir` (los documentos apuntan a `tools/puerta_local.py`), y `primera_marca` ya
 no es un segundo camino (usa `audio_de_trozo`); fuera también `tools/grabacion_con_hueco.py --servir`, con una
 prueba de que la herramienta arranca.
+*Hecho (lote 7a, 2026-12-12):* fuera la ruta vieja con la clave de `comun.sh` y `actualizar.sh` (`--quitar-lo-viejo` y
+`--volver-lo-viejo`; solo en el repositorio: el servidor ya no la tiene desde que se publicó la 0.4.0, y la prueba vigila que no
+vuelva aunque quede el archivo de la clave), `escalaFoco`, `anilloFoco(Boolean)`, `Ico.Enlace`, `AVISO_SIN_SERVIDOR`
+(el texto, en la prueba) y `fonttools`. Las cinco copias de pedir el foco son `pedirFoco`/`intentarFoco`; el modo
+combinado pide sus trozos a `AudioServidor.fabricaTrozos`; el nombre de una calidad, `nombreCalidad`; el tema de Xtra lo elige solo
+`applyTheme` (también en `AjustesActivity`); y `CaraMovil` pide a `AccionesMovil` lo que lee y guarda en Ajustes.
+`VersionNueva.cancelar` se queda: lo usa el botón «Cancelar» de la descarga (la revisión no vio el `::cancelar`). Las
+dos reglas de «cerca del final» siguen: juntarlas cambia cuándo un vídeo se abre desde el principio, y eso lo decides tú
+(pregunta 15; Revisión, 18).
 
 **R33 · Documentos que no dicen lo que hay:** `ARQUITECTURA.md` (el móvil «reutilizará» `AjustesReproductor` y ya lo
 usa; la fila de Ajustes de la tele; `DialogoAjustes`; la fila de la extensión en «Dónde va lo nuevo» sin `fondo.js`,
 `servidor.js`, `logica.js`, `listas.js` ni `reproductor.js`; `vod_1440` dada por buena), `HERRAMIENTAS.md` (servir sin
-la puerta) y `LEEME.md` (R4). *Arreglo:* reescribirlos (Revisión, 16).
+la puerta) y `LEEME.md` (R4). *Arreglo:* reescribirlos (Revisión, 16). *Hecho (lote 7a, 2026-12-12):* lo que quedaba
+de `ARQUITECTURA.md` (el móvil ya usa `AjustesReproductor`, `DialogoAjustes` en `FilasAjustes.kt`, la ruta vieja) y de
+`HERRAMIENTAS.md` (la ruta vieja), y `tv/AUDIOVOD.md` al día con lo de R32. Del `LEEME.md`, solo lo falso (la dirección
+con la clave, «Probar conexión», la dirección a mano y el ajuste fino); reescribirlo para Google Cloud espera la
+pregunta 3 (Documentación, 1).
 
 ## Lo que ya se sabía
 
@@ -341,9 +354,8 @@ bits). Lo que falta es avisar cuando algo va mal. Las mejoras, de más a menos �
   desde la parte interna de la extensión y quitar el `*` de CORS.
   *En parte (2026-12-08):* la ruta nueva `/audio/` del servidor va sin CORS abierto y con el permiso de cada aparato
   (la puerta); la extensión lo pide todo desde `fondo.js` (2b-2a): la página no ve dirección, permiso ni peticiones.
-  *Preparado (2c-1):* la ruta vieja con la clave convive mientras exista `/etc/audio-vod/clave`; la quita
-  `actualizar.sh --quitar-lo-viejo` (con DuckDNS) al publicar la versión que trae la dirección dentro, y comprueba que
-  da 404.
+  *Hecho:* la ruta vieja con la clave se quitó del servidor al publicar la 0.4.0 (con `--quitar-lo-viejo`, una orden
+  que ya no existe desde el lote 7a, R32).
 - **S10 · Detalles**: forzar a disco antes de renombrar (`:366-370`), no pisar un `info.json` roto (`:450-462`), caché
   larga de los `.aac`, compresión y cabeceras de seguridad en Caddy, la clave de Twitch fuera de la línea de órdenes.
   *Hecho (2026-12-08):* todo lo de la lista; la sesión de Twitch va en un archivo temporal de solo el grabador.

@@ -100,10 +100,9 @@ EOF
 
 # El Caddyfile del grabador, a la salida estándar
 caddyfile() {
-  local lista carpeta clave=""
+  local lista carpeta
   lista="$(dominios | paste -sd, - | sed 's/,/, /g')"
   carpeta="$(datos)"
-  [[ -s "$ETC/clave" ]] && clave="$(tr -d '[:space:]' < "$ETC/clave")"
   [[ -n "$lista" ]] || { echo "No hay ningún dominio en $ETC/dominios" >&2; return 1; }
   cat <<EOF
 # audio-vod: lo escriben instalar.sh y actualizar.sh a partir de $ETC/dominios. No se edita a mano.
@@ -145,24 +144,6 @@ $lista {
 			file_server
 		}
 	}
-EOF
-  # La dirección vieja con la clave, para los aparatos de antes de entrar con Twitch: mientras exista $ETC/clave. Se
-  # quita con «actualizar.sh --quitar-lo-viejo», al publicar la versión que trae la dirección dentro.
-  if [[ -n "$clave" ]]; then
-    cat <<EOF
-	# Lo viejo: las grabaciones con la clave (se quita con actualizar.sh --quitar-lo-viejo)
-	handle_path /$clave/* {
-		root * $carpeta
-		header Access-Control-Allow-Origin "*"
-		@trozos path *.aac
-		@listas not path *.aac
-		header @trozos Cache-Control "public, max-age=31536000, immutable"
-		header @listas Cache-Control "no-cache"
-		file_server
-	}
-EOF
-  fi
-  cat <<EOF
 	handle {
 		respond 404
 	}
@@ -258,17 +239,6 @@ comprobar_puesta() {
   # La puerta, por Caddy: la lista de aparatos sin permiso también es 401
   if r="$(pedir_aqui "$d" /aparatos | cabeceras_bien 401)"; then echo "    /aparatos sin permiso: 401"
   else echo "    /aparatos sin permiso: $r" >&2; fallos=1; fi
-  # La dirección vieja con la clave: sigue sirviendo mientras exista $ETC/clave; quitada (su clave, en $CLAVE_QUITADA),
-  # da 404
-  if [[ -s "$ETC/clave" ]]; then
-    if r="$(pedir_aqui "$d" "/$(tr -d '[:space:]' < "$ETC/clave")/indice.json" | cabeceras_bien 200)"; then
-      echo "    la dirección vieja con la clave: sigue sirviendo"
-    else echo "    la dirección vieja con la clave: $r" >&2; fallos=1; fi
-  elif [[ -n "${CLAVE_QUITADA:-}" ]]; then
-    if r="$(pedir_aqui "$d" "/$CLAVE_QUITADA/indice.json" | cabeceras_bien 404)"; then
-      echo "    la dirección vieja con la clave: 404"
-    else echo "    la dirección vieja con la clave: $r" >&2; fallos=1; fi
-  fi
   return "$fallos"
 }
 

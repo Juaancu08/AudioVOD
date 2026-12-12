@@ -105,19 +105,8 @@ private val pestanas = listOf(
     Pestana("Ajustes", Ico.Tuerca),
 )
 
-/** Da el foco del mando a un elemento; reintenta unas cuantas veces por si la pantalla aún se está montando. */
-private suspend fun pedir(fr: FocusRequester): Boolean {
-    repeat(8) {
-        val hecho = try {
-            fr.requestFocus()
-        } catch (e: IllegalStateException) {
-            false
-        }
-        if (hecho) return true
-        delay(60)
-    }
-    return false
-}
+/** Lo que reintentan las pestañas y las pantallas de la tele al dar el foco ([pedirFoco]), primero sin esperar. */
+private const val VECES_FOCO = 8
 
 // ---------- Pantalla principal: barra superior y pestañas ----------
 
@@ -137,11 +126,11 @@ fun PantallaPrincipal(m: Modelo) {
             delay(3000)
             if (retorno.hayPendiente()) {
                 retorno.hecho()
-                pedir(focosPestana[m.pestana])
+                pedirFoco(focosPestana[m.pestana], VECES_FOCO, 60, esperarAntes = false)
             }
         } else {
             delay(50)
-            pedir(focosPestana[m.pestana])
+            pedirFoco(focosPestana[m.pestana], VECES_FOCO, 60, esperarAntes = false)
         }
     }
 
@@ -388,7 +377,7 @@ private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, foco
     LaunchedEffect(video != null) {
         if (video != null && focoPendiente) {
             delay(80)
-            pedir(foco)
+            pedirFoco(foco, VECES_FOCO, 60, esperarAntes = false)
             focoHecho()
         }
     }
@@ -629,7 +618,7 @@ fun PantallaJuego(m: Modelo, juego: Juego) {
     LaunchedEffect(juego.id) {
         directos = DatosInicio.intento { m.repo.directosDeJuego(juego) } ?: emptyList()
         delay(80)
-        if (retorno?.hayPendiente() != true) pedir(foco)
+        if (retorno?.hayPendiente() != true) pedirFoco(foco, VECES_FOCO, 60, esperarAntes = false)
     }
     // `TeleCategoria`: la carátula pequeña con el nombre a 40 y, debajo, sus directos en una rejilla de cuatro.
     Column(
@@ -780,7 +769,7 @@ fun PantallaCanal(m: Modelo, canal: Canal) {
         directo = DatosInicio.intento { m.repo.directoDe(canal.login) }
         videos = DatosInicio.intento { m.repo.videosDeCanal(canal) } ?: emptyList()
         delay(80)
-        if (retorno?.hayPendiente() != true) pedir(foco)
+        if (retorno?.hayPendiente() != true) pedirFoco(foco, VECES_FOCO, 60, esperarAntes = false)
         clips = DatosInicio.intento { m.repo.clipsDeCanal(canal) } ?: emptyList()
     }
     // `TeleCanal`: el avatar con el nombre a 40 y si emite; debajo, su directo, los anteriores y los clips en filas.
@@ -855,7 +844,7 @@ fun PantallaSesion(m: Modelo) {
     val foco = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         delay(50)
-        pedir(foco)
+        pedirFoco(foco, VECES_FOCO, 60, esperarAntes = false)
         // El código de twitch.tv/activate caduca a la media hora: antes de eso se pide otro y se enseña el nuevo (R28).
         while (true) {
             val par = DatosInicio.intento { m.repo.pedirCodigo() }

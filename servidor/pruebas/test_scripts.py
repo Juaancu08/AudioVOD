@@ -51,7 +51,6 @@ class Comun(unittest.TestCase):
         py = self.dir / "bin" / "python3"
         py.write_text('#!/bin/sh\nexec "%s" "$@"\n' % Path(sys.executable).as_posix(), newline="\n")
         py.chmod(0o755)
-        (self.dir / "etc" / "clave").write_text("0123abcd\n")
         (self.dir / "etc" / "config.json").write_text(json.dumps({"carpeta": (self.dir / "datos").as_posix()}))
 
     def bash(self, orden, **mas):
@@ -90,20 +89,17 @@ class Comun(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         c = r.stdout
         self.assertIn("viejo.duckdns.org, nuevo.org {", c)
-        # Mientras haya clave, la dirección vieja sigue sirviendo (los aparatos de antes), después de /audio/
-        self.assertIn("handle_path /0123abcd/* {", c)
-        self.assertLess(c.index("handle_path /audio/*"), c.index("handle_path /0123abcd/*"))
-        self.assertLess(c.index("handle_path /0123abcd/*"), c.index("respond 404"))
         self.assertIn("root * %s" % (self.dir / "datos").as_posix(), c)
         self.assertIn('header @trozos Cache-Control "private, max-age=31536000, immutable"', c)
         self.assertIn('header @listas Cache-Control "no-cache"', c)
         self.assertIn("respond 404", c)
         self.assertNotIn("browse", c)
 
-    def test_sin_clave_no_queda_nada_viejo(self):
-        # Tras --quitar-lo-viejo: ni la dirección con la clave, ni CORS abierto, ni caché pública (S9)
+    def test_nada_de_la_direccion_vieja_con_la_clave(self):
+        # Quitada del servidor al publicar la 0.4.0 (R32): aunque quedara el archivo de la clave, ni la dirección con la clave,
+        # ni CORS abierto, ni caché pública (S9)
         (self.dir / "etc" / "dominios").write_text("nuevo.org\n")
-        (self.dir / "etc" / "clave").unlink()
+        (self.dir / "etc" / "clave").write_text("0123abcd\n")
         r = self.bash("caddyfile")
         self.assertEqual(r.returncode, 0, r.stderr)
         c = r.stdout

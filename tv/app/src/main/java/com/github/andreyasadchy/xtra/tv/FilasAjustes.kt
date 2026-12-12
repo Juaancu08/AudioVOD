@@ -391,7 +391,7 @@ fun FilaNumero(a: Numero, forma: ListItemShapes, alCambiar: (String) -> Unit = {
             onDismissRequest = { abierto = false },
             title = { Text(a.titulo) },
             text = {
-                LaunchedEffect(Unit) { foco.requestFocus() }
+                LaunchedEffect(Unit) { intentarFoco(foco) }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     a.explicacion?.let { Text(it) }
                     OutlinedTextField(
@@ -448,7 +448,7 @@ fun FilaVelocidades(a: Velocidades, forma: ListItemShapes, alCambiar: () -> Unit
             onDismissRequest = { abierto = false },
             title = { Text(a.titulo) },
             text = {
-                LaunchedEffect(Unit) { foco.requestFocus() }
+                LaunchedEffect(Unit) { intentarFoco(foco) }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Una por línea. 1 es la velocidad normal.")
                     OutlinedTextField(

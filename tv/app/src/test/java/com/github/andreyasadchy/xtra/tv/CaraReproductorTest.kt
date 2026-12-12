@@ -124,7 +124,7 @@ class CaraReproductorTest {
     @Test
     fun laCaidaDelServidorSeAvisaOchoSegundos() {
         val a = CaraReproductor.avisoSinServidor()
-        assertEquals(AVISO_SIN_SERVIDOR, a.texto)
+        assertEquals("Sin conexión con tu servidor: suena el audio de Twitch", a.texto)
         assertEquals(8000L, a.ms)
         // Otra caída con el aviso puesto es otro aviso: la pantalla vuelve a contar sus 8 s.
         assertTrue(a !== CaraReproductor.avisoSinServidor())
@@ -173,7 +173,7 @@ class CaraReproductorTest {
         val caido = CaraReproductor.avisoSinServidor()
         assertEquals("Sin conexión con tu servidor", caido.principal)
         assertEquals("suena el audio de Twitch", caido.detalle)
-        assertEquals(AVISO_SIN_SERVIDOR, caido.texto)
+        assertEquals("Sin conexión con tu servidor: suena el audio de Twitch", caido.texto)
     }
 
     @Test

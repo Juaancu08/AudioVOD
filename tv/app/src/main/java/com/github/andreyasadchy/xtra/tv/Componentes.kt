@@ -85,9 +85,6 @@ object Teclas {
 fun Modifier.anilloFoco(intensidad: Float, radio: Dp, grueso: Dp = 3.dp): Modifier =
     anilloFoco(intensidad, RoundedCornerShape(radio), grueso)
 
-fun Modifier.anilloFoco(enfocado: Boolean, radio: Dp, grueso: Dp = 3.dp): Modifier =
-    anilloFoco(if (enfocado) 1f else 0f, radio, grueso)
-
 fun Modifier.conFoco(fr: FocusRequester?): Modifier = if (fr != null) this.focusRequester(fr) else this
 
 /** De 0 a 1 según el elemento tenga o no el foco, con una transición corta. */
@@ -133,10 +130,24 @@ fun imagen(url: String?): Any? {
     return remember(url) { url?.let { ImageRequest.Builder(contexto).data(it).crossfade(240).build() } }
 }
 
-@Composable
-fun escalaFoco(enfocado: Boolean, hasta: Float = 1.05f): Float {
-    val v by animateFloatAsState(if (enfocado) hasta else 1f, spring(dampingRatio = 0.72f, stiffness = 500f), label = "escala")
-    return v
+/** Intenta dar el foco del mando a [fr]; false si aún no se puede (la pantalla todavía se está montando). */
+fun intentarFoco(fr: FocusRequester): Boolean = try {
+    fr.requestFocus()
+} catch (e: IllegalStateException) {
+    false
+}
+
+/**
+ * Da el foco del mando a [fr] reintentando hasta [veces] veces, cada [cadaMs], por si la pantalla aún se está montando.
+ * Con [esperarAntes] espera antes de cada intento; si no, después. Devuelve si lo consiguió.
+ */
+suspend fun pedirFoco(fr: FocusRequester, veces: Int, cadaMs: Long, esperarAntes: Boolean = true): Boolean {
+    repeat(veces) {
+        if (esperarAntes) delay(cadaMs)
+        if (intentarFoco(fr)) return true
+        if (!esperarAntes) delay(cadaMs)
+    }
+    return false
 }
 
 /**
@@ -149,14 +160,9 @@ fun focoDeRetorno(clave: String?, foco: FocusRequester?, enfocado: () -> Boolean
     val fr = foco ?: remember { FocusRequester() }
     if (clave != null && retorno != null && retorno.pendiente(clave)) {
         LaunchedEffect(clave) {
-            fun pedir() = try {
-                fr.requestFocus()
-            } catch (e: IllegalStateException) {
-                false
-            }
             delay(140)
             repeat(20) {
-                if (pedir()) {
+                if (intentarFoco(fr)) {
                     // Al acabar de irse la pantalla de la que se vuelve, Android puede quitarle el foco y dárselo a la
                     // pestaña (visto en Buscar, 2026-12-09, como en el reproductor): durante ese instante se recupera,
                     // salvo que lo haya movido el usuario con el mando.
@@ -164,7 +170,7 @@ fun focoDeRetorno(clave: String?, foco: FocusRequester?, enfocado: () -> Boolean
                     repeat(6) {
                         delay(120)
                         if (Teclas.ultima > desde) return@repeat
-                        if (!enfocado()) pedir()
+                        if (!enfocado()) intentarFoco(fr)
                     }
                     retorno.hecho()
                     return@LaunchedEffect

@@ -95,7 +95,7 @@ usuario y de su hermano.
   los aparatos se actualicen: hasta que cada uno lo haga, suena el audio de Twitch. Ese paso hace las dos cosas a la
   vez, con vuelta atrás. Palabras del usuario: «pero quiero quitar el dominio del dns en cuanto hagamos la
   actualización». Cuándo exactamente (2026-12-09, el ayudante, en 2c-1): en cuanto se publica la
-  versión que trae la dirección dentro (`--quitar-lo-viejo`); hasta entonces convive con lo nuevo, para que los aparatos
+  versión que trae la dirección dentro (hecho al publicar la 0.4.0; la orden `--quitar-lo-viejo` ya no existe); hasta entonces convive con lo nuevo, para que los aparatos
   de hoy no se queden sin audio entre poner 2c-1 en el servidor y publicar. La
   app y la extensión traen la dirección dentro y entran con Twitch; no hay pantalla para escribirla, salvo el modo
   escondido de pruebas. El servidor actualiza él mismo su registro si cambia la IP, con un token de Cloudflare

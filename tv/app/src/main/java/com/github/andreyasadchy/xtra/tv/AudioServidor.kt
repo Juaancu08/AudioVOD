@@ -1,5 +1,7 @@
 package com.github.andreyasadchy.xtra.tv
 
+import androidx.media3.datasource.DataSource
+
 /**
  * El audio del servidor en un VOD, lo mismo en la tele y en el móvil: el motor del reproductor único (`EstadoReproductor`)
  * lo prepara y decide aquí, en un solo sitio, qué suena en cada momento.
@@ -30,6 +32,13 @@ class AudioServidor private constructor(
         lista.marcas,
         llave,
     )
+
+    /**
+     * Para el modo combinado (el VOD con discontinuidades): los trozos del servidor con el permiso del aparato, sobre
+     * [http]. Sin marcas: ahí no hace falta la etiqueta.
+     */
+    fun fabricaTrozos(http: DataSource.Factory): FuenteAvod.Fabrica =
+        FuenteAvod.Fabrica(http, emptyMap(), servidor, emptyMap(), llave)
 
     companion object {
         /**

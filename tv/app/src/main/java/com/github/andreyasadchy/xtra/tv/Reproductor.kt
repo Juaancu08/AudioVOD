@@ -41,9 +41,12 @@ import kotlin.math.roundToInt
 /** Para los guardados que no deben cortarse al cerrar un vídeo (por dónde ibas). */
 private val guardados = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+/** El nombre de una calidad: «1080p60», o «720p» si va a 30 imágenes por segundo o menos. */
+fun nombreCalidad(alto: Int, fps: Float): String = "${alto}p" + (if (fps > 31f) fps.roundToInt().toString() else "")
+
 data class Calidad(val grupo: TrackGroup, val indice: Int, val alto: Int, val fps: Float, val bitrate: Int, val codecs: String?) {
     val nombre: String
-        get() = "${alto}p" + (if (fps > 31f) fps.roundToInt().toString() else "")
+        get() = nombreCalidad(alto, fps)
     val formato: String
         get() = when {
             codecs == null -> ""
@@ -573,10 +576,8 @@ class EstadoReproductor(
                 conServidor -> {
                     modo = Modo.COMBINADA
                     val twitch = HlsMediaSource.Factory(http).createMediaSource(MediaItem.fromUri(url))
-                    // Los trozos, con el permiso del aparato (sin marcas: aquí no hace falta la etiqueta).
-                    val conPermiso = FuenteAvod.Fabrica(http, emptyMap(), repo.servidor, emptyMap(), repo.llave())
-                    val propio = HlsMediaSource.Factory(conPermiso).createMediaSource(
-                        MediaItem.Builder().setUri(audio!!.lista.uriDatos).setMimeType(MimeTypes.APPLICATION_M3U8).build()
+                    val propio = HlsMediaSource.Factory(audio!!.fabricaTrozos(http)).createMediaSource(
+                        MediaItem.Builder().setUri(audio.lista.uriDatos).setMimeType(MimeTypes.APPLICATION_M3U8).build()
                     )
                     // El audio se activa en cuanto se conocen las pistas, ya con la del servidor elegida.
                     player.trackSelectionParameters = parametros.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
@@ -662,7 +663,7 @@ class EstadoReproductor(
         if (reintentos > 0 && !enVivo && ReglasMotor.reintentosAlDia(posicion, posFallo)) reintentos = 0
         posicionChat = posicion
         player.videoFormat?.let { f ->
-            calidadActual = "${f.height}p" + (if (f.frameRate > 31f) f.frameRate.roundToInt().toString() else "")
+            calidadActual = nombreCalidad(f.height, f.frameRate)
         }
         // Si la grabación tiene un hueco, se cruza con el audio de Twitch y se vuelve al nuestro al salir (`EleccionAudio`).
         // Con el reproductor vacío o parado (el temporizador de Xtra, un fallo) su posición 0 no cuenta.

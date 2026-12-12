@@ -199,15 +199,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
             visibles -> focoPausa
             else -> focoRaiz
         }
-        repeat(20) {
-            delay(50)
-            val hecho = try {
-                destino.requestFocus()
-            } catch (ex: IllegalStateException) {
-                false
-            }
-            if (hecho) return@LaunchedEffect
-        }
+        pedirFoco(destino, veces = 20, cadaMs = 50)
     }
     LaunchedEffect(mini) {
         if (mini > 0) {
@@ -292,12 +284,7 @@ fun PantallaReproductor(m: Modelo, p: Pantalla.Reproductor) {
             // 2026-12-09: Pausa lo tenía 2 ms). Con los controles a la vista, el fondo se lo devuelve a Pausa.
             .onFocusChanged { estado ->
                 if (estado.isFocused && visibles && !panel) {
-                    scope.launch {
-                        try {
-                            focoPausa.requestFocus()
-                        } catch (ex: IllegalStateException) {
-                        }
-                    }
+                    scope.launch { intentarFoco(focoPausa) }
                 }
             }
             .onPreviewKeyEvent { tecla(it) }

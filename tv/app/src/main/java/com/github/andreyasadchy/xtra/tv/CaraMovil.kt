@@ -98,13 +98,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.FragmentContainerView
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
 import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.ui.chat.ChatFragment
-import com.github.andreyasadchy.xtra.util.C
-import com.github.andreyasadchy.xtra.util.prefs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -185,8 +182,7 @@ fun CaraMovil(f: ReproductorMovil) {
     // El chat al lado, tumbado: se abre con su botón.
     var chatTumbado by remember { mutableStateOf(false) }
     var altoInfo by remember { mutableStateOf(0.dp) }
-    // «Forma de la imagen», guardada como la guardaba Xtra.
-    var forma by remember { mutableIntStateOf(context.prefs().getInt(C.ASPECT_RATIO_LANDSCAPE, AspectRatioFrameLayout.RESIZE_MODE_FIT)) }
+    var forma by remember { mutableIntStateOf(f.acciones.forma) }
 
     // Al abrirlo grande otra vez, los botones a la vista.
     LaunchedEffect(f.abrirGrande) { if (f.abrirGrande > 0) visibles = true }
@@ -298,7 +294,7 @@ fun CaraMovil(f: ReproductorMovil) {
                     alternarVisibles = { visibles = !visibles; actividad++ },
                     dosToques = { zona ->
                         actividad++
-                        val chatConDosToques = conChat && context.prefs().getBoolean(C.PLAYER_DOUBLE_TAP, true)
+                        val chatConDosToques = conChat && f.acciones.chatConDosToques
                         when (BotonesMovil.dosToques(zona, modo == Modo.PIE, !e.enVivo, chatConDosToques)) {
                             BotonesMovil.DosToques.ATRAS, BotonesMovil.DosToques.ADELANTE -> {
                                 val izq = zona == BotonesMovil.Zona.IZQUIERDA
@@ -326,15 +322,14 @@ fun CaraMovil(f: ReproductorMovil) {
                     abrirMas = { mas = true; actividad++ },
                     abrirTemporizador = {
                         actividad++
-                        if (f.acciones.conReloj) f.acciones.abrirReloj() else tempo = true
+                        f.acciones.abrirTemporizador { tempo = true }
                     },
                     tocar = { actividad++ },
                     abrirOpciones = { hoja = true; actividad++ },
                     chatAbierto = chatAlLado, conChat = conChat,
                     alternarChat = { chatTumbado = !chatTumbado; actividad++ },
                     cambiarForma = {
-                        forma = (forma + 1).let { if (it < 5) it else 0 }
-                        context.prefs().edit().putInt(C.ASPECT_RATIO_LANDSCAPE, forma).apply()
+                        forma = f.acciones.siguienteForma(forma)
                         actividad++
                     },
                 )
@@ -382,11 +377,8 @@ fun CaraMovil(f: ReproductorMovil) {
                 actividad++
                 when (id) {
                     BotonesMovil.Id.CALIDAD, BotonesMovil.Id.VELOCIDAD -> hoja = true
-                    BotonesMovil.Id.APAGAR -> if (f.acciones.conReloj) f.acciones.abrirReloj() else tempo = true
-                    BotonesMovil.Id.FORMA -> {
-                        forma = (forma + 1).let { if (it < 5) it else 0 }
-                        context.prefs().edit().putInt(C.ASPECT_RATIO_LANDSCAPE, forma).apply()
-                    }
+                    BotonesMovil.Id.APAGAR -> f.acciones.abrirTemporizador { tempo = true }
+                    BotonesMovil.Id.FORMA -> forma = f.acciones.siguienteForma(forma)
                     BotonesMovil.Id.CHAT -> chatTumbado = !chatTumbado
                     else -> f.acciones.hacer(id, e)
                 }

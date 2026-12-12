@@ -154,9 +154,6 @@ object CaraReproductor {
         "${cifra(espectadores)} personas viendo" + (enDirectoS?.let { " · " + reloj(it) } ?: "")
 }
 
-/** Aviso al caerse el servidor con un vídeo en marcha, o si no responde al abrirlo (tele y móvil). */
-const val AVISO_SIN_SERVIDOR = "Sin conexión con tu servidor: suena el audio de Twitch"
-
 /** Las fechas de Twitch («2026-11-22T20:00:00Z»), en hora universal. */
 internal val formatoIso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
 

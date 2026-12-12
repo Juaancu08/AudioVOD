@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.sp
 enum class Ico {
     Play, Pausa, Atrasar, Adelantar, TramoAnterior, TramoSiguiente, Tuerca, Chat,
     Casa, Corazon, Explorar, Atras, Reintentar,
-    Servidor, Enlace, Persona, Video, Auriculares, Actualizar, Info, Siguiente, Tic,
+    Servidor, Persona, Video, Auriculares, Actualizar, Info, Siguiente, Tic,
     OjoTachado, Flotante, Candado, Altavoz, SinAuriculares, Sol, Retroceder, Avanzar, Velocidad, Calidad, VideoTachado,
     Campana, Marcador, Papelera, Movil, Mover, Barras, Senal, Botones, Descarga,
     Bocadillo, Lista, Copia, Recuperar, Buscar, Borrar,
@@ -73,7 +73,6 @@ private val TRAZOS = mapOf(
     Ico.Persona to "M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6",
     Ico.Info to "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 11v5M12 8h.01",
     Ico.Servidor to "M4 5a8 3 0 1 0 16 0a8 3 0 1 0-16 0M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
-    Ico.Enlace to "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
     Ico.Actualizar to "M12 4v12M7 11l5 5 5-5M5 20h14",
     Ico.Video to "M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM10 9.5v5l4-2.5z",
     Ico.Auriculares to "M3 14v-2a9 9 0 0 1 18 0v2M4.5 14h1A1.5 1.5 0 0 1 7 15.5v3A1.5 1.5 0 0 1 5.5 20h-1A1.5 1.5 0 0 1 3 18.5v-3A1.5 1.5 0 0 1 4.5 14zM18.5 14h1a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-1A1.5 1.5 0 0 1 17 18.5v-3a1.5 1.5 0 0 1 1.5-1.5z",

@@ -138,17 +138,7 @@ fun PantallaDeAjustesTele(
     // Solo al aparecer: después, quien tenga el foco ya lo lleva (y al volver lo pide la fila de la que se salió).
     val alAparecer = remember { pedirFoco }
     if (alAparecer) {
-        LaunchedEffect(Unit) {
-            repeat(10) {
-                delay(60)
-                val hecho = try {
-                    lista.requestFocus()
-                } catch (e: IllegalStateException) {
-                    false
-                }
-                if (hecho) return@LaunchedEffect
-            }
-        }
+        LaunchedEffect(Unit) { pedirFoco(lista, veces = 10, cadaMs = 60) }
     }
     // El desplazamiento ocupa todo el ancho, para que no recorte el anillo de foco de las filas.
     Column(
@@ -214,18 +204,7 @@ fun FilaTele(
             // Primero se deja terminar de irse a la subpantalla (`Reswitch.transicion`): al desaparecer, suelta el foco
             // y Android lo daría a la primera fila.
             delay(450)
-            repeat(10) {
-                delay(60)
-                val hecho = try {
-                    foco.requestFocus()
-                } catch (e: IllegalStateException) {
-                    false
-                }
-                if (hecho) {
-                    volverA.value = null
-                    return@LaunchedEffect
-                }
-            }
+            pedirFoco(foco, veces = 10, cadaMs = 60)
             volverA.value = null
         }
     }

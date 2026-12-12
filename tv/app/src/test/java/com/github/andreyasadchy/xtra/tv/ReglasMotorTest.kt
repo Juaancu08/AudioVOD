@@ -27,6 +27,12 @@ class ReglasMotorTest {
     }
 
     @Test
+    fun elNombreDeUnaCalidadSaleDeUnSoloSitio() {
+        assertEquals("1080p60", nombreCalidad(1080, 60f))
+        assertEquals("720p", nombreCalidad(720, 30f))
+    }
+
+    @Test
     fun alRecargarCercaDelFinalSigueDondeIba() {
         // R24: la grabación acaba unos segundos antes que el VOD y el cambio a Twitch llega en los últimos 15 s.
         assertEquals(hora - 10_000, ReglasMotor.salto(hora - 10_000, hora, recarga = true))

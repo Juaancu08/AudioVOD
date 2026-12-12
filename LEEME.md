@@ -27,7 +27,7 @@ la misma marca de tiempo interna, así que cada trozo se coloca en su segundo si
 ## Instalar la versión publicada
 
 Todo está en la [última versión](https://github.com/Mvrex/Reswitch/releases/latest). Hace falta
-tener ya un servidor grabando (más abajo) y su dirección con la clave.
+tener ya un servidor grabando (más abajo), con tu cuenta de Twitch admitida en él.
 
 **Tele, Chromecast o móvil Android:** descarga `Reswitch.apk` e instálalo y entra con tu cuenta de
 Twitch: la dirección del servidor ya va dentro (se mete al publicar, desde el secreto `RESWITCH_SERVIDOR` del
@@ -66,7 +66,8 @@ pruebas, que hace en el PC lo mismo que el servidor:
 python tools\puerta_local.py --carpeta datos --puerto 8787
 ```
 
-Luego instala la extensión (paso 3) y pon como dirección `http://127.0.0.1:8787`. Abre el VOD de ese directo (Twitch lo publica mientras aún se
+Luego instala la extensión (paso 3) y, con su modo escondido (Alt+S en su ventana), pon como dirección
+`http://127.0.0.1:8787` (los detalles, en `docs/HERRAMIENTAS.md`, «Probar la extensión»). Abre el VOD de ese directo (Twitch lo publica mientras aún se
 emite) y ve a un momento posterior a cuando arrancaste el grabador. Chrome puede pedirte permiso
 para que twitch.tv acceda a tu red local: acéptalo.
 
@@ -89,9 +90,10 @@ para que twitch.tv acceda a tu red local: acéptalo.
    ssh ubuntu@IP_PUBLICA "sudo bash ~/servidor/instalar.sh NOMBRE_DEL_CANAL mi-audio.duckdns.org"
    ```
 
-   Al terminar te muestra la **dirección para la extensión**, del tipo
-   `https://mi-audio.duckdns.org/3f9a…`. La parte final es una clave: quien no la tenga no puede
-   acceder a tus grabaciones.
+   Al terminar te muestra la **dirección del servidor** (`https://mi-audio.duckdns.org`). La app y la
+   extensión la llevan dentro al publicarse (el secreto `RESWITCH_SERVIDOR`, en `docs/HERRAMIENTAS.md`).
+5. **Admite tu cuenta de Twitch:** `sudo bash /opt/audio-vod/actualizar.sh --cuenta NÚMERO NOMBRE` (el número
+   lo dice `herramientas/probar_sesion_twitch.py`). Solo las cuentas admitidas pueden oír las grabaciones.
 
 El grabador arranca solo con la máquina y se reinicia si falla. Para ver qué hace:
 `sudo journalctl -u audio-vod -f`.
@@ -136,14 +138,14 @@ da para aproximadamente 60 directos de ese tamaño; ajusta `grabaciones_maximas`
 - **Máquinas inactivas en Oracle.** Oracle puede recuperar instancias gratuitas que apenas usan CPU
   durante días. Si te ocurre, pasar la cuenta a *Pay As You Go* (sigue siendo gratis dentro de los
   límites) lo evita.
-- **Uso personal.** Las grabaciones contienen música con derechos: guárdalas para ti y no compartas
-  la dirección con la clave.
+- **Uso personal.** Las grabaciones contienen música con derechos: guárdalas para ti y no admitas
+  más cuentas que la tuya.
 
 ## Si algo no va
 
 | Síntoma | Qué mirar |
 |---|---|
-| «Probar conexión» falla | Que la dirección empiece por `https://`, que el subdominio apunte a la IP y que los puertos 80/443 estén abiertos en Oracle. |
+| «Entrar con Twitch» no entra | Que tu cuenta esté admitida (`actualizar.sh --cuenta`), que el dominio apunte a la IP y que los puertos 80/443 estén abiertos en el panel del proveedor. |
 | El popup dice que no hay grabación de ese VOD | El grabador no estaba encendido durante ese directo, o el canal no guarda VODs. Mira `journalctl -u audio-vod`. |
 | No suena nada al abrir el VOD | Haz un clic en la página: Chrome no deja sonar audio nuevo hasta que interactúas con ella. |
-| El audio va ligeramente adelantado o retrasado | Usa «Ajuste fino del audio» en el popup (en milisegundos). No debería hacer falta. |
+| El audio va ligeramente adelantado o retrasado | Usa «Ajuste fino» en el panel del botón de Reswitch del reproductor. No debería hacer falta. |

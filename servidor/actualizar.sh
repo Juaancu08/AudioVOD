@@ -12,9 +12,6 @@
 #                                           dominios y Caddy, y para la puerta si la trajo esa actualización; también
 #                                           admite --aunque-haya-directo
 #   sudo bash actualizar.sh --comprobar     comprueba Caddy y la puerta, sin cambiar nada
-#   sudo bash actualizar.sh --quitar-lo-viejo [DOMINIO]…   quita la dirección vieja con la clave y esos dominios
-#                                           (DuckDNS), sin tocar el grabador; comprueba y, si falla, vuelve solo
-#   sudo bash actualizar.sh --volver-lo-viejo   lo deja como antes de --quitar-lo-viejo
 #   sudo bash actualizar.sh --caddy         solo vuelve a escribir y recargar Caddy (tras cambiar los dominios)
 #   sudo bash actualizar.sh --dominio NOMBRE   añade un dominio al servidor (Caddy saca su certificado)
 #   sudo bash actualizar.sh --quitar-dominio NOMBRE   lo quita
@@ -152,41 +149,6 @@ EOF
   poner_caddy
 }
 
-# Lo viejo (la dirección con la clave y DuckDNS), aparte del grabador: se quita al publicar la versión que trae la
-# dirección dentro. Lo de antes queda en $VIEJO para --volver-lo-viejo. Recargar Caddy no corta nada: vale con directo.
-VIEJO="$APP/lo-viejo"
-
-quitar_lo_viejo() {
-  [[ -s "$ETC/clave" || $# -gt 0 ]] || { echo "No queda nada viejo que quitar."; return 0; }
-  echo "==> Guardando lo de ahora para poder volver"
-  rm -rf "$VIEJO"
-  mkdir -p "$VIEJO"
-  chmod 700 "$VIEJO"
-  local a
-  for a in "$ETC/clave" "$ETC/dominios" "$CADDYFILE"; do [[ -f "$a" ]] && cp -p "$a" "$VIEJO/"; done
-  echo "==> Quitando la dirección con la clave y los dominios viejos"
-  CLAVE_QUITADA="$( [[ -s "$ETC/clave" ]] && tr -d '[:space:]' < "$ETC/clave" || true)"
-  rm -f "$ETC/clave"
-  for a in "$@"; do quitar_dominio "$a"; echo "    dominio $a quitado"; done
-  if ! poner_caddy || ! comprobar_puesta; then
-    echo "==> Falla: vuelvo a lo de antes" >&2
-    volver_lo_viejo
-    exit 1
-  fi
-  echo "Listo. Para volver a ponerlo: sudo bash $APP/actualizar.sh --volver-lo-viejo"
-}
-
-volver_lo_viejo() {
-  [[ -d "$VIEJO" ]] || { echo "No hay nada guardado en $VIEJO." >&2; return 1; }
-  [[ -f "$VIEJO/clave" ]] && cp -p "$VIEJO/clave" "$ETC/clave"
-  [[ -f "$VIEJO/dominios" ]] && cp -p "$VIEJO/dominios" "$ETC/dominios"
-  if [[ -f "$VIEJO/Caddyfile" ]] && ! cmp -s "$VIEJO/Caddyfile" "$CADDYFILE"; then
-    cp -p "$VIEJO/Caddyfile" "$CADDYFILE"
-    systemctl reload caddy && echo "    Caddy: el de antes, recargado" || echo "    (Caddy no recargó el de antes)" >&2
-  fi
-  echo "Vuelta a lo de antes de quitar lo viejo."
-}
-
 # Todo dentro de { …; exit; }: bash lo lee entero antes de empezar, así que cambiar este archivo a mitad no le afecta
 {
 case "${1:-}" in
@@ -210,8 +172,6 @@ case "${1:-}" in
   --caddy) poner_caddy ;;
   --dominio) [[ -n "${2:-}" ]] || { echo "Falta el dominio" >&2; exit 1; }; anadir_dominio "$2"; poner_caddy ;;
   --comprobar) comprobar_puesta ;;
-  --quitar-lo-viejo) shift; quitar_lo_viejo "$@" ;;
-  --volver-lo-viejo) volver_lo_viejo ;;
   --cloudflare) cloudflare ;;
   --streamlink) streamlink_al_dia ;;
   --red) poner_red; echo "Red puesta: $(sysctl -n net.ipv4.tcp_slow_start_after_idle) (0 = sin enfriarse)." ;;

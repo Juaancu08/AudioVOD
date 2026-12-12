@@ -51,7 +51,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModelProvider
-import com.github.andreyasadchy.xtra.R
+import com.github.andreyasadchy.xtra.util.applyTheme
 import com.github.andreyasadchy.xtra.tv.CatalogoAjustes.Accion
 import com.github.andreyasadchy.xtra.tv.CatalogoAjustes.Efecto
 import com.github.andreyasadchy.xtra.tv.CatalogoAjustes.Propia
@@ -85,8 +85,9 @@ class AjustesActivity : ComponentActivity() {
     private val modelo by lazy { ViewModelProvider(this)[ModeloAjustes::class.java] }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // El fondo de la ventana, mientras se pinta la pantalla, ya en el tema que toca (`TemaMovil`).
-        setTheme(if (TemaMovil.oscuro(this)) R.style.DarkTheme else R.style.LightTheme)
+        // El fondo de la ventana, mientras se pinta la pantalla, ya en el tema que toca: el de toda la app (`applyTheme`
+        // de Xtra con `TemaMovil.temaXtra`), en un solo sitio.
+        applyTheme()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
