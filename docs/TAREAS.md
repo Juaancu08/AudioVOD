@@ -317,8 +317,11 @@ que probar a mano. Para ti, la pregunta 15 (Revisión 18). Lo siguiente, 7b: par
 
 **Lote «Limpieza», 7b (2026-12-12, Más adelante 1):** partidos, solo moviendo, los archivos grandes de la app que
 se podían partir sin reescribir: `CaraMovil.kt`, `Pantallas.kt`, `PantallaReproductor.kt`, `AjustesActivity.kt` y los
-modelos de `Datos.kt`. Nada cambia de lo que ves. Lo siguiente, 7c: `grabador.py`, `content.js` y qué hacer con los tres
-que son una sola pieza (`Reproductor.kt`, `CatalogoAjustes.kt` y el `Repositorio` de `Datos.kt`).
+modelos de `Datos.kt`. Nada cambia de lo que ves.
+
+**Lote «Limpieza», 7c (2026-12-12, Más adelante 1):** `grabador.py` partido, solo moviendo, en `canal.py`,
+`grabaciones.py` y `red.py` (grabador 2.2.1, solo en el repositorio: ponerlo en el servidor espera tu sí). `content.js`,
+`Reproductor.kt`, `CatalogoAjustes.kt` y el `Repositorio` se quedan enteros (R3). Nada cambia de lo que ves.
 
 **Espera por ti.**
 
@@ -359,7 +362,7 @@ que son una sola pieza (`Reproductor.kt`, `CatalogoAjustes.kt` y el `Repositorio
    fábrica (como poco 15 s por adelantado, como en el móvil) ahora vale también en la tele, que antes cargaba siempre 50 s.
    Con lo de fábrica, como en el móvil, la tele ya no se pausa cuando otra app pone sonido (antes sí) y en los directos
    va 2 s por detrás (antes, lo que pedía Twitch). Mantener una flecha en la barra ya no baja a saltos de 10 s tras el
-   primero de 30. El engranaje enseña todas las velocidades de Ajustes en filas de cuatro (antes, cuatro fijas) y los
+   primero de 30. El engranaje enseña todas las velocidades de Ajustes en una fila que se desplaza con el mando, con cuatro a la vista (antes, cuatro fijas) y los
    botones dicen los segundos elegidos: un retoque de lo aprobado en Design, sin lámina nueva.
 10. Decidido provisionalmente en la propuesta del reproductor del móvil (dormías; cámbialo si no te gusta). Puedes
    contestar por letras:
@@ -1403,8 +1406,10 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 
 ## Más adelante
 
-- [>] Interno · Partir los archivos grandes cuando se toquen: `CaraMovil.kt`, `grabador.py`, `Pantallas.kt`, `Datos.kt`,
+- [x] Interno · Partir los archivos grandes cuando se toquen: `CaraMovil.kt`, `grabador.py`, `Pantallas.kt`, `Datos.kt`,
   `PantallaReproductor.kt`, `Reproductor.kt`, `CatalogoAjustes.kt`, `content.js`, `AjustesActivity.kt` (R3)
-  > Hecho cuando cada uno está partido por lo que hace sin cambiar nada de lo que se ve. En el 7b, los cinco de la app
-  > que se podían partir moviendo (`tv/AUDIOVOD.md`); faltan `grabador.py`, `content.js` y los tres que son una sola
-  > clase u objeto (`Reproductor.kt`, `CatalogoAjustes.kt`, `Repositorio` en `Datos.kt`), para el 7c.
+  > Hecho cuando cada uno está partido por lo que hace sin cambiar nada de lo que se ve o, si partirlo ya no es mover,
+  > queda apuntado por qué se queda entero. En el 7b, los cinco de la app
+  > que se podían partir moviendo (`tv/AUDIOVOD.md`); en el 7c, `grabador.py` (con `canal.py`, `grabaciones.py` y
+  > `red.py`). `Reproductor.kt`, `CatalogoAjustes.kt`, el `Repositorio` de `Datos.kt` y `content.js` se quedan enteros
+  > (decidido el 2026-12-12, `docs/REVISION.md`, R3): cada uno es una sola clase u objeto y partirlo ya no sería mover.

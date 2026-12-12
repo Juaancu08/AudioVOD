@@ -9,7 +9,7 @@ SYSTEMD="${SYSTEMD:-/etc/systemd/system}"
 # La carpeta de este archivo (la del repositorio al instalar o actualizar; $APP después): ahí está disco.py
 COMUN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Lo que se copia a $APP: el grabador y sus herramientas
-ARCHIVOS=(grabador.py formatos.py disco.py cloudflare_dns.py puerta.py comun.sh actualizar.sh)
+ARCHIVOS=(grabador.py canal.py grabaciones.py red.py formatos.py disco.py cloudflare_dns.py puerta.py comun.sh actualizar.sh)
 # Lo que guarda una actualización para poder volver, además del grabador: su sitio y su nombre en $ANTERIOR
 ANTERIOR="$APP/anterior"
 AJENOS=("$SYSTEMD/audio-vod.service:audio-vod.service" "$SYSTEMD/audio-vod-puerta.service:audio-vod-puerta.service"
@@ -472,8 +472,8 @@ volver_sin_preguntar() {
   if [[ "$caddy_cambia" == 1 ]]; then
     systemctl reload caddy && echo "    Caddy: el de antes, recargado" || echo "    (Caddy no recargó el de antes)" >&2
   fi
-  # Lo que el de antes no traía de ARCHIVOS (disco.py, cloudflare_dns.py…) se queda: no estorba y vale para volver
-  # otra vez
+  # Lo que el de antes no traía de ARCHIVOS (disco.py, cloudflare_dns.py, canal.py…) se queda: no estorba y vale
+  # para volver otra vez
   rm -rf "$ANTERIOR"
   mv "$cambio" "$ANTERIOR"
   chmod 755 "$ANTERIOR"

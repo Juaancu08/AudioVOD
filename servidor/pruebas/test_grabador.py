@@ -16,6 +16,8 @@ from unittest import mock
 import muestras as M
 from muestras import F
 
+import canal as cn
+import grabaciones as gs
 import grabador as g
 
 logging.disable(logging.ERROR)   # los avisos y errores del grabador no son fallos de la prueba
@@ -106,8 +108,8 @@ class ConCarpeta(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.raiz, True)
 
     def grabacion(self, inicio=1_800_000_000.0, seg_trozo=1.0):
-        indice = g.Indice(self.raiz)
-        grab = g.Grabacion(self.raiz, "canal", inicio, seg_trozo, indice)
+        indice = gs.Indice(self.raiz)
+        grab = gs.Grabacion(self.raiz, "canal", inicio, seg_trozo, indice)
         grab.info["dt"] = M.DT
         return indice, grab
 
@@ -155,7 +157,7 @@ class Grabacion(ConCarpeta):
         indice, grab = self.grabacion()
         grab.anadir(100.0, M.adts(50))
         grab.terminar()
-        otra = g.Grabacion(self.raiz, "canal", grab.info["inicio"] + 30, 1.0, indice)
+        otra = gs.Grabacion(self.raiz, "canal", grab.info["inicio"] + 30, 1.0, indice)
         self.assertEqual(otra.carpeta, grab.carpeta)
         self.assertEqual(len(otra.info["trozos"]), len(grab.info["trozos"]))
 
@@ -175,16 +177,16 @@ class Indice(ConCarpeta):
         _, grab = self.grabacion()
         grab.anadir(100.0, M.adts(5))
         grab.cerrar_trozo()   # apagado a medias: sigue «en directo»
-        g.Indice(self.raiz)
+        gs.Indice(self.raiz)
         self.assertFalse(self.leer(grab.clave + "/info.json")["en_directo"])
         self.assertFalse(self.leer("indice.json")["grabaciones"][0]["en_directo"])
 
     def test_limpiar_guarda_las_mas_recientes_entre_todos_los_canales(self):
         indice, a = self.grabacion(inicio=1_700_000_000.0)
         a.terminar()
-        b = g.Grabacion(self.raiz, "otro", 1_700_100_000.0, 1.0, indice)
+        b = gs.Grabacion(self.raiz, "otro", 1_700_100_000.0, 1.0, indice)
         b.terminar()
-        c = g.Grabacion(self.raiz, "canal", 1_700_200_000.0, 1.0, indice)
+        c = gs.Grabacion(self.raiz, "canal", 1_700_200_000.0, 1.0, indice)
         c.terminar()
         indice.limpiar(2)
         self.assertFalse(a.carpeta.exists())
@@ -193,9 +195,9 @@ class Indice(ConCarpeta):
 
     def test_limpiar_nunca_borra_una_en_curso(self):
         indice, en_curso = self.grabacion(inicio=1_700_000_000.0)   # la más antigua, pero sigue grabando
-        b = g.Grabacion(self.raiz, "canal", 1_700_100_000.0, 1.0, indice)
+        b = gs.Grabacion(self.raiz, "canal", 1_700_100_000.0, 1.0, indice)
         b.terminar()
-        c = g.Grabacion(self.raiz, "canal", 1_700_200_000.0, 1.0, indice)
+        c = gs.Grabacion(self.raiz, "canal", 1_700_200_000.0, 1.0, indice)
         c.terminar()
         indice.limpiar(2)
         self.assertTrue(en_curso.carpeta.exists())
@@ -211,14 +213,14 @@ class Indice(ConCarpeta):
     def test_liberar_borra_las_mas_antiguas_hasta_bajar_del_porcentaje(self):
         indice, a = self.grabacion(inicio=1_700_000_000.0)
         a.terminar()
-        b = g.Grabacion(self.raiz, "canal", 1_700_100_000.0, 1.0, indice)
+        b = gs.Grabacion(self.raiz, "canal", 1_700_100_000.0, 1.0, indice)
         b.terminar()
-        c = g.Grabacion(self.raiz, "canal", 1_700_200_000.0, 1.0, indice)
+        c = gs.Grabacion(self.raiz, "canal", 1_700_200_000.0, 1.0, indice)
         c.terminar()
         libres = iter([5, 8, 12])   # GB libres de 100: 95 % usado, luego 92 % y 88 %
         uso = lambda _: mock.Mock(total=100 * 2**30, free=next(libres) * 2**30)  # noqa: E731
-        with mock.patch.object(g.shutil, "disk_usage", side_effect=uso), \
-                mock.patch.object(g, "tamano", return_value=4 * 2**30):
+        with mock.patch.object(gs.shutil, "disk_usage", side_effect=uso), \
+                mock.patch.object(gs, "tamano", return_value=4 * 2**30):
             self.assertEqual(indice.liberar(90), 12)
         self.assertFalse(a.carpeta.exists() or b.carpeta.exists())
         self.assertTrue(c.carpeta.exists())
@@ -228,23 +230,23 @@ class Indice(ConCarpeta):
         # no se borra ninguna (se avisa)
         indice, a = self.grabacion(inicio=1_700_000_000.0)
         a.terminar()
-        b = g.Grabacion(self.raiz, "canal", 1_700_100_000.0, 1.0, indice)
+        b = gs.Grabacion(self.raiz, "canal", 1_700_100_000.0, 1.0, indice)
         b.terminar()
-        with mock.patch.object(g.shutil, "disk_usage", return_value=mock.Mock(total=100 * 2**30, free=2 * 2**30)), \
-                mock.patch.object(g, "tamano", return_value=1 * 2**30):
+        with mock.patch.object(gs.shutil, "disk_usage", return_value=mock.Mock(total=100 * 2**30, free=2 * 2**30)), \
+                mock.patch.object(gs, "tamano", return_value=1 * 2**30):
             self.assertEqual(indice.liberar(90), 2)
         self.assertTrue(a.carpeta.exists() and b.carpeta.exists())
 
     def test_liberar_por_debajo_del_porcentaje_no_borra(self):
         indice, a = self.grabacion(inicio=1_700_000_000.0)
         a.terminar()
-        with mock.patch.object(g.shutil, "disk_usage", return_value=mock.Mock(total=100 * 2**30, free=11 * 2**30)):
+        with mock.patch.object(gs.shutil, "disk_usage", return_value=mock.Mock(total=100 * 2**30, free=11 * 2**30)):
             self.assertEqual(indice.liberar(90), 11)
         self.assertTrue(a.carpeta.exists())
 
     def test_liberar_nunca_borra_una_en_curso(self):
         indice, en_curso = self.grabacion(inicio=1_700_000_000.0)
-        with mock.patch.object(g.shutil, "disk_usage", return_value=mock.Mock(total=100 * 2**30, free=1 * 2**30)):
+        with mock.patch.object(gs.shutil, "disk_usage", return_value=mock.Mock(total=100 * 2**30, free=1 * 2**30)):
             self.assertEqual(indice.liberar(90), 1)
         self.assertTrue(en_curso.carpeta.exists())
 
@@ -255,7 +257,7 @@ class Mejoras(ConCarpeta):
     def canal(self, **cfg):
         base = dict(g.DEFECTO, streamlink="streamlink")
         base.update(cfg)
-        return g.Canal("Canal", base, self.raiz, g.Indice(self.raiz))
+        return cn.Canal("Canal", base, self.raiz, gs.Indice(self.raiz))
 
     def test_la_sesion_de_twitch_no_va_en_la_orden(self):
         canal = self.canal(oauth_token="secreto123")
@@ -267,7 +269,7 @@ class Mejoras(ConCarpeta):
             visto["conf"] = conf
             visto["texto"] = Path(conf).read_text()
             return mock.Mock(returncode=0, stdout="https://video.ejemplo/a.m3u8\n", stderr="")
-        with mock.patch.object(g.subprocess, "run", side_effect=ejecutar):
+        with mock.patch.object(cn.subprocess, "run", side_effect=ejecutar):
             self.assertEqual(canal.streamlink("https://www.twitch.tv/canal"), "https://video.ejemplo/a.m3u8")
         self.assertNotIn("secreto123", " ".join(visto["orden"]))
         self.assertIn("Authorization=OAuth secreto123", visto["texto"])
@@ -276,24 +278,24 @@ class Mejoras(ConCarpeta):
     def test_un_fallo_de_streamlink_queda_anotado(self):
         canal = self.canal()
         fallo = mock.Mock(returncode=1, stdout="", stderr="error: No playable streams found on this URL\n")
-        with mock.patch.object(g.subprocess, "run", return_value=fallo):
+        with mock.patch.object(cn.subprocess, "run", return_value=fallo):
             self.assertIsNone(canal.streamlink("https://www.twitch.tv/canal"))
         self.assertIn("No playable streams", canal.estado["ultimo_error"]["texto"])
 
     def test_direccion_caducada_se_pide_otra_en_el_acto(self):
         canal = self.canal()
-        caducada = g.urllib.error.HTTPError("u", 403, "Forbidden", {}, None)
-        with mock.patch.object(g, "http_get", side_effect=caducada) as pedir:
+        caducada = cn.urllib.error.HTTPError("u", 403, "Forbidden", {}, None)
+        with mock.patch.object(cn, "http_get", side_effect=caducada) as pedir:
             self.assertEqual(canal.sesion("https://video.ejemplo/a.m3u8", None), "caducada")
         self.assertEqual(pedir.call_count, 1)
 
     def test_info_roto_se_aparta_y_no_se_pisa(self):
-        indice = g.Indice(self.raiz)
+        indice = gs.Indice(self.raiz)
         inicio = 1_800_000_000.0
-        carpeta = self.raiz / "canal" / g.unix_a_nombre(inicio)
+        carpeta = self.raiz / "canal" / gs.unix_a_nombre(inicio)
         carpeta.mkdir(parents=True)
         (carpeta / "info.json").write_text("{roto")
-        g.Grabacion(self.raiz, "canal", inicio, 1.0, indice)
+        gs.Grabacion(self.raiz, "canal", inicio, 1.0, indice)
         apartados = list(carpeta.glob("info.json.roto-*"))
         self.assertEqual(len(apartados), 1)
         self.assertEqual(apartados[0].read_text(), "{roto")
@@ -301,14 +303,14 @@ class Mejoras(ConCarpeta):
 
     def test_repasa_solo_lo_reciente_terminado_y_sin_vod(self):
         ahora = time.time()
-        indice = g.Indice(self.raiz)
+        indice = gs.Indice(self.raiz)
 
         def grab(horas, vod=None, exacta=False, en_directo=False):
-            gr = g.Grabacion(self.raiz, "canal", ahora - horas * 3600, 1.0, indice)
+            gr = gs.Grabacion(self.raiz, "canal", ahora - horas * 3600, 1.0, indice)
             gr.info.update(vod_id=vod, ancla_exacta=exacta, en_directo=en_directo)
             gr.guardar()
             gr.info["actualizado"] = int(ahora - 3600)   # terminada hace una hora
-            g.escribir_atomico(gr.carpeta / "info.json", json.dumps(gr.info).encode())
+            gs.escribir_atomico(gr.carpeta / "info.json", json.dumps(gr.info).encode())
             return gr.carpeta
         sin_vod = grab(5)
         sin_ancla = grab(10, vod="123")
@@ -318,10 +320,10 @@ class Mejoras(ConCarpeta):
         self.assertEqual(sorted(c for _, c in indice.por_repasar(ahora)), sorted([sin_vod, sin_ancla]))
 
     def test_repaso_completa_el_vod_de_una_grabacion_terminada(self):
-        indice = g.Indice(self.raiz)
-        gr = g.Grabacion(self.raiz, "canal", 1_800_000_000.0, 1.0, indice)
+        indice = gs.Indice(self.raiz)
+        gr = gs.Grabacion(self.raiz, "canal", 1_800_000_000.0, 1.0, indice)
         gr.terminar()
-        abierta = g.Grabacion.abrir(gr.carpeta, indice)
+        abierta = gs.Grabacion.abrir(gr.carpeta, indice)
         abierta.info["vod_id"] = "789"
         abierta.guardar()
         self.assertEqual(self.leer(gr.clave + "/info.json")["vod_id"], "789")
@@ -329,7 +331,7 @@ class Mejoras(ConCarpeta):
         self.assertEqual(self.leer("indice.json")["grabaciones"][0]["vod_id"], "789")
 
     def test_canales_se_anaden_y_se_quitan_sin_reiniciar(self):
-        v = g.Vigilante(dict(g.DEFECTO), self.raiz, g.Indice(self.raiz), arrancar=False)
+        v = g.Vigilante(dict(g.DEFECTO), self.raiz, gs.Indice(self.raiz), arrancar=False)
         v.poner(["Uno", "dos"])
         self.assertEqual(sorted(v.canales), ["dos", "uno"])
         dos = v.canales["dos"]
@@ -345,11 +347,11 @@ class Mejoras(ConCarpeta):
         indice, vieja = self.grabacion()
         vieja.anadir(100.0, M.adts(50))
         vieja.terminar()
-        canal = g.Canal("canal", dict(g.DEFECTO), self.raiz, indice)
-        canal.grab = g.Grabacion(self.raiz, "canal", vieja.info["inicio"] + 5, 1.0, indice)
+        canal = cn.Canal("canal", dict(g.DEFECTO), self.raiz, indice)
+        canal.grab = gs.Grabacion(self.raiz, "canal", vieja.info["inicio"] + 5, 1.0, indice)
         self.assertIs(canal.viva(vieja), canal.grab)
         self.assertIs(canal.viva(canal.grab), canal.grab)
-        otra = g.Grabacion(self.raiz, "canal", vieja.info["inicio"] + 9999, 1.0, indice)
+        otra = gs.Grabacion(self.raiz, "canal", vieja.info["inicio"] + 9999, 1.0, indice)
         self.assertIs(canal.viva(otra), otra)
 
     def test_leer_config_completa_y_normaliza(self):
@@ -380,7 +382,7 @@ class Mejoras(ConCarpeta):
         self.assertFalse(g.migrar_config(ruta))   # la segunda vez no cambia nada
 
     def test_estado_para_la_app(self):
-        v = g.Vigilante(dict(g.DEFECTO), self.raiz, g.Indice(self.raiz), arrancar=False)
+        v = g.Vigilante(dict(g.DEFECTO), self.raiz, gs.Indice(self.raiz), arrancar=False)
         v.poner(["uno"])
         v.canales["uno"].aviso("streamlink falló (%s): %s", "x", "sin red")
         e = json.loads(json.dumps(g.estado(v, 12.345, 1000, ahora=2000)))
@@ -405,8 +407,8 @@ class Relleno(ConCarpeta):
 
     def grabacion_con_hueco_en(self, raiz):
         raiz.mkdir()
-        indice = g.Indice(raiz)
-        gr = g.Grabacion(raiz, "canal", 1_800_000_000.0, 1000.0, indice)
+        indice = gs.Indice(raiz)
+        gr = gs.Grabacion(raiz, "canal", 1_800_000_000.0, 1000.0, indice)
         gr.info.update(dt=M.DT, vod_id="99", ancla=self.ANCLA, ancla_exacta=True)
         gr.anadir(self.ANCLA + 100 * M.DT, M.adts(100))
         gr.cerrar_trozo()
@@ -456,7 +458,7 @@ class Relleno(ConCarpeta):
     def test_canal_rellena_desde_la_lista_del_vod_sin_lo_silenciado(self):
         gr = self.grabacion_con_hueco()
         dt = M.DT
-        canal = g.Canal("canal", dict(g.DEFECTO), self.raiz, gr.indice)
+        canal = cn.Canal("canal", dict(g.DEFECTO), self.raiz, gr.indice)
         # VOD en fMP4 con trozos de 50 tramas; el que cubre del 200 al 250 está silenciado
         lista = ["#EXTM3U", "#EXT-X-PLAYLIST-TYPE:EVENT", '#EXT-X-MAP:URI="init.mp4"']
         trozos = {"https://vod.ejemplo/init.mp4": M.init_fmp4()}
@@ -467,7 +469,7 @@ class Relleno(ConCarpeta):
                                                                 M.crudas(50, tam=40))
         trozos["https://vod.ejemplo/index.m3u8"] = "\n".join(lista).encode()
         with mock.patch.object(canal, "streamlink", return_value="https://vod.ejemplo/index.m3u8"), \
-                mock.patch.object(g, "http_get", side_effect=lambda url, **_: trozos[url]):
+                mock.patch.object(cn, "http_get", side_effect=lambda url, **_: trozos[url]):
             canal.rellenar(gr)
         h = gr.huecos()
         self.assertEqual(len(h), 1)   # queda solo lo silenciado
@@ -476,7 +478,7 @@ class Relleno(ConCarpeta):
         self.assertEqual(sum(t[2] for t in gr.info["trozos"]), 200 + 100 + 50)
         # Con un límite pequeño, va primero lo más reciente
         gr2 = self.grabacion_con_hueco_en(self.raiz / "otra")
-        with mock.patch.object(canal, "streamlink", return_value="https://vod.ejemplo/index.m3u8"),                 mock.patch.object(g, "http_get", side_effect=lambda url, **_: trozos[url]):
+        with mock.patch.object(canal, "streamlink", return_value="https://vod.ejemplo/index.m3u8"),                 mock.patch.object(cn, "http_get", side_effect=lambda url, **_: trozos[url]):
             canal.rellenar(gr2, limite=120 * dt)   # cabe el 250-300; el principio, no
         self.assertEqual(len(gr2.huecos()), 2)
         self.assertAlmostEqual(gr2.huecos()[1][1], self.ANCLA + 250 * dt, places=4)   # del 250 al 300, ya puesto
@@ -495,20 +497,20 @@ class Relleno(ConCarpeta):
 
     def rellenar_con(self, canal, gr, trozos):
         with mock.patch.object(canal, "streamlink", return_value="https://vod.ejemplo/index.m3u8") as sl, \
-                mock.patch.object(g, "http_get", side_effect=lambda url, **_: trozos[url]):
+                mock.patch.object(cn, "http_get", side_effect=lambda url, **_: trozos[url]):
             canal.rellenar(gr)
         return sl.call_count
 
     def test_un_vod_que_no_cuadra_no_se_usa_y_se_espera_mas(self):
-        g.RELLENO_SIN_EXITO.clear()
+        gs.RELLENO_SIN_EXITO.clear()
         gr = self.grabacion_con_hueco()
-        canal = g.Canal("canal", dict(g.DEFECTO), self.raiz, gr.indice)
+        canal = cn.Canal("canal", dict(g.DEFECTO), self.raiz, gr.indice)
         antes = len(gr.huecos())
         self.assertEqual(self.rellenar_con(canal, gr, self.vod_falso(desplazar=60)), 1)
         self.assertEqual(len(gr.huecos()), antes)   # nada puesto
         # Sin éxito: el intento siguiente, enseguida, ni pregunta a Twitch
         self.assertEqual(self.rellenar_con(canal, gr, self.vod_falso()), 0)
-        g.RELLENO_SIN_EXITO.clear()
+        gs.RELLENO_SIN_EXITO.clear()
         self.assertEqual(self.rellenar_con(canal, gr, self.vod_falso()), 1)
         self.assertEqual(gr.huecos(), [])
 
@@ -523,12 +525,12 @@ class Relleno(ConCarpeta):
 
     def test_con_el_disco_lleno_no_rellena(self):
         gr = self.grabacion_con_hueco()
-        canal = g.Canal("canal", dict(g.DEFECTO), self.raiz, gr.indice)
-        g.SIN_ESPACIO.set()
+        canal = cn.Canal("canal", dict(g.DEFECTO), self.raiz, gr.indice)
+        cn.SIN_ESPACIO.set()
         try:
             self.assertEqual(self.rellenar_con(canal, gr, self.vod_falso()), 0)
         finally:
-            g.SIN_ESPACIO.clear()
+            cn.SIN_ESPACIO.clear()
 
 if __name__ == "__main__":
     unittest.main()

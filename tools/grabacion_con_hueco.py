@@ -17,15 +17,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "servidor"))
 import formatos as F  # noqa: E402
-import grabador as g  # noqa: E402
+import canal as cn  # noqa: E402
+import grabaciones as gs  # noqa: E402
+import red as rd  # noqa: E402
 
 
 def lista_solo_audio(vod):
-    t = g.gql('query($id:ID!){videoPlaybackAccessToken(id:$id,params:{platform:"web",playerBackend:"mediaplayer",'
+    t = rd.gql('query($id:ID!){videoPlaybackAccessToken(id:$id,params:{platform:"web",playerBackend:"mediaplayer",'
               'playerType:"site"}){value signature}}', {"id": vod})["videoPlaybackAccessToken"]
     url = "https://usher.ttvnw.net/vod/%s.m3u8?%s" % (vod, urllib.parse.urlencode(
         {"nauth": t["value"], "nauthsig": t["signature"], "allow_source": "true", "allow_audio_only": "true"}))
-    maestra = g.http_get(url).decode()
+    maestra = rd.http_get(url).decode()
     lineas = maestra.splitlines()
     for i, l in enumerate(lineas):
         if l.startswith("#EXT-X-STREAM-INF:") and 'VIDEO="audio_only"' in l:
@@ -36,9 +38,9 @@ def lista_solo_audio(vod):
 def fabricar(vod, raiz, minutos, quitar):
     raiz.mkdir(parents=True, exist_ok=True)
     url = lista_solo_audio(vod)
-    lista = F.parse_lista(g.http_get(url).decode("utf-8", "replace"), url)
-    indice = g.Indice(raiz)
-    grab = g.Grabacion(raiz, "prueba", time.time() - 86400, 30, indice)
+    lista = F.parse_lista(rd.http_get(url).decode("utf-8", "replace"), url)
+    indice = gs.Indice(raiz)
+    grab = gs.Grabacion(raiz, "prueba", time.time() - 86400, 30, indice)
     if grab.info["trozos"]:
         raise SystemExit("Ya hay una grabación de prueba en %s: usa una carpeta vacía" % grab.carpeta)
     inits = {}
@@ -46,7 +48,7 @@ def fabricar(vod, raiz, minutos, quitar):
     for s in lista["segs"]:
         if s["rel"] >= minutos * 60:
             break
-        m, dt, tramas, _ = F.audio_de_trozo(g.http_get(s["uri"], timeout=60), g.Canal.inicio_de(s, inits))
+        m, dt, tramas, _ = F.audio_de_trozo(rd.http_get(s["uri"], timeout=60), cn.Canal.inicio_de(s, inits))
         if ancla is None:
             ancla = m   # como resolver_vod(): la marca del primer audio del VOD
         grab.info["dt"] = dt

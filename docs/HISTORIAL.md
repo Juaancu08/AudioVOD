@@ -7,6 +7,16 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «Limpieza», 7c · 2026-12-12 (Más adelante 1; R3)
+
+- El grabador (2.2.1), partido solo moviendo código: `grabador.py` (configuración, canales en marcha y bucle principal),
+  `canal.py` (cada canal: grabar, buscar el VOD y rellenar), `grabaciones.py` (el índice y cada grabación) y `red.py`
+  (lo que se pide a Twitch). `actualizar.sh` copia los archivos nuevos; sus pruebas, las dos herramientas que lo usan y
+  `tools/grabacion_con_hueco.py` apuntan al archivo nuevo de cada cosa. Solo en el repositorio: no está en el servidor.
+- Se quedan enteros, con el porqué en `docs/REVISION.md` (R3): `content.js`, `Reproductor.kt`, `CatalogoAjustes.kt` y
+  el `Repositorio` de `Datos.kt`.
+- Comprobado con el check y las 124 pruebas del grabador, las mismas que antes. Sin publicar.
+
 ## Lote «Limpieza», 7b · 2026-12-12 (Más adelante 1; R3)
 
 - Partidos, solo moviendo código, cinco archivos grandes de la app: `CaraMovil.kt` (con `ControlesMovil.kt`,

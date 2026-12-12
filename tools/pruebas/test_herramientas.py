@@ -82,15 +82,15 @@ class SesionDeTwitch(unittest.TestCase):
 
     def test_el_archivo_se_borra_si_falla(self):
         creados = []
-        grabador = sys.modules["grabador"]   # conf_sesion, la misma del grabador
-        mkstemp = grabador.tempfile.mkstemp
+        red = sys.modules["red"]   # conf_sesion, la misma del grabador (servidor/red.py)
+        mkstemp = red.tempfile.mkstemp
 
         def apuntar(*a, **kw):
             creados.append(mkstemp(*a, **kw))
             return creados[-1]
 
         self.vod.subprocess.run.side_effect = OSError("no arranca")
-        with mock.patch.object(grabador.tempfile, "mkstemp", side_effect=apuntar):
+        with mock.patch.object(red.tempfile, "mkstemp", side_effect=apuntar):
             with self.assertRaises(OSError):
                 self.vod.streamlink(["x"], self.SESION)
         self.assertEqual(len(creados), 1)

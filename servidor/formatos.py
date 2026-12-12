@@ -1,6 +1,6 @@
 """Lectura de los formatos de Twitch para el grabador: listas HLS, trozos fMP4 y MPEG-TS.
 
-Sin red ni disco: solo bytes y texto. Lo usan `grabador.py` y sus pruebas (`pruebas/`).
+Sin red ni disco: solo bytes y texto. Lo usan `canal.py` y sus pruebas (`pruebas/`).
 """
 import re
 import struct

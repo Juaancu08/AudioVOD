@@ -20,7 +20,7 @@ import time
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, "..", "servidor"))
 from formatos import buscar, cajas, parse_lista, primera_marca  # noqa: E402
-from grabador import conf_sesion, gql, http_get  # noqa: E402
+from red import conf_sesion, gql, http_get  # noqa: E402
 
 SL = os.path.join(AQUI, ".venv", "Scripts", "streamlink.exe")
 DESCARGAS = os.path.join(os.path.expanduser("~"), "Downloads")

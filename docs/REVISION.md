@@ -50,7 +50,7 @@ basta. *Arreglo:* marcarlo caído solo si el error viene del servidor; si no, re
 
 **R9 · El grabador deja de guardar hacia las 25–26 h de directo.** La marca de tiempo del audio da la vuelta (33 bits
 en TS, `formatos.py:268`, a las 26,5 h; 32 bits en fMP4 con `tfdt` v0, `:198-199`, a las 24,8 h) y desde ahí cada trozo
-se descarta por «línea de tiempo distinta» (`grabador.py:605-609`). Solo en maratones; sin confirmar qué formato da
+se descarta por «línea de tiempo distinta» (`canal.py`, `Canal.procesar`). Solo en maratones; sin confirmar qué formato da
 Twitch hoy. *Arreglo:* corregir la vuelta, con su prueba (Servidor, 7). *Hecho (2026-12-11, grabador 2.2.0, sin poner
 aún en el servidor):* cada trozo dice cada cuánto da la vuelta su marca y `formatos.desenrollar` la pone donde debería
 caer (lo que dice la lista o lo ya grabado); igual en el relleno con el VOD y en el ancla exacta. Pruebas en
@@ -58,7 +58,7 @@ caer (lo que dice la lista o lo ya grabado); igual en el relleno con el VOD y en
 La app ya enmascara la marca a 33 bits al ponerla en el audio, y la extensión solo resta el ancla: las dos valen.
 
 **R10 · Un cambio de formato del audio a mitad de emisión pierde el resto de la grabación.** El `dt` queda fijado en
-`info.json` y todo lo que llega después se descarta, no solo «ese tramo» como dice el aviso (`grabador.py:594-598`).
+`info.json` y todo lo que llega después se descarta, no solo «ese tramo» como dice el aviso (`canal.py`, `Canal.rellenar`).
 Frecuencia sin confirmar. *Arreglo:* con otro formato, abrir una grabación nueva (Servidor, 8). *Hecho (2026-12-11,
 sin poner aún en el servidor):* la de antes se cierra y lo que llega sigue en otra de la misma emisión (carpeta `…-2`,
 con `sigue_a`, la misma hora, el mismo VOD y la misma ancla), también si el grabador se reinició entre medias; al
@@ -66,7 +66,7 @@ reconectar vuelve a la de su formato. `indice.json` publica solo la primera (en 
 parte): la segunda queda guardada, se limpia y se repasa, pero aún no suena (Audio, 20).
 
 **R11 · Con el disco lleno, el grabador no arranca.** `Indice.__init__` escribe `indice.json` sin capturar el fallo
-(`grabador.py:138`); systemd lo relanza cada 10 s y `liberar()`, que haría sitio, nunca llega a correr. *Arreglo:*
+(`grabaciones.py`, `Indice`); systemd lo relanza cada 10 s y `liberar()`, que haría sitio, nunca llega a correr. *Arreglo:*
 capturarlo para que el bucle libere (Servidor, 9). *Hecho (2026-12-11, sin poner aún en el servidor):* arranca
 aunque no pueda escribir, lo que quedó en directo cuenta como terminado para poder borrarlo, el bucle libera antes de
 limpiar y `limpiar` solo escribe si borra; lo escrito a medias se borra (`disco.py`, y al arrancar los restos de un
@@ -301,7 +301,12 @@ en grabaciones, relleno y grabador; `Pantallas.kt` por pantalla (cabecera, Inici
 `Datos.kt` en modelos, servidor y posiciones; `PantallaReproductor.kt` con las teclas sin Android y la barra, las
 opciones y las piezas aparte; `Reproductor.kt` con la elección de pistas y dónde reanudar aparte; `CatalogoAjustes.kt`
 con las piezas, lo quitado y el buscador aparte; `content.js` en sonido, memoria y aviso.
-*Arreglo:* partirlos al tocarlos, con lo nuevo en archivos propios (Más adelante, 1).
+*Arreglo:* partirlos al tocarlos, con lo nuevo en archivos propios (Más adelante, 1). Hecho en los lotes 7b y 7c, solo
+moviendo. Se quedan enteros (decidido el 2026-12-12) `Reproductor.kt`, `CatalogoAjustes.kt`, el `Repositorio` de
+`Datos.kt` y `content.js`: cada uno es una sola clase u objeto (`content.js`, un solo bloque cuya clase `Sesion` usa
+directamente lo que comparte el bloque), y partirlo obligaría a abrir lo privado a otros archivos y a cambiar
+cómo se nombran sus piezas en toda la app (en el `Repositorio`, además, a tocar archivos de Xtra que lo llaman); eso ya
+no sería mover. Lo nuevo que crezca en ellos va a archivos propios.
 
 **R4 · El `LEEME.md` explica un montaje que no se usa** y, desde la puerta, también cosas que ya no existen (la
 dirección con la clave, «Probar conexión», `grabador.py --servir`). *Arreglo:* reescribirlo (Documentación, 1).
@@ -323,13 +328,13 @@ difícil está bien (la sincronía por la marca de tiempo, no duplicar ni perder
 los anuncios descartados, el freno por disco lleno, Caddy sin registro de accesos y sin listar carpetas, la clave de 128
 bits). Lo que falta es avisar cuando algo va mal. Las mejoras, de más a menos útil; las elige el usuario:
 
-- **S1 · Si streamlink falla, se pierde el directo entero sin dejar rastro** (`grabador.py:545-550`, `717-720`): no se
+- **S1 · Si streamlink falla, se pierde el directo entero sin dejar rastro** (`canal.py`, `Canal.streamlink` y `Canal.vuelta`): no se
   anota el error y se reintenta en silencio; streamlink solo se actualiza al reinstalar. Arreglo: anotar el error,
   avisar si un canal lleva 2–3 min en directo sin grabarse y actualizar streamlink cada semana sin directo.
   *Hecho (2026-12-08, sin poner aún en el servidor):* el motivo de cada fallo queda en el registro y en `estado.json`,
   error a los 2,5 min en directo sin grabarse (y se reintenta cada 15 s), streamlink al día cada semana sin directo
   (`actualizar.sh --streamlink`, temporizador).
-- **S2 · Sin el VOD, la grabación no la usa nadie** (`grabador.py:731`, `376-389`, `568-575`): se busca una sola vez al
+- **S2 · Sin el VOD, la grabación no la usa nadie** (`canal.py`, `Canal.resolver_vod`; `grabaciones.py`, `Indice.por_repasar`): se busca una sola vez al
   acabar y no al reiniciar. Arreglo: repasar cada 10–15 min las grabaciones de 48–72 h sin `vod_id` o sin ancla exacta.
   *Hecho (2026-12-08):* `Indice.por_repasar()` y `Vigilante.repasar()`, cada 12 min.
 - **S3 · No hay un estado que la app y la extensión puedan leer**: solo `journalctl`. Arreglo: un `estado.json`
