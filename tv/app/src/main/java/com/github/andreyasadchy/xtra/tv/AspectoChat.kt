@@ -5,6 +5,7 @@ import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.TextView
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
@@ -110,11 +111,17 @@ object AspectoChat {
             override fun onChildViewDetachedFromWindow(v: View) {}
         })
         // Xtra también repinta en su sitio las filas que se ven (al llegar los emotes, al borrar o traducir un mensaje)
-        // y vuelve a poner su color: antes de cada dibujo se repasan las que hay a la vista.
-        lista.viewTreeObserver.addOnPreDrawListener {
+        // y vuelve a poner su color: antes de cada dibujo se repasan las que hay a la vista. Solo mientras la lista está
+        // en la ventana: el oyente va a la de la actividad y, si no se quitara, cada chat cerrado se quedaría en memoria.
+        val repaso = ViewTreeObserver.OnPreDrawListener {
             for (i in 0 until lista.childCount) aplicar(lista.getChildAt(i))
             true
         }
+        lista.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = v.viewTreeObserver.addOnPreDrawListener(repaso)
+            override fun onViewDetachedFromWindow(v: View) = v.viewTreeObserver.removeOnPreDrawListener(repaso)
+        })
+        if (lista.isAttachedToWindow) lista.viewTreeObserver.addOnPreDrawListener(repaso)
     }
 
     /** Los colores de resalte de Xtra y el que toca en su lugar: morado del tema; las menciones, el rojo del tema. */

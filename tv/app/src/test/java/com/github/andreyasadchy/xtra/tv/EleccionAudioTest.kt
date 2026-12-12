@@ -64,7 +64,7 @@ class EleccionAudioTest {
      * Una sola forma (reproductor único): la tele y el móvil deciden los huecos y la caída del servidor en el motor
      * (`Reproductor.kt`) con [EleccionAudio], no con `ListasHls.enHueco`, y dónde empieza un VOD con `Repositorio.inicio`.
      * Los archivos de Xtra ya no deciden nada del audio del servidor: el reproductor de Xtra (lo descargado y el
-     * alternativo) suena como en Xtra, y `AvodMovil` solo guarda el índice y marca las tarjetas.
+     * alternativo) suena como en Xtra, y `IndiceServidor` solo guarda el índice y marca las tarjetas.
      */
     @Test
     fun laTeleYElMovilDecidenEnElMismoSitio() {
@@ -79,7 +79,7 @@ class EleccionAudioTest {
         }
         for (archivo in listOf("$carpeta/ui/player/ExoPlayerService.kt", "$carpeta/ui/player/PlayerFragment.kt")) {
             val codigo = java.io.File(archivo).readText()
-            assertFalse("$archivo engancha el audio del servidor (AvodMovil)", codigo.contains("AvodMovil"))
+            assertFalse("$archivo engancha el audio del servidor (IndiceServidor)", codigo.contains("IndiceServidor"))
             assertFalse("$archivo engancha el audio del servidor (FuenteAvod)", codigo.contains("FuenteAvod"))
         }
         for (archivo in listOf("$carpeta/tv/Reproductor.kt", "$carpeta/ui/player/ExoPlayerService.kt")) {

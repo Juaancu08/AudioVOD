@@ -140,9 +140,16 @@ object CatalogoAjustes {
     class Orden(val lista: Pestanas.Lista, clave: String) :
         Ajuste(clave, lista.titulo, lista.nombres.values.joinToString(", "), null, null)
 
-    /** `titulo` y `explicacion` son para el buscador: la fila los pone a mano según su estado. */
-    class Propio(val cual: Propia, titulo: String, explicacion: String?, clave: String? = null, requisito: Requisito? = null) :
-        Ajuste(clave, titulo, explicacion, null, requisito)
+    /**
+     * `titulo` y `explicacion` son para el buscador: la fila los pone a mano según su estado. [valor]: el de fábrica, si
+     * guarda algo en una clave de Xtra (para que lo vigile la prueba de valores de fábrica, como los demás).
+     */
+    class Propio(
+        val cual: Propia, titulo: String, explicacion: String?, clave: String? = null, requisito: Requisito? = null,
+        val valor: String? = null,
+    ) : Ajuste(clave, titulo, explicacion, null, requisito) {
+        override val deFabrica get() = valor
+    }
 
     class Bloque(val titulo: String, val filas: List<Ajuste>)
 
@@ -256,7 +263,7 @@ object CatalogoAjustes {
             Bloque(
                 "Directos",
                 listOf(
-                    Propio(Propia.CALIDAD_2K, "1440p cuando lo haya", "Apágalo si el móvil se traba con esa calidad", C.TOKEN_SUPPORTED_CODECS),
+                    Propio(Propia.CALIDAD_2K, "1440p cuando lo haya", "Apágalo si el móvil se traba con esa calidad", C.TOKEN_SUPPORTED_CODECS, valor = AjustesReproductor.CODECS_CON_1440),
                     // En la tele no: su reproductor no reconoce aún los anuncios (apuntado en `docs/TAREAS.md`).
                     Interruptor(C.PLAYER_HIDE_ADS, "Tapar la imagen durante los anuncios", false, "El sonido del anuncio sigue", Ico.VideoTachado, Requisito.MOVIL),
                     Interruptor(C.PLAYER_SHOW_STREAM_NOTIFICATION_SEEKBAR, "Barra de avance en la notificación", true, null, Ico.Campana, Requisito.MOVIL),
@@ -469,7 +476,7 @@ object CatalogoAjustes {
                 "Traducir",
                 listOf(
                     Interruptor("chat_translate", "Traducir los mensajes", false, "Sin conexión, en el propio móvil", requisito = Requisito.ARM64),
-                    Propio(Propia.TRADUCIR_A, "Traducir a", "El idioma al que se traducen", "chat_translate_target", Requisito.ARM64),
+                    Propio(Propia.TRADUCIR_A, "Traducir a", "El idioma al que se traducen", "chat_translate_target", Requisito.ARM64, valor = "en"),
                     Hacer(Accion.IDIOMAS_DESCARGADOS, "downloaded_languages", "Idiomas descargados", "Los que se pueden traducir sin internet", requisito = Requisito.ARM64),
                 ),
             ),
@@ -584,7 +591,7 @@ object CatalogoAjustes {
             Bloque(
                 "Aplicación",
                 listOf(
-                    Propio(Propia.ACTUALIZAR_SOLA, "Actualizar sola", "Busca versión nueva y la instala al salir de la app", C.UPDATE_CHECK_ENABLED),
+                    Propio(Propia.ACTUALIZAR_SOLA, "Actualizar sola", "Busca versión nueva y la instala al salir de la app", C.UPDATE_CHECK_ENABLED, valor = "true"),
                     Hacer(Accion.BUSCAR_VERSION, "check_updates", "Buscar versión nueva ahora", null, Ico.Buscar),
                     Propio(Propia.XTRA_CLASICO, "Xtra clásico", "La interfaz original de Xtra: descargas, marcadores y escribir en el chat", requisito = Requisito.TELE),
                     Propio(Propia.ACERCA_DE, "Acerca de Reswitch", "Versión, licencia y código"),

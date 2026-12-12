@@ -64,7 +64,7 @@ fun servidorTrasFallo(repo: Repositorio): EstadoDelServidor {
  */
 suspend fun comprobarServidor(context: Context, repo: Repositorio): EstadoDelServidor {
     val n = try {
-        AvodMovil.grabaciones(context, nuevo = true).size
+        IndiceServidor.grabaciones(context, nuevo = true).size
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

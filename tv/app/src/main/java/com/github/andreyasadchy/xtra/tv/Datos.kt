@@ -168,11 +168,20 @@ class Repositorio(private val context: Context) {
     private val xtra get() = (context.applicationContext as XtraApp).xtraModule
     private val propias = context.getSharedPreferences("audiovod_tv", Context.MODE_PRIVATE)
 
+    /** Las preferencias de Xtra: van en «Guardar una copia» (las nuestras, `audiovod_tv`, no). */
+    private val ajustesXtra get() = context.prefs()
+
     private val http get() = HTTP
 
     init {
         // La dirección que guardaba cada aparato hasta la 0.3.5 (con la clave detrás): ya no se usa, va dentro de la app
         if (propias.contains("servidor")) propias.edit { remove("servidor") }
+        // «Audio de mi servidor» iba en `audiovod_tv` hasta la 0.5.0: pasa a las preferencias de Xtra, que van en la copia.
+        if (propias.contains(SERVIDOR_ACTIVO)) {
+            val antes = propias.getBoolean(SERVIDOR_ACTIVO, true)
+            if (!ajustesXtra.contains(SERVIDOR_ACTIVO)) ajustesXtra.edit { putBoolean(SERVIDOR_ACTIVO, antes) }
+            propias.edit { remove(SERVIDOR_ACTIVO) }
+        }
     }
 
     /**
@@ -190,10 +199,13 @@ class Repositorio(private val context: Context) {
     /** Vuelve a la dirección que trae la app (deja de usar la puesta a mano). */
     fun volverAlServidorDeDentro() = propias.edit { remove("servidor_a_mano") }
 
-    /** El interruptor «Audio de mi servidor» (Ajustes del móvil). Apagado, todo suena con Twitch. */
+    /**
+     * El interruptor «Audio de mi servidor» (Ajustes del móvil). Apagado, todo suena con Twitch. Es un ajuste tuyo: va
+     * en las preferencias de Xtra, y con ellas en la copia de seguridad.
+     */
     var servidorActivo: Boolean
-        get() = propias.getBoolean("servidor_activo", true)
-        set(v) = propias.edit { putBoolean("servidor_activo", v) }
+        get() = ajustesXtra.getBoolean(SERVIDOR_ACTIVO, true)
+        set(v) = ajustesXtra.edit { putBoolean(SERVIDOR_ACTIVO, v) }
 
     /** Donde se piden las grabaciones (`<origen>/audio`): vacía si no hay dirección o si el servidor está apagado. */
     val servidor: String get() = servidorEnUso(direccionServidor.ifEmpty { null }?.let { "$it/audio" }.orEmpty(), servidorActivo)
@@ -220,10 +232,8 @@ class Repositorio(private val context: Context) {
             return "No responde: revisa la dirección. No se ha guardado."
         }
         if (codigo != 401) return "Ese servidor aún no deja entrar con Twitch. No se ha guardado."
-        propias.edit {
-            putString("servidor_a_mano", origen)
-            putBoolean("servidor_activo", true)
-        }
+        propias.edit { putString("servidor_a_mano", origen) }
+        servidorActivo = true
         withContext(Dispatchers.IO) { Puerta.entrar(context, origen, viejo = null, forzar = true) }
         return null
     }
@@ -241,6 +251,9 @@ class Repositorio(private val context: Context) {
     fun llave(): FuenteAvod.Llave = Puerta.llave(context, origen)
 
     companion object {
+        /** La clave de «Audio de mi servidor», en las preferencias de Xtra ([servidorActivo]). */
+        const val SERVIDOR_ACTIVO = "servidor_activo"
+
         // Un solo cliente para toda la app, sin el registro detallado que Xtra activa en pruebas (dejaría la dirección
         // del servidor, el permiso o la sesión en el registro). Así crear un Repositorio no cuesta nada. Lo usa también `Puerta`.
         internal val HTTP: OkHttpClient by lazy {

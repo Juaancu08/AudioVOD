@@ -165,14 +165,14 @@ class ExoPlayerService : BasePlaybackService() {
     private var motor = false
     private var escuchaXtra: Player.Listener? = null
 
-    /** AudioVOD: se llama si Xtra vuelve a coger el servicio mientras lo tenía el motor, que deja el reproductor. */
-    var alQuitarMotor: (() -> Unit)? = null
+    /**
+     * AudioVOD: lo que el servicio le pasa al motor que tiene el reproductor (los saltos y la velocidad de la
+     * notificación y de los auriculares, el temporizador, y que Xtra lo vuelve a coger): `MotorServicio.Mandos`.
+     */
+    var mandosMotor: com.github.andreyasadchy.xtra.tv.MotorServicio.Mandos? = null
 
-    /** AudioVOD: los saltos de la notificación y de los auriculares, con nuestro motor (`EstadoReproductor.saltar`). */
-    var saltoDelMotor: ((Long) -> Unit)? = null
-
-    /** AudioVOD: «Apagar a una hora» con nuestro motor: pausa donde iba (`EstadoReproductor.pausar`). */
-    var pausaDelMotor: (() -> Unit)? = null
+    /** AudioVOD: lo que lanzó `start` (cargar el vídeo de Xtra), para pararlo si el motor coge el servicio. */
+    private var trabajoStart: Job? = null
 
     /** AudioVOD: la conexión del motor que tiene ahora el reproductor (la última que lo pidió). */
     private var duenoMotor: Any? = null
@@ -200,6 +200,12 @@ class ExoPlayerService : BasePlaybackService() {
             stopServiceTimer = null
             secondaryPlayer?.release()
             secondaryPlayer = null
+            // Lo que Xtra tenía en marcha (cargar su vídeo, el reproductor secundario, la espera de los anuncios) ya no
+            // toca el reproductor, que es del motor.
+            listOf(trabajoStart, secondaryPlayerTimerJob, adDelayJob).forEach { it?.cancel() }
+            trabajoStart = null
+            secondaryPlayerTimerJob = null
+            adDelayJob = null
             session?.isActive = false
             stopForeground(STOP_FOREGROUND_REMOVE)
             notificationManager?.cancel(NOTIFICATION_ID)
@@ -240,9 +246,7 @@ class ExoPlayerService : BasePlaybackService() {
         // Un motor que se cierra tarde no suelta lo del vídeo que se abrió después.
         if (!esDelMotor(dueno)) return
         duenoMotor = null
-        alQuitarMotor = null
-        saltoDelMotor = null
-        pausaDelMotor = null
+        mandosMotor = null
         quitarAvisoDelMotor()
         stopSelf()
     }
@@ -250,10 +254,8 @@ class ExoPlayerService : BasePlaybackService() {
     private fun create(restorePauseState: Boolean, paraMotor: Boolean = false) {
         if (motor && !paraMotor) {
             // AudioVOD: Xtra vuelve a usar el servicio que tenía nuestro motor.
-            alQuitarMotor?.invoke()
-            alQuitarMotor = null
-            saltoDelMotor = null
-            pausaDelMotor = null
+            mandosMotor?.perder()
+            mandosMotor = null
             duenoMotor = null
             quitarAvisoDelMotor()
             motor = false
@@ -745,6 +747,8 @@ class ExoPlayerService : BasePlaybackService() {
                 }
 
                 override fun onSetPlaybackSpeed(speed: Float) {
+                    // AudioVOD: con nuestro motor, la cambia él (así lo sabe el chat del VOD).
+                    if (motor) mandosMotor?.let { it.velocidad(speed); return }
                     player?.setPlaybackSpeed(speed)
                 }
 
@@ -830,7 +834,7 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     private fun start(restorePauseState: Boolean) {
-        lifecycleScope.launch {
+        trabajoStart = lifecycleScope.launch {
             restorePlaybackState()
             // AudioVOD: sin intermediarios contra anuncios, tampoco al restaurar un estado guardado. Piden la lista sin
             // la sesión y Twitch entonces no da el 1440p; el directo se pide como en la tele (getStreamPlaylistUrl).
@@ -2181,7 +2185,7 @@ class ExoPlayerService : BasePlaybackService() {
 
     fun seekBack() {
         // AudioVOD: con nuestro motor, salta él (junta los toques seguidos, como sus botones).
-        if (motor) saltoDelMotor?.let { salto -> player?.let { salto(-it.seekBackIncrement) }; return }
+        if (motor) mandosMotor?.let { m -> player?.let { m.saltar(-it.seekBackIncrement) }; return }
         if (secondaryPlayer != null) {
             secondaryPlayer?.seekBack()
         }
@@ -2189,7 +2193,7 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     fun seekForward() {
-        if (motor) saltoDelMotor?.let { salto -> player?.let { salto(it.seekForwardIncrement) }; return }
+        if (motor) mandosMotor?.let { m -> player?.let { m.saltar(it.seekForwardIncrement) }; return }
         if (secondaryPlayer != null) {
             secondaryPlayer?.seekForward()
         }
@@ -2197,6 +2201,8 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     fun seekTo(position: Long) {
+        // AudioVOD: con nuestro motor, salta él (la barra de la notificación).
+        if (motor) mandosMotor?.let { it.ir(position); return }
         if (secondaryPlayer != null) {
             secondaryPlayer?.seekTo(position)
         }
@@ -2694,7 +2700,7 @@ class ExoPlayerService : BasePlaybackService() {
                 schedule(duration) {
                     Handler(Looper.getMainLooper()).post {
                         // AudioVOD: con nuestro motor, pausa él; vaciar el reproductor lo hacía volver a sonar desde el 0.
-                        if (motor) pausaDelMotor?.let { it(); return@post }
+                        if (motor) mandosMotor?.let { it.dormir(); return@post }
                         savePosition()
                         player?.clearMediaItems()
                         player?.playWhenReady = false

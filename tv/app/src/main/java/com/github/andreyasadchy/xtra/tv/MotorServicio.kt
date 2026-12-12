@@ -65,21 +65,31 @@ object MotorServicio {
     }
 
     /**
+     * Lo que el servicio le pasa al motor que tiene el reproductor, en vez de tocarlo él: los saltos de 10 s de la
+     * notificación y de los auriculares ([saltar]), la barra de la notificación ([ir]), su velocidad ([velocidad]),
+     * «Apagar a una hora» ([dormir]) y que Xtra vuelve a coger el servicio ([perder]).
+     */
+    interface Mandos {
+        fun saltar(ms: Long)
+        fun ir(ms: Long)
+        fun velocidad(v: Float)
+        fun dormir()
+        fun perder()
+    }
+
+    /**
      * La conexión del motor con el servicio: al conectarse, [alConectar] recibe el reproductor; si no se puede conectar,
-     * [alFallar]; y si Xtra vuelve a coger el servicio (la interfaz de móvil abierta en la tele), [alPerder]. [soltar]
-     * la cierra, y el servicio se para con su reproductor, sin notificación ni nada que quede vivo. Con [aviso] (el
-     * móvil), el servicio enseña su notificación con los botones de siempre y deja seguir sonando fuera de la app; sin
-     * él (la tele), ninguna. Los saltos de la notificación y de los auriculares van a [saltar], y el temporizador
-     * del servicio («Apagar a una hora»), a [dormir].
+     * [alFallar]. [soltar] la cierra, y el servicio se para con su reproductor, sin notificación ni nada que quede vivo.
+     * Con [aviso] (el móvil), el servicio enseña su notificación con los botones de siempre y deja seguir sonando fuera
+     * de la app; sin él (la tele), ninguna. Lo que el servicio manda (la notificación, los auriculares, el
+     * temporizador, Xtra que vuelve a coger el servicio), a [mandos], mientras no se suelte.
      */
     class Conexion(
         context: Context,
         private val alConectar: (ExoPlayer) -> Unit,
         private val alFallar: () -> Unit,
-        private val alPerder: () -> Unit,
+        private val mandos: Mandos,
         private var aviso: Aviso? = null,
-        private val saltar: (Long) -> Unit = {},
-        private val dormir: () -> Unit = {},
     ) {
         private val app = context.applicationContext
         private var soltada = false
@@ -91,11 +101,14 @@ object MotorServicio {
                 val s = (binder as? ExoPlayerService.ServiceBinder)?.getService() ?: return alFallar()
                 servicio = s
                 val reproductor = s.reproductorDelMotor(this@Conexion) ?: return alFallar()
-                s.alQuitarMotor = { if (!soltada) alPerder() }
-                // Los botones de la notificación y de los auriculares saltan con el motor, como sus botones.
-                s.saltoDelMotor = { if (!soltada) saltar(it) }
-                // «Apagar a una hora» pausa con el motor, donde iba (el de Xtra vaciaba el reproductor).
-                s.pausaDelMotor = { if (!soltada) dormir() }
+                // Lo que manda el servicio va al motor, como sus botones; una conexión soltada ya no recibe nada.
+                s.mandosMotor = object : Mandos {
+                    override fun saltar(ms: Long) { if (!soltada) mandos.saltar(ms) }
+                    override fun ir(ms: Long) { if (!soltada) mandos.ir(ms) }
+                    override fun velocidad(v: Float) { if (!soltada) mandos.velocidad(v) }
+                    override fun dormir() { if (!soltada) mandos.dormir() }
+                    override fun perder() { if (!soltada) mandos.perder() }
+                }
                 alConectar(reproductor)
                 aviso?.let { s.avisoDelMotor(it.titulo, it.canal, it.imagen) }
             }

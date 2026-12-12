@@ -125,11 +125,14 @@ private fun idiomas(): List<Pair<String, String>> = TranslateLanguage.getAllLang
     .map { it to Locale.forLanguageTag(it).displayLanguage.replaceFirstChar { c -> c.titlecase() } }
     .sortedBy { it.second }
 
-/** «Traducir a»: la misma fila de elegir que las demás, con los idiomas de ML Kit (en la clave de Xtra). */
+/**
+ * «Traducir a»: la misma fila de elegir que las demás, con los idiomas de ML Kit; la clave y el valor de fábrica, los de
+ * su fila del catálogo ([fila]).
+ */
 @Composable
-fun FilaTraducirA(forma: ListItemShapes) {
+fun FilaTraducirA(fila: CatalogoAjustes.Propio, forma: ListItemShapes) {
     val opciones = remember { idiomas() }
-    val a = remember { CatalogoAjustes.Eleccion("chat_translate_target", "Traducir a", "en", opciones) }
+    val a = remember(fila) { CatalogoAjustes.Eleccion(fila.clave!!, fila.titulo, fila.valor!!, opciones) }
     FilaEleccion(a, forma)
 }
 

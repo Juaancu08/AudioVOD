@@ -303,6 +303,13 @@ ninguno, con un aviso), el Inicio de la tele pide a Twitch solo lo que falta y d
 tele dicen lo mismo del servidor, la versión nueva se descarga sin volver a preguntar a GitHub y sin cortarse al salir,
 y los detalles de la tele de R28. Para ti: Revisión 11 y 12. Lo siguiente, 6b: Audio 17, Revisión 13 y 14.
 
+**Lote «Lo medio de la tele y el móvil», 6b (2026-12-12, la segunda mitad del lote 6 de la pregunta 13; Audio 17,
+Revisión 13 y 14):** la notificación del móvil mueve la barra y la velocidad con el reproductor de Reswitch, abrir un
+VOD no espera al servidor colgado, el vídeo vuelve por donde iba (y en pausa) si Android cierra la app, cambiar el modo
+oscuro no lo pausa, la ventana flotante solo sale con el reproductor grande, la lupa de Ajustes deja la fila de debajo al
+día, cambiar de cuenta vuelve a empezar la app y la copia lleva «Audio de mi servidor». Para ti: Audio 17, Revisión 13
+y 14. Lo siguiente: el lote 7 de la pregunta 13.
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -670,7 +677,7 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > virtual: sin red hasta que falla y con red 5 s después, sigue con la grabación donde iba; y con el servidor de
   > pruebas apagado, pasa a Twitch con su aviso, como antes. Para ti, en el móvil: con un VOD con «Audio completo»,
   > pasa del wifi a los datos a mitad de vídeo: no sale «Sin conexión con tu servidor» y sigue sonando la grabación.
-- [ ] Tele y móvil · Más del motor: recargar cerca del final, cambiar de vídeo deprisa, Play y Pausa del mando, la
+- [~] Tele y móvil · Más del motor: recargar cerca del final, cambiar de vídeo deprisa, Play y Pausa del mando, la
   notificación (R24)
   > Hecho cuando cada caso de R24 en `docs/REVISION.md` está arreglado en el motor, con su prueba donde se pueda.
   > Ya hechos con Audio 13 a 16, por tocar las mismas líneas: recargar en los últimos 15 s sigue donde iba
@@ -681,6 +688,12 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > la revisión del lote: mientras el motor busca la grabación (hasta 4 s) la leyenda y la notificación dicen «sin
   > grabación»; con el servidor colgado se esperan 4 s en cada VOD, porque `AvodMovil` no apunta el fallo si se acaba
   > el tiempo; y `AvodMovil` lo usan ya la tele y el motor, pero su nombre dice «Móvil».
+  > Hecho en el lote 6b (`docs/REVISION.md`, R24): la barra y la velocidad de la notificación van por el motor, lo de
+  > Xtra en marcha se para, la grabación se busca a la vez que la lista de Twitch (los tramos no se cuentan antes), un
+  > servidor caído o colgado no hace esperar 4 s en cada VOD, y `AvodMovil` es `IndiceServidor`. En la tele y el móvil
+  > virtuales los VOD abren igual. Para ti, en el móvil (cuando puedas): con un VOD sonando, mueve la barra de la
+  > notificación (y, si tu móvil lo deja, cambia allí la velocidad): el vídeo salta adonde la dejas y el chat sigue al
+  > vídeo; y abre un VOD con grabación: suena el audio de tu servidor igual de rápido o más.
 - [x] Chrome · La extensión no vuelve a entrar en cada petición si el servidor rechaza su permiso (R18)
   > Hecho cuando sigue la regla de la app (un permiso de menos de un minuto rechazado cuenta como fallo) y su prueba
   > hace cinco peticiones seguidas con 401 y ve una sola entrada.
@@ -707,6 +720,10 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Lo vio la revisión de la extensión: al ir a otra página, Twitch deja el VOD sonando en la esquina y vuelve el audio
   > silenciado de Twitch, porque la extensión solo actúa en `/videos/…`. Por decidir si se sigue con la grabación
   > ahí. Y una pestaña abierta no ve los huecos que el grabador rellena después hasta recargarla (aceptable).
+- [ ] Móvil y tele · El VOD de un directo que sigue en marcha se abre por el final
+  > Visto en el lote 6b en el móvil virtual: abierto desde la lista de vídeos del canal sin haberlo visto antes,
+  > empieza en el borde de lo emitido, no en el principio como en twitch.tv. Hecho cuando se abre desde el principio
+  > (o por donde ibas) también mientras el directo sigue.
 
 ## Nombre e icono
 
@@ -1218,7 +1235,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > `ListasHls.audio`, `ListasHls.maestraConAudio` y `FuenteAvod.etiquetaId3`, con un `info.json` de muestra.
 - [x] Interno · Pruebas del grabador: leer las tramas de audio, su marca de tiempo y el índice, con trozos de muestra
 - [ ] Interno · Pruebas de comparar versiones, en la app (`Actualizador.esMasNueva`) y en la extensión (`masNueva`) (R34)
-- [ ] Interno · Pruebas del audio en el móvil: la caché del índice (`AvodMovil.grabaciones`)
+- [x] Interno · Pruebas del audio en el móvil: la caché del índice (`IndiceServidor.grabaciones`)
+  > Hecha en el lote 6b: `GuardaIndiceTest` (la regla, en `GuardaIndice`; `AvodMovil` es ahora `IndiceServidor`).
 - [x] Interno · Pruebas de la extensión: colocar el audio en su segundo del VOD y respetar los huecos
 - [x] Interno · El check vigila que la dirección del servidor no entra en git
   > Leyéndola de `privado/servidor.txt` y `privado/PRIVADO.md` (si están) y buscándola en lo que va a git, sin
@@ -1307,11 +1325,20 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
   > Ajustes dice lo mismo que la cabecera y el código de entrar sale. Para ti, en el Chromecast (cuando puedas): que el
   > Inicio abra igual de rápido o más, con las filas y Siguiendo completos, y que al volver de un vídeo la portada diga
   > por dónde ibas.
-- [ ] Móvil · El reproductor del móvil vuelve donde ibas tras cerrarse la app y sin fugas (R25)
+- [~] Móvil · El reproductor del móvil vuelve donde ibas tras cerrarse la app y sin fugas (R25)
   > Hecho cuando cada caso de R25 en `docs/REVISION.md` está arreglado; lo de Android 12, visto en el móvil virtual.
-- [ ] Móvil · Los Ajustes del móvil: la lupa, el cambio de cuenta y «Traducir a» (R29)
+  > Arreglado en el lote 6b, con sus pruebas. En el móvil virtual (Android 15): cerrada la app por memoria con un VOD
+  > en pausa, vuelve pequeño, por donde iba y en pausa; con el reproductor pequeño, salir no abre la ventana flotante
+  > (grande, sí); y cambiar el modo oscuro no lo pausa ni lo agranda. Capturas en las notas del ayudante
+  > (`capturas-lote-6b`). Para ti, en el móvil (cuando puedas): con un VOD pequeño, sal de la app (no sale la ventana
+  > flotante); y con el tema en Automático, que el móvil pase a oscuro con un vídeo sonando: sigue sonando.
+- [~] Móvil · Los Ajustes del móvil: la lupa, el cambio de cuenta y «Traducir a» (R29)
   > Hecho cuando una fila cambiada desde la lupa se ve cambiada debajo, el cambio de cuenta reinicia como Xtra,
   > «Traducir a» lleva su valor en el catálogo y la copia de seguridad guarda «Audio de mi servidor».
+  > Arreglado en el lote 6b, con sus pruebas (`docs/REVISION.md`, R29). Visto en el móvil virtual: la fila cambiada
+  > desde la lupa sale cambiada debajo. Sin ver el cambio de cuenta (pide tu sesión de Twitch). Para ti, en el móvil
+  > (cuando puedas): en Ajustes, sal de tu cuenta de Twitch y vuelve a entrar: la app vuelve a empezar, sin nada de la
+  > cuenta de antes en Siguiendo.
 - [ ] Interno · Fuera el código muerto y las dos formas de lo mismo de la revisión (R32)
   > Al tocar cada parte. Hecho cuando no queda nada de R32.
 - [ ] Interno · Los documentos dicen lo que hay (R33)

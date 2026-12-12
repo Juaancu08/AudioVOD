@@ -167,13 +167,24 @@ abrir, aplicada también al recargar, `Reproductor.kt:492`); el motor que se va 
 otro en 240 ms; Play y Pausa del mando y la barra de la notificación se saltan el motor; los botones de la notificación
 en un directo saltan al principio de la ventana; Xtra puede cargar su vídeo encima del nuestro si recupera el
 reproductor mientras el motor carga (sin confirmar). *Arreglo:* cada uno en el motor, con su prueba (Audio, 17).
+*Hecho (2026-12-11 y 2026-12-12):* los cinco primeros con Audio 13 a 16. En el lote 6b, lo que quedaba: la barra y la
+velocidad de la notificación pasan por el motor como sus saltos (`MotorServicio.Mandos`, una sola puerta en el servicio
+en vez de tres; lo vigila `ReglasMotorTest`); al pasar el servicio de Xtra al motor se para lo que Xtra tenía en marcha
+(su carga, el reproductor secundario y la espera de los anuncios); la grabación se busca a la vez que la lista del VOD
+en Twitch, así la espera al índice no retrasa el vídeo y los tramos no se cuentan hasta saber si hay grabación; un
+fallo del índice que llega cuando el motor ya no espera se apunta igual, y una petición que el motor ya dejó de esperar no se vuelve a esperar (una solo lenta, sí)
+(`GuardaIndice`, con su prueba); `AvodMovil` pasa a llamarse `IndiceServidor`.
 
 **R25 · Más del móvil:** tras cerrarse la app por memoria, el vídeo vuelve en la posición y el estado con que se abrió;
 lo guardado para volver puede ser «posición 0 y en pausa» (primer guardado antes de cargar, `ReproductorMovil.kt:98-127`);
 cada chat de nuestros reproductores deja un oyente que no se quita (`AspectoChat.kt:114-117`, fuga de memoria también
 en la tele); en Android 12 o más, salir con el reproductor pequeño abre la ventana flotante (Xtra la apaga al
 minimizar; sin confirmar en marcha); cambiar el modo oscuro con un vídeo abierto lo pausa. *Arreglo:* cada uno con su
-prueba donde se pueda (Revisión, 13).
+prueba donde se pueda (Revisión, 13). *Hecho (2026-12-12):* lo guardado para volver no es el 0 de una carga
+(`MedioMovil.posicionParaVolver`, con su prueba) y los argumentos del fragmento se ponen al día al salir
+(`onSaveInstanceState`: posición, pausa y si estaba grande); el oyente del chat se quita al soltar la lista (lo vigila
+`OyentesTest`); la ventana flotante solo entra sola con el reproductor grande (`setAutoEnterEnabled`); y al rehacer la
+pantalla (el tema) no se pausa ni se agranda.
 
 **R26 · La extensión:** al cambiar de VOD sin recargar, durante hasta 1 s sigue la sesión del anterior sobre el vídeo
 nuevo (`content.js:600-615`, sin confirmar en Chrome); a 1,5× o 2× la grabación suena aguda (`preservesPitch = false`
@@ -214,7 +225,11 @@ rejilla sin sentido no da miniaturas (`VistaPrevia.de`, con su prueba); el aviso
 (`FilasAjustes.kt:290`, cada fila lee su valor una sola vez); entrar o salir de la cuenta desde nuestros Ajustes hace
 `recreate()` en vez del reinicio de Xtra (sin confirmar que se vea la cuenta anterior); «Traducir a» lleva su valor de
 fábrica fuera del catálogo; la copia de seguridad no guarda «Audio de mi servidor». *Arreglo:* las filas escuchan las
-preferencias; el cambio de cuenta reinicia como Xtra (Revisión, 14).
+preferencias; el cambio de cuenta reinicia como Xtra (Revisión, 14). *Hecho (2026-12-12):* las filas leen con
+`preferencia`, al día si cambia lo guardado; el cambio de cuenta devuelve `CUENTA_CAMBIADA` y `MainActivity` hace
+`restartActivity()`; «Traducir a», «1440p cuando lo haya» y «Actualizar sola» llevan su valor de fábrica en el catálogo
+(lo vigila `CatalogoAjustesTest`); «Audio de mi servidor» pasa a las preferencias de Xtra, que van en la copia (se
+mueve solo al abrir; lo vigila `CopiaSeguridadTest`).
 
 **R30 · Más del grabador y la puerta:** quitar una cuenta puede no valer hasta reiniciar la puerta si coincide con una
 petición (`puerta.py:145` apunta la marca antes de leer; `comun.sh:383-388` deja el archivo un instante sin permiso);

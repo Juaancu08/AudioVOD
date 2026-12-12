@@ -68,6 +68,15 @@ class CatalogoAjustesTest {
         assertTrue("Valores de fábrica distintos de los de Xtra: $distintos", distintos.isEmpty())
     }
 
+    /** R29: una fila hecha a mano que guarda en una clave de Xtra lleva su valor de fábrica en el catálogo («Traducir a»). */
+    @Test
+    fun lasFilasHechasAManoLlevanSuValorDeFabrica() {
+        val conValor = deXtra.filter { it.deFabrica != null }.map { it.clave }.toSet()
+        val sinEl = CatalogoAjustes.todas.filterIsInstance<CatalogoAjustes.Propio>()
+            .filter { it.clave in conValor && it.deFabrica == null }.map { it.clave }
+        assertTrue("Filas hechas a mano sin su valor de fábrica: $sinEl", sinEl.isEmpty())
+    }
+
     @Test
     fun cadaQuitadoVuelveASuValorSeguroODicePorQueNo() {
         val deFabrica = deXtra.filter { it.deFabrica != null }.associate { it.clave to it.deFabrica }

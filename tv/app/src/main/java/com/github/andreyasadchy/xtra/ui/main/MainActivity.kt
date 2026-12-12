@@ -177,6 +177,8 @@ class MainActivity : AppCompatActivity() {
         settingsResultLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK) {
                 recreate()
+            } else if (result.resultCode == com.github.andreyasadchy.xtra.tv.AjustesActivity.CUENTA_CAMBIADA) {
+                restartActivity() // AudioVOD: R29, cambiar de cuenta desde nuestros Ajustes, como desde los de Xtra
             }
         }
         loginResultLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->

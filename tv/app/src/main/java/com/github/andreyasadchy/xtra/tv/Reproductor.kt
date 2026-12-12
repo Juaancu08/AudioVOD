@@ -30,6 +30,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -244,12 +246,18 @@ class EstadoReproductor(
             error = "No se ha podido reproducir el vídeo"
             cargando = false
         },
-        alPerder = ::perder,
+        mandos = object : MotorServicio.Mandos {
+            // Los botones de la notificación y de los auriculares saltan aquí, como los de la pantalla.
+            override fun saltar(ms: Long) = this@EstadoReproductor.saltar(ms)
+            // La barra de la notificación: como un salto a un tramo, sin pulsaciones pendientes.
+            override fun ir(ms: Long) = irA(ms)
+            // Su velocidad, como la de la pantalla: así lo sabe el chat del VOD.
+            override fun velocidad(v: Float) = elegirVelocidad(v)
+            // «Apagar a una hora» del servicio pausa aquí, donde iba, sin vaciar el reproductor.
+            override fun dormir() = pausar()
+            override fun perder() = this@EstadoReproductor.perder()
+        },
         aviso = avisoServicio?.let { conAudio(it) },
-        // Los botones de la notificación y de los auriculares saltan aquí, como los de la pantalla.
-        saltar = ::saltar,
-        // «Apagar a una hora» del servicio pausa aquí, donde iba, sin vaciar el reproductor.
-        dormir = ::pausar,
     )
 
     /** La notificación con qué audio suena junto al canal ([CaraReproductor.audioNotificacion]). */
@@ -402,6 +410,12 @@ class EstadoReproductor(
         tramosBarra = CaraReproductor.tramos(tramos, hayGrabacion, CaraReproductor.huecosBarra(sinLista || sinGrabacion, servidorEnUso, audio?.huecos))
     }
 
+    /**
+     * Hay una carga en marcha (al abrir, al recargar, esperando para reintentar): la posición del reproductor aún no es
+     * la del vídeo.
+     */
+    val cargandoVideo: Boolean get() = trabajoCarga?.isActive == true
+
     /** «Volver a cargar» (el móvil): el mismo vídeo, por donde iba, con los reintentos desde cero. */
     fun volverACargar() {
         reintentos = 0
@@ -475,24 +489,36 @@ class EstadoReproductor(
                 is Medio.Vod -> {}
             }
             val video = vod!!.video
-            if (!grabacionBuscada) {
-                // La grabación, si no se sabía al abrir (la tele, antes de que llegue el índice al Inicio): igual en la
-                // tele y el móvil.
-                grabacion = ReglasMotor.grabacion(
-                    video.id, grabacion,
-                    pedir = { AvodMovil.grabaciones(context) },
-                    conocidas = { AvodMovil.conocidas(context) },
-                )
+            // La lista del VOD en Twitch y, a la vez, la grabación si no se sabía al abrir (la tele, antes de que llegue
+            // el índice al Inicio; el móvil, siempre): así la espera al índice no retrasa el vídeo. Los tramos se
+            // cuentan cuando se sabe las dos cosas, para no decir «sin grabación» mientras se busca.
+            val buscar = !grabacionBuscada
+            var encontrada = grabacion
+            val (url, analisis) = coroutineScope {
+                val lista = async {
+                    val url = repo.urlLista(video.id)
+                    url to repo.analizarVod(url)
+                }
+                if (buscar) {
+                    encontrada = ReglasMotor.grabacion(
+                        video.id, grabacion,
+                        pedir = { IndiceServidor.grabaciones(context) },
+                        conocidas = { IndiceServidor.conocidas(context) },
+                    )
+                    Log.i("AudioVOD", "abre el VOD ${video.id}, con grabación: ${encontrada != null} (${if (vod.grabacion != null) "la sabía" else "buscada en el índice"})")
+                }
+                lista.await()
+            }
+            if (fuera()) return
+            // Se da por buscada solo si la carga llega hasta aquí: si la lista falla o se cancela, la siguiente carga
+            // vuelve a buscarla y pone al día lo que se enseña (leyenda, barra, notificación).
+            if (buscar) {
+                grabacion = encontrada
                 grabacionBuscada = true
-                hayGrabacion = grabacion != null
-                hayServidor = grabacion != null
-                if (fuera()) return
-                Log.i("AudioVOD", "abre el VOD ${video.id}, con grabación: ${grabacion != null} (${if (vod.grabacion != null) "la sabía" else "buscada en el índice"})")
+                hayGrabacion = encontrada != null
+                hayServidor = encontrada != null
             }
             val grabacion = this.grabacion
-            val url = repo.urlLista(video.id)
-            val analisis = repo.analizarVod(url)
-            if (fuera()) return
             tramos = analisis.tramos
             pintarTramos()
             val sesionEnApp = repo.usuario != null
@@ -720,6 +746,8 @@ class EstadoReproductor(
 
     /** Salto directo a [ms] (los tramos silenciados): deja sin efecto las pulsaciones pendientes. */
     fun irA(ms: Long) {
+        // En un directo no hay barra (la de la notificación tampoco lleva a ningún sitio).
+        if (enVivo) return
         juntador.anular()
         ir(ms)
     }

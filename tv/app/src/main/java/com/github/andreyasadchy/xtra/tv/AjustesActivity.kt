@@ -99,10 +99,11 @@ class AjustesActivity : ComponentActivity() {
                     // Como Xtra al volver de sus ajustes: si algo cambió (también el servidor, que marca las tarjetas),
                     // la pantalla de debajo se vuelve a crear.
                     alCambiar = { setResult(RESULT_OK) },
-                    // Al entrar o salir de la cuenta, la pantalla principal de Xtra se vuelve a crear (lo hace al recibir
-                    // este resultado), sin tocar lo que haya debajo, como la tele.
+                    // Al entrar o salir de la cuenta, la app empieza de cero como hace Xtra al cambiar de cuenta
+                    // (`restartActivity`, al recibir este resultado): así no queda nada de la cuenta anterior (Siguiendo,
+                    // un canal abierto…).
                     alCambiarCuenta = {
-                        setResult(RESULT_OK)
+                        setResult(CUENTA_CAMBIADA)
                         finish()
                     },
                     abrirEnAparatos = intent.getBooleanExtra(EN_APARATOS, false),
@@ -118,6 +119,9 @@ class AjustesActivity : ComponentActivity() {
     }
 
     companion object {
+        /** El resultado de Ajustes al entrar o salir de la cuenta de Twitch: la app de Xtra vuelve a empezar de cero. */
+        const val CUENTA_CAMBIADA = Activity.RESULT_FIRST_USER
+
         /** Con este extra a true, Ajustes abre ya en «Servidor y aparatos». */
         const val EN_APARATOS = "en_aparatos"
 
@@ -179,7 +183,7 @@ internal fun PantallaAjustes(
 
     // ----- Servidor -----
     val direccion = repo.direccionServidor
-    var activo by remember { mutableStateOf(repo.servidorActivo) }
+    var activo by preferencia(prefs, Repositorio.SERVIDOR_ACTIVO) { repo.servidorActivo }
     var comprobadoAqui by remember { mutableStateOf<EstadoDelServidor?>(null) }
     // En la tele, lo que ya sabe su Inicio (lo mismo que dice la cabecera); en el móvil, Ajustes es otra actividad y lo
     // comprueba al abrir, al volver a la app y al entrar en «Servidor y aparatos» (mientras, se ve lo de antes).
@@ -211,8 +215,8 @@ internal fun PantallaAjustes(
     val salir = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { alCambiarCuenta() }
 
     // ----- Las filas hechas a mano -----
-    var actualizarSola by remember { mutableStateOf(prefs.getBoolean(C.UPDATE_CHECK_ENABLED, true)) }
-    var calidad2k by remember { mutableStateOf(repo.permitirHevc) }
+    var actualizarSola by preferencia(prefs, C.UPDATE_CHECK_ENABLED) { prefs.getBoolean(C.UPDATE_CHECK_ENABLED, true) }
+    var calidad2k by preferencia(prefs, C.TOKEN_SUPPORTED_CODECS) { repo.permitirHevc }
     val buscarVersion = BuscadorDeVersion(version)
     var pestanas by rememberSaveable { mutableStateOf<String?>(null) } // la clave de la lista que se está ordenando
 
@@ -243,7 +247,7 @@ internal fun PantallaAjustes(
     }
 
     @Composable
-    fun propia(cual: Propia, forma: ListItemShapes) = when (cual) {
+    fun propia(a: CatalogoAjustes.Propio, forma: ListItemShapes) = when (a.cual) {
         Propia.SERVIDOR -> Fila(
             Ico.Servidor, "Audio de mi servidor", estado, forma,
             principal = true,
@@ -316,7 +320,7 @@ internal fun PantallaAjustes(
             Ico.Info, "Acerca de Reswitch", "Mvrex · basada en Xtra (AGPL-3.0)" + if (tele != null) " · código en GitHub" else "", forma,
             pulsar = Pulsar.Tocar { dialogo = Dialogo.AcercaDe },
         ) { Flecha() }
-        Propia.TRADUCIR_A -> FilaTraducirA(forma)
+        Propia.TRADUCIR_A -> FilaTraducirA(a, forma)
     }
 
     /** Lo que hacía Xtra al cambiar el ajuste, además de guardarlo. `valor`: lo guardado (sí/no o el texto del número). */
@@ -401,7 +405,7 @@ internal fun PantallaAjustes(
                 forma,
                 pulsar = Pulsar.Tocar { pestanas = a.lista.clave },
             ) { Flecha() }
-            is CatalogoAjustes.Propio -> propia(a.cual, forma)
+            is CatalogoAjustes.Propio -> propia(a, forma)
         }
     }
 

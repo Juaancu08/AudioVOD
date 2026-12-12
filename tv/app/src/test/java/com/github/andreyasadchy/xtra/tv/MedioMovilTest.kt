@@ -67,4 +67,24 @@ class MedioMovilTest {
         // «Buscar el vídeo de este directo» abre un vídeo oculto solo con sus calidades, sin número: con el de Xtra.
         assertFalse(MedioMovil.usaElNuestro(PlaybackState(type = BasePlaybackService.VIDEO, qualities = "[...]"), C.EXOPLAYER))
     }
+
+    /**
+     * R25 (M2): lo que se guarda para volver a abrir el vídeo tras cerrarse la app no es el 0 de un reproductor que aún
+     * carga (al abrir, en un hueco, al recargar): entonces se queda lo de antes, y sin nada antes, null (decide
+     * `Repositorio.inicio`, que sabe dónde ibas).
+     */
+    @Test
+    fun loGuardadoParaVolverNoEsElCeroDeUnaCarga() {
+        // Recién abierto, aún sin cargar: nada (no «posición 0»).
+        assertNull(MedioMovil.posicionParaVolver(esVod = true, terminado = false, cargando = true, actual = 0, anterior = null))
+        // A mitad de una recarga, lo de antes.
+        assertEquals(4_360_000L, MedioMovil.posicionParaVolver(esVod = true, terminado = false, cargando = true, actual = 0, anterior = 4_360_000))
+        // Cargado: por donde va.
+        assertEquals(4_370_000L, MedioMovil.posicionParaVolver(esVod = true, terminado = false, cargando = false, actual = 4_370_000, anterior = 4_360_000))
+        // Un 0 sin carga (el reproductor vacío) tampoco vale.
+        assertEquals(4_360_000L, MedioMovil.posicionParaVolver(esVod = true, terminado = false, cargando = false, actual = 0, anterior = 4_360_000))
+        // Un directo o un vídeo acabado no guardan posición.
+        assertNull(MedioMovil.posicionParaVolver(esVod = false, terminado = false, cargando = false, actual = 5_000, anterior = null))
+        assertNull(MedioMovil.posicionParaVolver(esVod = true, terminado = true, cargando = false, actual = 9_000, anterior = 5_000))
+    }
 }

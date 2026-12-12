@@ -76,4 +76,15 @@ object MedioMovil {
         }
         else -> null
     }
+
+    /**
+     * Por dónde se guarda un vídeo para volver a abrirlo tras cerrarse la app (`ReproductorMovil`): por donde va
+     * ([actual]), salvo mientras carga o con el reproductor aún en 0, que dejan lo de antes ([anterior]; null, que decida
+     * `Repositorio.inicio`). Un directo o un vídeo acabado, null.
+     */
+    fun posicionParaVolver(esVod: Boolean, terminado: Boolean, cargando: Boolean, actual: Long, anterior: Long?): Long? = when {
+        !esVod || terminado -> null
+        cargando || actual <= 0 -> anterior
+        else -> actual
+    }
 }

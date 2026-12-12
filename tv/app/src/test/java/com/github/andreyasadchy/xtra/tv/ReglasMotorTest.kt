@@ -154,4 +154,23 @@ class ReglasMotorTest {
             ReglasMotor.alFallar(delServidor = false, suenaServidor = false, caido = false, intentos = 1),
         )
     }
+
+    /**
+     * R24 (revisión del motor, 1.8): con el motor, lo que manda la notificación (saltar, la barra, la velocidad) y el
+     * temporizador pasan por él (`MotorServicio.Mandos`); el servicio no toca el reproductor por su cuenta.
+     */
+    @Test
+    fun laNotificacionPasaPorElMotor() {
+        val codigo = java.io.File("src/main/java/com/github/andreyasadchy/xtra/ui/player/ExoPlayerService.kt").readText()
+        fun cuerpo(inicio: String): String {
+            val i = codigo.indexOf(inicio)
+            assertTrue("no está $inicio", i >= 0)
+            return codigo.substring(i, minOf(codigo.length, i + 400))
+        }
+        assertTrue(cuerpo("fun seekBack()").contains("mandosMotor"))
+        assertTrue(cuerpo("fun seekForward()").contains("mandosMotor"))
+        assertTrue(cuerpo("fun seekTo(position: Long)").contains("mandosMotor"))
+        assertTrue(cuerpo("override fun onSetPlaybackSpeed(").contains("mandosMotor"))
+        assertTrue(cuerpo("schedule(duration)").contains("mandosMotor"))
+    }
 }

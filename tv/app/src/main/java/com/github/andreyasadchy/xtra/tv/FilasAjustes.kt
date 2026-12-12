@@ -1,6 +1,7 @@
 package com.github.andreyasadchy.xtra.tv
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.foundation.background
@@ -35,6 +36,8 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -283,11 +286,28 @@ fun cumple(context: Context, requisito: Requisito?): Boolean {
     }
 }
 
+/**
+ * El valor guardado en [clave], al día si cambia en otro sitio (la misma fila desde la lupa, encima de esta pantalla):
+ * así lo que se ve es siempre lo guardado. [leer] lo lee de [prefs].
+ */
+@Composable
+fun <T> preferencia(prefs: SharedPreferences, clave: String?, leer: () -> T): MutableState<T> {
+    val estado = remember(prefs, clave) { mutableStateOf(leer()) }
+    DisposableEffect(prefs, clave) {
+        val oyente = SharedPreferences.OnSharedPreferenceChangeListener { _, cambiada ->
+            if (cambiada == clave) estado.value = leer()
+        }
+        prefs.registerOnSharedPreferenceChangeListener(oyente)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(oyente) }
+    }
+    return estado
+}
+
 /** Un interruptor del catálogo. `alCambiar` hace lo que Xtra hacía además de guardarlo (`Efecto`). */
 @Composable
 fun FilaInterruptor(a: Interruptor, forma: ListItemShapes, alCambiar: (Boolean) -> Unit) {
     val prefs = LocalContext.current.prefs()
-    var encendido by remember { mutableStateOf(prefs.getBoolean(a.clave, a.encendido)) }
+    var encendido by preferencia(prefs, a.clave) { prefs.getBoolean(a.clave, a.encendido) }
     Fila(
         a.ico, a.titulo, a.explicacion, forma,
         pulsar = Pulsar.Alternar(encendido) {
@@ -305,7 +325,7 @@ fun FilaEleccion(a: Eleccion, forma: ListItemShapes, alCambiar: () -> Unit = {})
     val prefs = context.prefs()
     // El de fábrica, si depende del aparato (las columnas), es el que dice Xtra para este.
     val deFabrica = remember { a.recurso?.let(context::getString) ?: a.valor }
-    var valor by remember { mutableStateOf(prefs.getString(a.clave, deFabrica) ?: deFabrica) }
+    var valor by preferencia(prefs, a.clave) { prefs.getString(a.clave, deFabrica) ?: deFabrica }
     var abierto by rememberSaveable { mutableStateOf(false) }
     val tele = LocalAjustesTele.current
     Fila(
@@ -353,7 +373,7 @@ fun FilaEleccion(a: Eleccion, forma: ListItemShapes, alCambiar: () -> Unit = {})
 fun FilaNumero(a: Numero, forma: ListItemShapes, alCambiar: (String) -> Unit = {}) {
     val prefs = LocalContext.current.prefs()
     fun leer() = if (a.entero) prefs.getInt(a.clave, a.valor.toInt()).toString() else prefs.getString(a.clave, a.valor) ?: a.valor
-    var guardado by remember { mutableStateOf(leer()) }
+    var guardado by preferencia(prefs, a.clave, ::leer)
     var abierto by rememberSaveable { mutableStateOf(false) }
     Fila(
         a.ico, a.titulo, FormatoAjustes.numero(guardado, a.unidad, a.escala, a.vacio), forma,
@@ -414,7 +434,7 @@ fun FilaNumero(a: Numero, forma: ListItemShapes, alCambiar: (String) -> Unit = {
 @Composable
 fun FilaVelocidades(a: Velocidades, forma: ListItemShapes, alCambiar: () -> Unit = {}) {
     val prefs = LocalContext.current.prefs()
-    var guardado by remember { mutableStateOf(prefs.getString(a.clave, a.valor) ?: a.valor) }
+    var guardado by preferencia(prefs, a.clave) { prefs.getString(a.clave, a.valor) ?: a.valor }
     var abierto by rememberSaveable { mutableStateOf(false) }
     Fila(a.ico, a.titulo, FormatoAjustes.velocidades(guardado), forma, pulsar = Pulsar.Tocar { abierto = true }) { Flecha() }
     if (abierto) {

@@ -7,6 +7,18 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «Lo medio de la tele y el móvil», 6b · 2026-12-12 (Audio 17, Revisión 13 y 14; R24, R25 y R29)
+
+- La barra y la velocidad de la notificación del móvil pasan por el reproductor de Reswitch, como sus saltos (el chat
+  del VOD se entera); al coger el reproductor, se para lo que Xtra tuviera cargando.
+- Abrir un VOD busca la grabación a la vez que pide el vídeo a Twitch; con el servidor caído o colgado ya no se esperan
+  4 s en cada VOD.
+- Si Android cierra la app, el vídeo vuelve por donde iba, en pausa si lo estaba, y pequeño si lo estaba; cambiar el
+  modo oscuro ya no lo pausa; con el reproductor pequeño, salir no abre la ventana flotante; el chat ya no deja memoria
+  ocupada al cerrar cada vídeo.
+- En Ajustes, una fila cambiada desde la lupa sale cambiada debajo; entrar o salir de la cuenta vuelve a empezar la app
+  como Xtra; «Guardar una copia» lleva también «Audio de mi servidor».
+
 ## Lote «Lo medio de la tele y el móvil», 6a · 2026-12-12 (Actualizaciones solas 15, Revisión 5, 11 y 12; R14, R15, R22, R23 y R28)
 
 - Recuperar una copia de seguridad recupera los ajustes y la base en cualquier orden en que se elijan, o nada si falta

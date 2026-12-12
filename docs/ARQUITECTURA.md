@@ -92,7 +92,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 
 ## Por dónde pasa un VOD en la app
 
-1. `DatosInicio.refrescar()` (el Inicio de la tele y el del móvil) pide `indice.json` al servidor (a través de `AvodMovil`, que lo guarda unos minutos) y lo cruza con los vídeos de Twitch:
+1. `DatosInicio.refrescar()` (el Inicio de la tele y el del móvil) pide `indice.json` al servidor (a través de `IndiceServidor`, que lo guarda unos minutos) y lo cruza con los vídeos de Twitch:
    al abrir la app y al volver al Inicio (`DatosInicio.alVolver`: en la tele, de un vídeo o de otra app; en el móvil,
    de otra app, de otra pestaña o de Ajustes): con otra cuenta de Twitch, todo de nuevo; con otro servidor (o
    encendido o apagado), las grabaciones; si no, solo si el índice tiene más de 2 minutos (`refrescarSiViejo`: las
@@ -110,7 +110,8 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    La grabación como pista (`AudioServidor.preparar`) y qué suena en cada segundo (`EleccionAudio`: huecos, interruptor
    y caída del servidor) se deciden en un solo sitio para los dos, y dónde empieza un vídeo, en `Repositorio.inicio`.
    Si el VOD llega sin su grabación (la tele, antes de que el Inicio tenga el índice; el móvil, siempre), la busca la
-   primera carga del motor en el índice (`ReglasMotor.grabacion`, como mucho 4 s; luego, con lo ya conocido). Adónde
+   primera carga del motor en el índice (`ReglasMotor.grabacion`, como mucho 4 s; luego, con lo ya conocido), a la vez
+   que pide la lista del VOD a Twitch: los tramos se cuentan cuando se sabe las dos cosas. Adónde
    salta cada carga (al abrir, nunca a los últimos 15 s; al recargar, donde iba), cuándo puede cambiar de audio (con
    el reproductor cargado) y qué hacer si falla (`ReglasMotor.alFallar`: solo un fallo de algo pedido a tu servidor,
    `EleccionAudio.delServidor`, pasa a Twitch hasta el final; otro, como un corte de red, recarga en el mismo punto
@@ -130,8 +131,9 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    flotante, seguir sonando fuera y cerrarlo) y su cara (`CaraMovil`, la lámina `MovilReproductor`). El motor
    (`EstadoReproductor`) se conecta al servicio con su aviso (`MotorServicio.Aviso`): en el móvil el servicio enseña
    la notificación y la sesión multimedia de siempre (`avisoDelMotor`), con «[canal] · [qué audio suena]» junto al título
-   (`CaraReproductor.audioNotificacion`, al día al cambiar el interruptor o caerse el servidor), y sus botones de 10 s y
-   los de los auriculares saltan con el motor (`saltoDelMotor`). El motor avanza en el modelo del fragmento, no en
+   (`CaraReproductor.audioNotificacion`, al día al cambiar el interruptor o caerse el servidor), y lo que manda (sus
+   botones de 10 s y los de los auriculares, su barra, su velocidad y «Apagar a una hora») va al motor
+   (`MotorServicio.Mandos`), que es el único que toca el reproductor. El motor avanza en el modelo del fragmento, no en
    la pantalla, así que los huecos se cruzan también sonando fuera. Lo descargado y el reproductor alternativo siguen
    con la pantalla de Xtra (`ExoPlayerFragment`, `MediaPlayerFragment`). Las listas de Twitch (VOD y directo) se piden
    con `Repositorio.listaVod()` y `urlDirecto()`: así sale el 1440p, que Twitch solo da con la sesión y pidiendo
@@ -147,8 +149,12 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    `CaraReproductor.avisoSinServidor()`, en `Reproductor.kt` (tele y móvil). Un fallo que no es del servidor (la red,
    Twitch) no lo da por caído: recarga en el mismo punto (`ReglasMotor.alFallar`).
 8. **Al volver a abrir el móvil tras cerrarse la app**, `ReproductorMovil` guarda cada 10 s lo que suena y por dónde va
-   como lo guardaba Xtra (`PlaybackState`), y `MainActivity` lo vuelve a abrir con él, en pausa si lo estaba. Al cerrarlo
-   el usuario se borra. La tele no restaura el reproductor.
+   como lo guardaba Xtra (`PlaybackState`), y `MainActivity` lo vuelve a abrir con él, en pausa si lo estaba. Mientras
+   carga no guarda el 0 del reproductor sino lo de antes (`MedioMovil.posicionParaVolver`). Si Android cierra la app
+   para ahorrar memoria, el fragmento vuelve con sus argumentos, que se ponen al día al salir (`onSaveInstanceState`:
+   por dónde iba, la pausa y si estaba grande o pequeño). Al cerrarlo el usuario se borra. Si Android rehace la pantalla
+   (cambiar el tema con un vídeo abierto), el vídeo no se pausa. La ventana flotante solo entra sola al salir con el
+   reproductor grande. La tele no restaura el reproductor.
 
 ## Dónde va lo nuevo
 
@@ -159,7 +165,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 | Estado que comparten las pantallas de la tele | `Modelo` (`TvActivity.kt`); lo del Inicio, en `DatosInicio`, compartido con el móvil. |
 | Algo del reproductor | Lo que decide el audio del servidor (tele y móvil), en `AudioServidor.kt` con su prueba; cómo se construye el reproductor, en `MotorServicio`; lo que pasa, en `EstadoReproductor` (`Reproductor.kt`); cómo se cuenta (textos, colores de los tramos, la insignia, avisos), en `CaraReproductor.kt` con su prueba; lo que se ve, en `PantallaReproductor.kt` (tele) y `CaraMovil.kt` (móvil); lo de Android del móvil, en `ReproductorMovil.kt`. |
 | Algo del Inicio | Datos, en `DatosInicio`; qué se enseña, en `ReglasInicio` (con su prueba); lo que se ve, en `Pantallas.kt` (tele) y `PantallaInicioMovil.kt` (móvil). |
-| Algo de la interfaz de móvil | Pantalla nueva o rediseñada: nuestra, en la carpeta propia, con el aspecto de `docs/DISENO.md`, y sustituye a la de Xtra. Un añadido a una pantalla de Xtra que aún no se ha sustituido: el enganche mínimo en su archivo, llamando a código propio (como `AvodMovil`), apuntado en `tv/AUDIOVOD.md`. |
+| Algo de la interfaz de móvil | Pantalla nueva o rediseñada: nuestra, en la carpeta propia, con el aspecto de `docs/DISENO.md`, y sustituye a la de Xtra. Un añadido a una pantalla de Xtra que aún no se ha sustituido: el enganche mínimo en su archivo, llamando a código propio (como `IndiceServidor`), apuntado en `tv/AUDIOVOD.md`. |
 | Algo de la extensión | El sonido en la página del VOD, `content.js`; el botón y su panel, `reproductor.js`; las marcas de las miniaturas, `listas.js`; lo que tiene lógica de esas tres, `logica.js` (con su prueba); hablar con el servidor, `fondo.js` con su lógica en `servidor.js`; la ventana, `popup.js` y `popup.html`; ponerse al día, `actualizar.ps1`. |
 | Algo del grabador | `grabador.py`, y si cambia la instalación, `instalar.sh` (que debe poder repetirse sin perder nada). |
 | Un dato privado de la instalación | `privado/PRIVADO.md`. Nunca en git. |
@@ -174,7 +180,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   pregunta antes (`GuardarServidorActivity`, S8; `cambiarServidor()` la guarda solo si es un servidor con puerta); en
   la extensión, Alt+S en su ventana. La que se usa es `Repositorio.direccionServidor`, y para pedir,
   `Repositorio.servidor` (`<origen>/audio`): vacía si el interruptor «Audio de mi servidor» (`servidorActivo`, solo en
-  los Ajustes del móvil) está apagado. No hay pantalla para escribirla.
+  los Ajustes del móvil; en las preferencias de Xtra, así va en «Guardar una copia») está apagado. No hay pantalla para escribirla.
 - **Entrar en el servidor (app):** `Puerta` entra con la sesión de Twitch de Xtra (`POST /entrar`), guarda el permiso y
   lo pone en todo lo que pide (`Puerta.pedir`, y en el reproductor con `FuenteAvod.Llave`, también en el modo
   combinado de la tele); con 401 entra otra vez una sola (si el permiso es de hace menos de un minuto, no: cuenta
@@ -193,7 +199,9 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   ninguno (los deja al lado y los pone en su sitio cambiándoles el nombre) y vuelve a abrir la app siempre. El `restoreSettings` de Xtra ya no se usa.
 - **Ajustes (móvil y tele):** todos en `CatalogoAjustes` (pantallas, filas, clave de Xtra y valor de fábrica, lo quitado
   con su valor seguro y el buscador); `PantallaAjustes` (`AjustesActivity.kt`) los pinta con las piezas de
-  `FilasAjustes.kt` y `AjustesAcciones.kt`. En el móvil, en su actividad; en la tele, la misma pantalla en la pestaña
+  `FilasAjustes.kt` y `AjustesAcciones.kt` (cada fila, también las hechas a mano, lee lo guardado con `preferencia`, que la tiene al día si
+  cambia en otro sitio, como desde la lupa; las filas hechas a mano llevan también su valor de fábrica en el catálogo). Al
+  entrar o salir de la cuenta, la app vuelve a empezar como en Xtra (`AjustesActivity.CUENTA_CAMBIADA`). En el móvil, en su actividad; en la tele, la misma pantalla en la pestaña
   Ajustes (`AjustesTele.kt`), con aspecto de tele y sin lo que solo sirve en el móvil (`Requisito.soloMovil`, que
   mira `cumple`; `AjustesTeleTest` vigila con él que salga lo de las láminas de Design). Los ajustes de Xtra ya no
   se abren nunca: sus menús llevan a estos. Un ajuste nuevo va en el catálogo; la prueba `CatalogoAjustesTest` avisa si
@@ -217,7 +225,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   capítulos y volumen), `AccionesMovil`; y lo que añade la lámina a la cara (la hoja «Más opciones», el diálogo
   «Apagar a una hora» y el destello), `CaraMovilMas.kt`. El temporizador es el de Xtra: lo lleva la actividad
   (`MainActivity.setSleepTimer`) y, sonando fuera de la app, el servicio (`EstadoReproductor.temporizadorServicio`),
-  que al acabar pausa con el motor (`pausaDelMotor`) en vez de vaciar el reproductor.
+  que al acabar pausa con el motor (`MotorServicio.Mandos.dormir`) en vez de vaciar el reproductor.
 - **El Inicio (tele y móvil):** los datos, en `DatosInicio` (grabaciones cruzadas con Twitch, lo que se dice del
   servidor, «Seguir viendo», directos y vídeos de tus canales y populares; la tele lo tiene en `Modelo.inicio`, el
   móvil en `ModeloInicioMovil`), y qué se enseña con ellos, en `ReglasInicio` (sin Android, con su prueba: la portada,
@@ -226,8 +234,8 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   (tele, `TeleInicio`) y `PantallaInicioMovil.kt` (móvil, `MovilInicio`). En el móvil, el Inicio es la primera
   pantalla de la navegación de Xtra (`InicioMovilFragment`), con la barra de abajo nuestra (`BarraAbajoMovil`: Inicio
   y, según «Pestañas de abajo», Siguiendo, Explorar y Guardado, que siguen siendo las de Xtra).
-- **El índice de grabaciones (tele y móvil):** `AvodMovil` guarda el índice del servidor (5 minutos; `grabaciones`,
-  `conocidas`), que usan el Inicio de los dos, el motor al abrir un VOD (`ReglasMotor.grabacion`) y «Servidor y
+- **El índice de grabaciones (tele y móvil):** `IndiceServidor` guarda el índice del servidor (5 minutos; `grabaciones`,
+  `conocidas`; la regla, en `GuardaIndice`, con su prueba: con el servidor caído o colgado no se vuelve a esperar), que usan el Inicio de los dos, el motor al abrir un VOD (`ReglasMotor.grabacion`) y «Servidor y
   aparatos», y en el móvil marca las tarjetas de VOD de Xtra con `etiquetar()`
   (que hay grabación). Qué audio suena lo dicen la insignia y la leyenda del reproductor (`CaraReproductor`) y la
   notificación.

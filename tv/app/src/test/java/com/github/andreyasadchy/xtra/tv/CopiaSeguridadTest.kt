@@ -42,4 +42,17 @@ class CopiaSeguridadTest {
     @Test
     fun pasoAOtroMovil_sinLoDelAparato() =
         comprobar("device-transfer", xml("data_extraction_rules.xml").getElementsByTagName("device-transfer").item(0) as Element?)
+
+    /**
+     * R29: «Guardar una copia» (la de Ajustes) lleva las preferencias de Xtra y la base; «Audio de mi servidor» es un
+     * ajuste tuyo, así que va en las de Xtra y no en `audiovod_tv` (si no, al recuperar la copia salía encendido).
+     */
+    @Test
+    fun laCopiaAManoLlevaAudioDeMiServidor() {
+        val datos = File("src/main/java/com/github/andreyasadchy/xtra/tv/Datos.kt").readText()
+        val i = datos.indexOf("var servidorActivo: Boolean")
+        assertTrue(i >= 0)
+        val cuerpo = datos.substring(i, i + 300)
+        assertTrue("«Audio de mi servidor» no está en las preferencias de Xtra", cuerpo.contains("ajustesXtra.getBoolean"))
+    }
 }

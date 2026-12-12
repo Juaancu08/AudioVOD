@@ -1,6 +1,5 @@
 package com.github.andreyasadchy.xtra.tv
 
-import android.content.SharedPreferences
 import android.graphics.Color as ColorAndroid
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -21,12 +20,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -262,14 +258,7 @@ val LocalPaleta = staticCompositionLocalOf { Reswitch.oscuro }
 fun TemaReswitch(barras: Boolean = true, contenido: @Composable () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.prefs() }
-    var elegido by remember { mutableStateOf(prefs.getString(TemaMovil.CLAVE, TemaMovil.AUTOMATICO)) }
-    DisposableEffect(prefs) {
-        val oyente = SharedPreferences.OnSharedPreferenceChangeListener { p, clave ->
-            if (clave == TemaMovil.CLAVE) elegido = p.getString(TemaMovil.CLAVE, TemaMovil.AUTOMATICO)
-        }
-        prefs.registerOnSharedPreferenceChangeListener(oyente)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(oyente) }
-    }
+    val elegido by preferencia(prefs, TemaMovil.CLAVE) { prefs.getString(TemaMovil.CLAVE, TemaMovil.AUTOMATICO) }
     val oscuro = TemaMovil.oscuro(elegido, isSystemInDarkTheme(), remember { TemaMovil.esTele(context) })
     val paleta = if (oscuro) Reswitch.oscuro else Reswitch.claro
     val actividad = context as? ComponentActivity

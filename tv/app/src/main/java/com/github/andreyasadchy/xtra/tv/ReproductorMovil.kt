@@ -35,7 +35,6 @@ import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.XtraApp
 import com.github.andreyasadchy.xtra.model.PlaybackState
 import com.github.andreyasadchy.xtra.ui.main.MainActivity
-import com.github.andreyasadchy.xtra.ui.player.BasePlaybackService
 import com.github.andreyasadchy.xtra.ui.player.PlayerViewModel
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.prefs
@@ -67,6 +66,9 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
         private var abierto: PlaybackState? = null
         private var cerrado = false
 
+        /** La última posición guardada para volver a abrirlo (`MedioMovil.posicionParaVolver`). */
+        private var posicionGuardada: Long? = null
+
         fun abrir(estado: PlaybackState) {
             if (abierto != null || cerrado) return
             abierto = estado
@@ -78,6 +80,8 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
             val motor = EstadoReproductor(app, repo, medio, viewModelScope, MotorServicio.Aviso(estado.title, estado.channelName, estado.channelImage))
             // Al volver tras cerrarse la app, como lo dejó Xtra: si estaba en pausa, empieza en pausa.
             motor.quiereSonar = !estado.paused
+            // Hasta que cargue, lo guardado para volver es por donde se pidió abrirlo (un 0 no dice nada).
+            posicionGuardada = estado.position?.takeIf { it > 0 }
             e = motor
             viewModelScope.launch {
                 // El motor avanza aquí y no en la pantalla: los huecos de la grabación se cruzan también sonando fuera.
@@ -99,8 +103,7 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
          * vídeo y por dónde iba, como hacía su servicio.
          */
         private suspend fun guardarEstado(estado: PlaybackState, motor: EstadoReproductor) {
-            val p = motor.player ?: return
-            val pos = if (estado.type == BasePlaybackService.VIDEO && !motor.terminado) p.currentPosition else null
+            val pos = posicionParaVolver(motor)
             val app = getApplication<Application>() as? XtraApp ?: return
             val nuevo = with(estado) {
                 PlaybackState(
@@ -124,6 +127,20 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
                     android.util.Log.w("AudioVOD", "móvil: no se pudo guardar el vídeo para volver a abrirlo (${ex.message})")
                 }
             }
+        }
+
+        /**
+         * Por dónde va, para volver a abrirlo: no el 0 de una carga (`MedioMovil.posicionParaVolver`). Lo usan el guardado
+         * de Xtra y los argumentos del fragmento (si Android cierra la app, el fragmento vuelve con ellos).
+         */
+        fun posicionParaVolver(motor: EstadoReproductor? = e): Long? {
+            val m = motor ?: return posicionGuardada
+            val pos = MedioMovil.posicionParaVolver(
+                esVod = m.medio is Medio.Vod, terminado = m.terminado, cargando = m.cargandoVideo,
+                actual = m.player?.currentPosition ?: 0L, anterior = posicionGuardada,
+            )
+            posicionGuardada = pos
+            return pos
         }
 
         /** Se cierra el vídeo; con [borrar], también lo guardado para volver a abrirlo (el usuario lo ha cerrado). */
@@ -194,6 +211,9 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Si Android rehace la pantalla (cambiar el tema con el vídeo abierto), sigue como estaba: grande o pequeño.
+        maximizado = savedInstanceState?.getBoolean(MAXIMIZADO, true) ?: true
+        atras.isEnabled = maximizado
         acciones = AccionesMovil(this)
         if (!cerradoAntes) {
             modelo.abrir(estadoXtra)
@@ -210,7 +230,22 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
         vertical = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
         // La ventana flotante: los botones de pausa y «solo audio», al día con lo que suena.
         lifecycleScope.launch {
-            snapshotFlow { modelo.e?.reproduciendo == true }.collect { botonesVentana(it) }
+            snapshotFlow { (modelo.e?.reproduciendo == true) to maximizado }.collect { (sonando, grande) -> ventana(sonando, grande) }
+        }
+    }
+
+    /**
+     * Si Android cierra la app para ahorrar memoria, el fragmento vuelve con sus argumentos: se ponen al día por dónde
+     * iba y si estaba en pausa (si no, volvería donde se abrió y sonando). Y si estaba grande o pequeño.
+     */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(MAXIMIZADO, maximizado)
+        val e = e ?: return
+        arguments?.apply {
+            val pos = modelo.posicionParaVolver()
+            if (pos != null) putLong("position", pos) else remove("position")
+            putBoolean("paused", !e.quiereSonar)
         }
     }
 
@@ -234,6 +269,8 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
     override fun onStop() {
         super.onStop()
         val e = e ?: return
+        // Android rehace la pantalla (cambiar el tema con el vídeo abierto): no se sale, el vídeo sigue igual.
+        if (activity?.isChangingConfigurations == true) return
         // Lo que se ha pedido, como Xtra: si sale mientras carga, también sigue; y si se pausó, no.
         if (soloAudio || e.quiereSonar && sigueFuera(e)) {
             // «Solo audio» de la ventana flotante sigue sonando fuera: el temporizador pasa al servicio (como Xtra).
@@ -383,10 +420,11 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
     }
 
     /**
-     * Los botones de la ventana flotante (lámina `MovilFlotante`): solo audio y pausa o reanudar, con los iconos de trazo
-     * de Reswitch; lo que hacen lo atiende la actividad de Xtra. Abrir y cerrar los pone Android.
+     * La ventana flotante: sus botones (lámina `MovilFlotante`: solo audio y pausa o reanudar, con los iconos de trazo
+     * de Reswitch; lo que hacen lo atiende la actividad de Xtra; abrir y cerrar los pone Android) y, en Android 12 o
+     * más, si entra sola al salir de la app: solo con el reproductor grande ([grande]), como Xtra.
      */
-    private fun botonesVentana(reproduciendo: Boolean) {
+    private fun ventana(reproduciendo: Boolean, grande: Boolean) {
         val act = activity ?: return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
             !act.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) ||
@@ -398,7 +436,9 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
         )
         try {
             act.setPictureInPictureParams(
-                PictureInPictureParams.Builder().setActions(
+                PictureInPictureParams.Builder().apply {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setAutoEnterEnabled(grande)
+                }.setActions(
                     listOf(
                         accion(R.drawable.reswitch_solo_audio, R.string.audio_only, MainActivity.INTENT_START_AUDIO_ONLY, 0),
                         if (reproduciendo) accion(R.drawable.reswitch_pausa, R.string.pause, MainActivity.INTENT_PLAY_PAUSE_PLAYER, 1)
@@ -413,6 +453,8 @@ class ReproductorMovil : Fragment(), ReproductorEnApp, AnfitrionChat, DialogosDe
     companion object {
         /** El chat de Xtra dentro del reproductor (`CaraMovil`). */
         const val ETIQUETA_CHAT = "chat_movil"
+
+        private const val MAXIMIZADO = "reswitch_maximizado"
 
         fun nuevo(estado: PlaybackState) = ReproductorMovil().apply { arguments = paquete(estado) }
 

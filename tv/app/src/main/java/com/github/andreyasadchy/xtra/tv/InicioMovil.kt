@@ -26,12 +26,12 @@ import kotlinx.coroutines.launch
 
 /**
  * Los datos del Inicio del móvil: los mismos que la tele (`DatosInicio`), con el índice del servidor guardado unos
- * minutos para las tarjetas de Xtra y el reproductor (`AvodMovil`), y los clips populares. Vive con la actividad:
+ * minutos para las tarjetas de Xtra y el reproductor (`IndiceServidor`), y los clips populares. Vive con la actividad:
  * al ir a otra pestaña y volver, el Inicio sigue como estaba.
  */
 class ModeloInicioMovil(app: Application) : AndroidViewModel(app) {
 
-    val datos = DatosInicio(Repositorio(app), viewModelScope, pedirIndice = { AvodMovil.grabaciones(app, nuevo = true) })
+    val datos = DatosInicio(Repositorio(app), viewModelScope, pedirIndice = { IndiceServidor.grabaciones(app, nuevo = true) })
 
     /** Los clips más vistos de hoy del juego del directo más visto (Populares, pregunta 12c). */
     var clips by mutableStateOf<List<Clip>>(emptyList())

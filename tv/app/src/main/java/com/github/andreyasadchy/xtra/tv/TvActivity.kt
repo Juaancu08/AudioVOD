@@ -60,8 +60,8 @@ class Modelo(app: Application) : AndroidViewModel(app) {
     /** Los datos del Inicio, los mismos que en el móvil (`DatosInicio`): grabaciones, servidor, «Seguir viendo» y Twitch. */
     val inicio = DatosInicio(
         repo, viewModelScope,
-        // El índice, guardado unos minutos en `AvodMovil`: el mismo que usa el reproductor al abrir un VOD.
-        pedirIndice = { AvodMovil.grabaciones(app, nuevo = true) },
+        // El índice, guardado unos minutos en `IndiceServidor`: el mismo que usa el reproductor al abrir un VOD.
+        pedirIndice = { IndiceServidor.grabaciones(app, nuevo = true) },
         alCambiarGrabaciones = { cruzarCanales() }, alCargarTwitch = { cargarJuegos(); cargarSeguidos() },
     )
 

@@ -79,11 +79,10 @@ class SaltosTest {
     @Test
     fun laTeleYElMovilJuntanIgual() {
         val carpeta = "src/main/java/com/github/andreyasadchy/xtra"
-        val servicio = File("$carpeta/ui/player/ExoPlayerService.kt").readText()
-        // Los botones de la notificación y de los auriculares saltan con el motor (sus toques seguidos también se juntan).
-        assertTrue("la notificación no salta con el motor (saltoDelMotor)", servicio.contains("saltoDelMotor?.let"))
-        assertTrue("el motor no recibe los saltos de la notificación", File("$carpeta/tv/MotorServicio.kt").readText().contains("saltoDelMotor ="))
+        // Los botones de la notificación y de los auriculares saltan con el motor (que el servicio se los pase lo vigila
+        // `ReglasMotorTest.laNotificacionPasaPorElMotor`), así que sus toques seguidos también se juntan.
         val motor = File("$carpeta/tv/Reproductor.kt").readText()
+        assertTrue("el motor no recibe los saltos de la notificación", motor.contains("override fun saltar(ms: Long) = this@EstadoReproductor.saltar(ms)"))
         assertTrue("el motor no usa Saltos.Juntador", motor.contains("Saltos.Juntador("))
         assertTrue("el motor junta a su manera (Saltos.espera)", !motor.contains("Saltos.espera("))
     }
