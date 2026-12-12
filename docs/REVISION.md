@@ -86,7 +86,7 @@ con el nuestro, `closePlayer` falla por su `findFragmentById(...)!!` (`MainActiv
 ## Media
 
 **R14 · Recuperar una copia de seguridad puede no recuperar nada o machacar la base de datos.** El código es de Xtra
-(`SettingsViewModel.kt:454-487`), llamado desde nuestro diálogo (`AjustesActivity.kt:222-231`): si se elige primero el
+(`SettingsViewModel.kt:454-487`), llamado desde nuestro diálogo (`PantallaAjustes.kt:145-154`): si se elige primero el
 archivo de la base, la app se reinicia antes de copiar los ajustes; si solo se elige el de ajustes, la app no se
 reinicia y los ajustes en memoria lo pisan al siguiente cambio; y con un proveedor cuyas direcciones no acaban en
 «.xml» (sin confirmar), el de ajustes se copia encima de la base. *Arreglo:* leer el nombre real de cada archivo,
@@ -212,7 +212,7 @@ probar una descarga entera.
 guardarla); Atrás durante la animación actúa sobre la pantalla que se va; dos tarjetas con la misma clave de retorno en
 el Inicio; el código de entrar con Twitch no caduca; `catch (e: Exception)` que se traga la cancelación; las
 miniaturas de la barra, todas en memoria y sin validar la rejilla de Twitch (división por cero si da 0, sin confirmar);
-el aviso de la portada se decide distinto que en el móvil (`Pantallas.kt:468-490` frente a `ReglasInicio.aviso`).
+el aviso de la portada se decide distinto que en el móvil (`InicioTele.kt:146-168` frente a `ReglasInicio.aviso`).
 *Arreglo:* lo del aviso en `ReglasInicio`; lo demás, uno a uno (Revisión, 12). *Hecho (2026-12-12):* «Seguir viendo»
 se pone al día cuando el reproductor acaba de guardar (`escucharRecientes` en el `Modelo`); solo la pantalla de arriba
 atiende Atrás (`LocalPantallaActiva`, también en `PilaAnimada`); las tarjetas de directo llevan su fila en la clave; el

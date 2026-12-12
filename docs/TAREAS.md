@@ -315,6 +315,11 @@ que no usa nadie y las dos formas de lo mismo de R32, y `ARQUITECTURA.md`, `HERR
 que hay; del `LEEME.md`, solo lo que era falso (la pregunta 3 sigue esperando). Nada cambia de lo que ves: no hay nada
 que probar a mano. Para ti, la pregunta 15 (Revisión 18). Lo siguiente, 7b: partir los archivos grandes (Más adelante 1).
 
+**Lote «Limpieza», 7b (2026-12-12, Más adelante 1):** partidos, solo moviendo, los archivos grandes de la app que
+se podían partir sin reescribir: `CaraMovil.kt`, `Pantallas.kt`, `PantallaReproductor.kt`, `AjustesActivity.kt` y los
+modelos de `Datos.kt`. Nada cambia de lo que ves. Lo siguiente, 7c: `grabador.py`, `content.js` y qué hacer con los tres
+que son una sola pieza (`Reproductor.kt`, `CatalogoAjustes.kt` y el `Repositorio` de `Datos.kt`).
+
 **Espera por ti.**
 
 1. De las funciones de Xtra que faltan en la tele (objetivo «Funciones de Xtra en la tele»), ¿cuáles quieres y en qué
@@ -1398,5 +1403,8 @@ automáticas (las primeras, de este lote; faltan las del objetivo «Pruebas»).
 
 ## Más adelante
 
-- [ ] Interno · Partir los archivos grandes cuando se toquen: `CaraMovil.kt`, `grabador.py`, `Pantallas.kt`, `Datos.kt`,
+- [>] Interno · Partir los archivos grandes cuando se toquen: `CaraMovil.kt`, `grabador.py`, `Pantallas.kt`, `Datos.kt`,
   `PantallaReproductor.kt`, `Reproductor.kt`, `CatalogoAjustes.kt`, `content.js`, `AjustesActivity.kt` (R3)
+  > Hecho cuando cada uno está partido por lo que hace sin cambiar nada de lo que se ve. En el 7b, los cinco de la app
+  > que se podían partir moviendo (`tv/AUDIOVOD.md`); faltan `grabador.py`, `content.js` y los tres que son una sola
+  > clase u objeto (`Reproductor.kt`, `CatalogoAjustes.kt`, `Repositorio` en `Datos.kt`), para el 7c.

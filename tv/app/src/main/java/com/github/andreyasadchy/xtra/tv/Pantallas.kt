@@ -1,7 +1,5 @@
 package com.github.andreyasadchy.xtra.tv
 
-import android.os.SystemClock
-import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -9,8 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,15 +17,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
@@ -37,26 +28,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.ScrollState
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -64,23 +44,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import com.github.andreyasadchy.xtra.ui.main.MainActivity
 import kotlinx.coroutines.delay
 
 private class Pestana(val nombre: String, val icono: Ico)
@@ -90,7 +63,7 @@ private val LocalArriba = compositionLocalOf { 0 }
 
 /** Estado de desplazamiento de una pestaña, que vuelve al principio cuando el foco sube a la barra. */
 @Composable
-private fun desplazamiento(): ScrollState {
+internal fun desplazamiento(): ScrollState {
     val estado = rememberScrollState()
     val arriba = LocalArriba.current
     LaunchedEffect(arriba) { if (arriba > 0) estado.animateScrollTo(0) }
@@ -106,7 +79,7 @@ private val pestanas = listOf(
 )
 
 /** Lo que reintentan las pestañas y las pantallas de la tele al dar el foco ([pedirFoco]), primero sin esperar. */
-private const val VECES_FOCO = 8
+internal const val VECES_FOCO = 8
 
 // ---------- Pantalla principal: barra superior y pestañas ----------
 
@@ -247,7 +220,7 @@ private fun BotonPestana(p: Pestana, activa: Boolean, foco: FocusRequester, abaj
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Fila(
+internal fun Fila(
     titulo: String, modifier: Modifier = Modifier, separacion: Int = 24, ancho: Int = ANCHO_TARJETA,
     contenido: LazyListScope.() -> Unit,
 ) {
@@ -297,7 +270,7 @@ private fun <T> Rejilla(elementos: List<T>, columnas: Int, separacion: Int = 20,
 }
 
 @Composable
-private fun TarjetaVod(m: Modelo, v: Video, foco: FocusRequester? = null, conCanal: Boolean = true, modifier: Modifier = Modifier) {
+internal fun TarjetaVod(m: Modelo, v: Video, foco: FocusRequester? = null, conCanal: Boolean = true, modifier: Modifier = Modifier) {
     TarjetaVideo(
         modifier = modifier,
         titulo = v.titulo,
@@ -317,7 +290,7 @@ private fun TarjetaVod(m: Modelo, v: Video, foco: FocusRequester? = null, conCan
 }
 
 @Composable
-private fun TarjetaDirecto(m: Modelo, d: Directo, foco: FocusRequester? = null, modifier: Modifier = Modifier, fila: String = "") {
+internal fun TarjetaDirecto(m: Modelo, d: Directo, foco: FocusRequester? = null, modifier: Modifier = Modifier, fila: String = "") {
     TarjetaVideo(
         modifier = modifier,
         titulo = d.titulo.ifBlank { d.canalNombre },
@@ -336,7 +309,7 @@ private fun TarjetaDirecto(m: Modelo, d: Directo, foco: FocusRequester? = null, 
 }
 
 @Composable
-private fun TarjetaElemento(m: Modelo, e: Elemento, modifier: Modifier = Modifier) {
+internal fun TarjetaElemento(m: Modelo, e: Elemento, modifier: Modifier = Modifier) {
     val v = e.video
     val dia = diaCorto(e.grabacion.inicio)
     TarjetaVideo(
@@ -360,186 +333,6 @@ private fun Cabecera(titulo: String, nota: String? = null) {
             Texto(titulo, tam = 40, peso = 700, fuente = Grotesk, interlineado = 1.1f, espaciado = -0.01f)
             if (nota != null) Texto(nota, Modifier.padding(bottom = 6.dp), tam = 17, color = Col.Texto2)
         }
-    }
-}
-
-// ---------- Inicio ----------
-
-/** Las filas del Inicio, en el orden en que salen (para saber cuál va encima de cuál al bajar), con la portada delante. */
-private val CLAVES_INICIO = listOf("portada", "audio", "seguidos", "videos", "populares")
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun Inicio(m: Modelo, foco: FocusRequester, focoPendiente: Boolean, focoHecho: () -> Unit) {
-    val portada = m.inicio.portada
-    val video = portada?.video
-
-    LaunchedEffect(video != null) {
-        if (video != null && focoPendiente) {
-            delay(80)
-            pedirFoco(foco, VECES_FOCO, 60, esperarAntes = false)
-            focoHecho()
-        }
-    }
-
-    val desplaza = desplazamiento()
-    val alcance = rememberCoroutineScope()
-    // Al bajar (`TeleInicioBajar`), la fila con el foco queda la segunda: encima se ve la de antes, para no perderse. Se
-    // apunta dónde empieza cada fila en el orden en que salen; la portada es la primera y vuelve arriba del todo.
-    val arribaDe = remember { mutableStateMapOf<String, Int>() }
-    val orden = remember { mutableStateListOf("portada") }
-    fun fila(clave: String) = Modifier
-        .onGloballyPositioned { arribaDe[clave] = it.positionInParent().y.toInt() }
-        .onFocusChanged { estado ->
-            if (estado.hasFocus) {
-                val antes = orden.getOrNull(orden.indexOf(clave) - 1)
-                alcance.launch { desplaza.animateScrollTo(antes?.let { arribaDe[it] } ?: 0) }
-            }
-        }
-    @Composable
-    fun Fila(clave: String, titulo: String, contenido: LazyListScope.() -> Unit) {
-        DisposableEffect(clave) {
-            orden.add(clave)
-            orden.sortBy { CLAVES_INICIO.indexOf(it) }
-            onDispose { orden.remove(clave) }
-        }
-        Fila(titulo, fila(clave), contenido = contenido)
-    }
-    // La columna no se mueve sola al cambiar el foco (lo hace la regla de arriba); las filas, de lado, sí.
-    val deLado = LocalBringIntoViewSpec.current
-    CompositionLocalProvider(LocalBringIntoViewSpec provides SinMoverseSolo) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(desplaza).padding(bottom = 40.dp),
-        verticalArrangement = Arrangement.spacedBy(28.dp),
-    ) {
-      CompositionLocalProvider(LocalBringIntoViewSpec provides deLado) {
-        // De la portada a lo de debajo, 20 (`TeleInicio`); entre filas, 28.
-        Entrada(Modifier.onGloballyPositioned { arribaDe["portada"] = 0 }.acortar(28 - 20)) {
-            Portada(m, portada, foco = foco) {
-                alcance.launch { desplaza.animateScrollTo(0) }
-            }
-        }
-
-        // Sin servidor (sin configurar o sin conexión) no hay fila de grabaciones: lo dice el indicador de la cabecera
-        // (`TeleCabecera`) y, sin vídeo que enseñar, la portada, con «Reintentar». La lámina `TeleInicio` no lleva otro aviso.
-        if (ReglasInicio.filaGrabaciones(m.inicio.servidorConfigurado, m.inicio.elementos, m.inicio.cargando, m.inicio.servidorOk)) {
-            Fila("audio", "Con audio completo") {
-                items(m.inicio.elementos, key = { it.grabacion.canal + "/" + it.grabacion.carpeta }) { e -> TarjetaElemento(m, e, Modifier.animateItem()) }
-                item(key = "proximo") {
-                    TarjetaProximo(ReglasInicio.canalProximo(m.inicio.elementos))
-                }
-            }
-        }
-        if (m.inicio.directosSeguidos.isNotEmpty()) {
-            Fila("seguidos", "En directo ahora · canales que sigues") {
-                items(m.inicio.directosSeguidos, key = { "s" + it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem(), fila = "seguidos") }
-            }
-        }
-        if (m.inicio.videosSeguidos.isNotEmpty()) {
-            Fila("videos", "Últimos directos de tus canales") {
-                items(m.inicio.videosSeguidos, key = { "v" + it.id }) { v -> TarjetaVod(m, v, modifier = Modifier.animateItem()) }
-            }
-        }
-        if (m.inicio.directosPopulares.isNotEmpty()) {
-            Fila("populares", "Populares ahora en Twitch") {
-                items(m.inicio.directosPopulares, key = { "p" + it.canalLogin }) { d -> TarjetaDirecto(m, d, modifier = Modifier.animateItem(), fila = "populares") }
-            }
-        }
-      }
-    }
-    }
-}
-
-/** Un desplazamiento que no se mueve solo para enseñar lo que coge el foco: lo mueve la pantalla a su manera. */
-@OptIn(ExperimentalFoundationApi::class)
-private val SinMoverseSolo = object : BringIntoViewSpec {
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = 0f
-}
-
-@Composable
-private fun Portada(m: Modelo, portada: ReglasInicio.Portada?, foco: FocusRequester, alEnfocar: () -> Unit) {
-    if (portada == null) {
-        Box(Modifier.fillMaxWidth().height(220.dp).padding(horizontal = 64.dp), contentAlignment = Alignment.CenterStart) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                val i = m.inicio
-                when (ReglasInicio.aviso(i.usuario != null, false, i.servidorConfigurado, i.servidorOk, i.cargando, tele = true)) {
-                    ReglasInicio.Aviso.SIN_SERVIDOR -> {
-                        Texto("Bienvenido a Reswitch", tam = 26, peso = 700, fuente = Grotesk)
-                        Texto(AccesoServidor.SIN_CONFIGURAR, tam = 17, color = Col.Texto2)
-                        Boton("Reintentar", { i.reintentar() }, foco = foco, principal = true, icono = Ico.Reintentar)
-                    }
-                    ReglasInicio.Aviso.CARGANDO -> Texto("Cargando…", tam = 22, color = Col.Texto2)
-                    ReglasInicio.Aviso.FALLO -> {
-                        Texto(i.resumenServidor?.titulo ?: "No se ha podido conectar con el servidor de grabaciones", tam = 26, peso = 700, fuente = Grotesk)
-                        Texto(i.resumenServidor?.detalle ?: "Comprueba la conexión a internet de la tele y vuelve a intentarlo.", tam = 17, color = Col.Texto2)
-                        Boton("Reintentar", { i.reintentar() }, foco = foco, principal = true, icono = Ico.Reintentar)
-                    }
-                    ReglasInicio.Aviso.VACIO -> {
-                        Texto("Todavía no hay grabaciones", tam = 26, peso = 700, fuente = Grotesk)
-                        Texto("El servidor grabará el próximo directo en cuanto empiece.", tam = 17, color = Col.Texto2)
-                    }
-                    ReglasInicio.Aviso.ENTRAR, null -> Unit
-                }
-            }
-        }
-        return
-    }
-    val video = portada.video
-    val elemento = portada.elemento
-    Row(
-        // Como poco el alto de la lámina; con insignia, barra de progreso y título en dos líneas crece, para no aplastar
-        // los botones.
-        Modifier.fillMaxWidth().heightIn(min = 280.dp).padding(horizontal = 64.dp),
-        horizontalArrangement = Arrangement.spacedBy(44.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Texto(
-                portada.etiqueta,
-                tam = 13, peso = 700, espaciado = 0.14f, color = Col.Acento,
-            )
-            Texto(video.titulo, tam = 40, peso = 700, fuente = Grotesk, interlineado = 1.1f, espaciado = -0.01f, lineas = 2)
-            Texto(
-                listOfNotNull(
-                    video.canalNombre.takeIf { it.isNotBlank() },
-                    video.juego,
-                    diaCorto(elemento?.grabacion?.inicio, video.creado).takeIf { it.isNotBlank() },
-                    duracionLarga(video.duracion.toLong()),
-                ).joinToString(" · "),
-                tam = 17, color = Col.Texto2, lineas = 1,
-            )
-            if (elemento != null) {
-                LaunchedEffect(elemento.grabacion, video.duracion, elemento.huecos == null) {
-                    if (elemento.huecos == null) m.inicio.cargarHuecos(elemento.grabacion, video.duracion.toDouble())
-                }
-                // Contado como en el reproductor (`ReglasInicio.recuperado`); mientras no se sabe o sin servidor, nada.
-                val r = ReglasInicio.recuperado(elemento, m.inicio.servidorOk)
-                // El alto de la insignia se reserva siempre: la portada no salta al llegar los datos.
-                Row(Modifier.height(34.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    if (r?.completo == true) InsigniaAudio()
-                    r?.linea?.let { Texto(it, tam = 15, color = Col.Texto2, lineas = 1) }
-                }
-            }
-            portada.progreso?.let { progreso ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    BarraProgreso(progreso, Modifier.weight(1f))
-                    Texto(portada.tiempo, tam = 14, color = Col.Texto2, tabular = true, lineas = 1)
-                }
-            }
-            Row(
-                // Al volver a los botones de la portada se enseña la portada entera, no solo el botón.
-                Modifier.padding(top = 4.dp).onFocusChanged { if (it.hasFocus) alEnfocar() },
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                if (portada.continuar) {
-                    Boton("Continuar", { m.reproducir(video) }, foco = foco, principal = true, icono = Ico.Play)
-                    Boton("Desde el principio", { m.reproducir(video, desdeInicio = true) }, icono = Ico.Reintentar)
-                } else {
-                    Boton("Reproducir", { m.reproducir(video) }, foco = foco, principal = true, icono = Ico.Play)
-                }
-            }
-        }
-        Miniatura(video.miniatura, Modifier.width(464.dp).height(261.dp))
     }
 }
 
@@ -643,256 +436,5 @@ fun PantallaJuego(m: Modelo, juego: Juego) {
             }
         }
         Rejilla(directos.orEmpty(), 4) { d, i -> TarjetaDirecto(m, d, foco = if (i == 0) foco else null) }
-    }
-}
-
-// ---------- Buscar ----------
-
-private val teclas = "abcdefghijklmnñopqrstuvwxyz0123456789_".map { it.toString() }
-
-@Composable
-private fun Buscar(m: Modelo) {
-    var texto by rememberSaveable { mutableStateOf("") }
-    var resultados by remember { mutableStateOf(m.busqueda?.takeIf { it.first == texto.trim() }?.second.orEmpty()) }
-    var buscando by remember { mutableStateOf(false) }
-
-    LaunchedEffect(texto) {
-        val buscado = texto.trim()
-        if (buscado.length < 2) {
-            resultados = emptyList()
-            buscando = false
-            return@LaunchedEffect
-        }
-        // Al volver de un canal, lo ya encontrado se queda (el foco vuelve a la tarjeta que se abrió).
-        m.busqueda?.takeIf { it.first == buscado }?.let {
-            resultados = it.second
-            buscando = false
-            return@LaunchedEffect
-        }
-        buscando = true
-        delay(500) // se espera a que se deje de escribir
-        // Salir a mitad (la cancelación) no borra lo que se había encontrado: solo un fallo de verdad (R28).
-        resultados = DatosInicio.intento { m.repo.buscarCanales(buscado) } ?: emptyList()
-        // Una búsqueda que falló o no encontró nada se vuelve a pedir la próxima vez.
-        m.busqueda = if (resultados.isEmpty()) null else buscado to resultados
-        buscando = false
-    }
-
-    // `TeleBuscar`: a la izquierda, el título, la caja redonda y el teclado; a la derecha, los canales encontrados.
-    Row(Modifier.fillMaxSize().padding(start = 64.dp), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-        // Teclado propio: con el mando es más cómodo y fiable que el del sistema.
-        Column(Modifier.width(366.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Texto("Buscar canales", tam = 40, peso = 700, fuente = Grotesk, interlineado = 1.1f, espaciado = -0.01f, lineas = 1)
-            Row(
-                Modifier.fillMaxWidth().height(56.dp).background(Col.Superficie, CircleShape).padding(horizontal = 20.dp)
-                    .semantics { contentDescription = "Lo que buscas" },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icono(Ico.Buscar, Col.Texto2, 20)
-                if (texto.isEmpty()) {
-                    Texto("Escribe con el teclado de abajo", tam = 19, color = Col.Texto2, lineas = 1)
-                } else {
-                    Texto(texto, Modifier.weight(1f, fill = false), tam = 19, peso = 600, lineas = 1)
-                    // El cursor, pegado al texto.
-                    Box(Modifier.offset(x = (-10).dp).width(2.dp).height(24.dp).background(Col.Acento))
-                }
-            }
-            Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                teclas.chunked(7).forEach { fila ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        fila.forEach { t -> Tecla(t, Modifier.width(47.dp)) { if (texto.length < 25) texto += t } }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Tecla("Espacio", Modifier.width(153.dp)) { if (texto.isNotEmpty() && texto.length < 25) texto += " " }
-                    Tecla("Borrar", Modifier.width(101.dp)) { texto = texto.dropLast(1) }
-                    Tecla("Vaciar", Modifier.width(100.dp)) { texto = "" }
-                }
-            }
-        }
-        Column(
-            Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 40.dp, end = 48.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            Texto(
-                when {
-                    texto.trim().length < 2 -> "Escribe al menos dos letras del nombre del canal"
-                    buscando -> "Buscando «${texto.trim()}»…"
-                    resultados.isEmpty() -> "No hay canales que se llamen así"
-                    else -> "${resultados.size} canales"
-                },
-                tam = 17, color = Col.Texto2,
-            )
-            resultados.chunked(4).forEach { fila ->
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    fila.forEach { c ->
-                        TarjetaCanal(
-                            c, nota = if (c.enDirecto) "En directo" else null, onClick = { m.abrir(Pantalla.PaginaCanal(c)) },
-                            notaColor = Col.RojoDirecto,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Tecla(texto: String, modifier: Modifier, onClick: () -> Unit) {
-    val fuente = remember { MutableInteractionSource() }
-    var enfocado by remember { mutableStateOf(false) }
-    val fondo by animateColorAsState(if (enfocado) Col.Texto else Col.Boton, tween(110), label = "tecla")
-    val escala = escalaInteractiva(enfocado, fuente, 1.08f)
-    Box(
-        modifier.graphicsLayer { scaleX = escala; scaleY = escala }.height(46.dp).background(fondo, Reswitch.formaOpcion)
-            .onFocusChanged { enfocado = it.isFocused }
-            .clickable(interactionSource = fuente, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Texto(if (texto.length == 1) texto.uppercase() else texto, tam = if (texto.length == 1) 18 else 15, peso = 600,
-            color = if (enfocado) Col.Fondo else Col.Texto, lineas = 1)
-    }
-}
-
-// ---------- Página de un canal: directo, clips y directos anteriores ----------
-
-@Composable
-fun PantallaCanal(m: Modelo, canal: Canal) {
-    var videos by remember { mutableStateOf<List<Video>?>(null) }
-    var clips by remember { mutableStateOf<List<Clip>>(emptyList()) }
-    var directo by remember { mutableStateOf<Directo?>(null) }
-    val foco = remember { FocusRequester() }
-    val retorno = LocalRetorno.current
-    LaunchedEffect(canal.login) {
-        m.inicio.recargarRecientes()
-        // `intento`: un fallo deja la fila vacía; salir de la pantalla (la cancelación) no se toma por un fallo (R28).
-        directo = DatosInicio.intento { m.repo.directoDe(canal.login) }
-        videos = DatosInicio.intento { m.repo.videosDeCanal(canal) } ?: emptyList()
-        delay(80)
-        if (retorno?.hayPendiente() != true) pedirFoco(foco, VECES_FOCO, 60, esperarAntes = false)
-        clips = DatosInicio.intento { m.repo.clipsDeCanal(canal) } ?: emptyList()
-    }
-    // `TeleCanal`: el avatar con el nombre a 40 y si emite; debajo, su directo, los anteriores y los clips en filas.
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 40.dp, bottom = 40.dp),
-        verticalArrangement = Arrangement.spacedBy(28.dp),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 64.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp),
-        ) {
-            Box(Modifier.size(72.dp).clip(CircleShape).background(Col.Superficie)) {
-                if (!canal.logo.isNullOrBlank()) {
-                    AsyncImage(model = imagen(canal.logo), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Texto(canal.nombre, tam = 40, peso = 700, fuente = Grotesk, interlineado = 1.1f, espaciado = -0.01f, lineas = 1)
-                Texto(
-                    when {
-                        directo != null -> "En directo ahora · ${cifra(directo!!.espectadores)} viendo"
-                        videos == null -> "Cargando…"
-                        else -> "No está emitiendo ahora"
-                    },
-                    tam = 17, interlineado = 1.41f,
-                    peso = if (directo != null) 600 else 400, color = if (directo != null) Col.RojoDirecto else Col.Texto2,
-                )
-            }
-        }
-        val vivo = directo
-        if (vivo != null) {
-            Fila("En directo", separacion = 20) { item { TarjetaDirecto(m, vivo, foco = foco) } }
-        }
-        val lista = videos.orEmpty()
-        if (lista.isNotEmpty()) {
-            Fila("Directos anteriores", separacion = 20) {
-                items(lista.size, key = { lista[it].id }) { i ->
-                    TarjetaVod(m, lista[i], foco = if (i == 0 && vivo == null) foco else null, conCanal = false)
-                }
-            }
-        } else if (videos != null) {
-            Texto("Este canal no tiene directos guardados", Modifier.padding(horizontal = 64.dp), tam = 15, color = Col.Texto2)
-        }
-        if (clips.isNotEmpty()) {
-            Fila("Clips del último mes", separacion = 20) {
-                items(clips, key = { it.slug }) { c ->
-                    TarjetaVideo(
-                        titulo = c.titulo,
-                        detalle = listOfNotNull("${cifra(c.vistas)} vistas", c.juego).joinToString(" · "),
-                        miniatura = c.miniatura,
-                        duracion = c.duracion.toLong(),
-                        progreso = null,
-                        audioCompleto = false,
-                        onClick = { m.reproducir(c) },
-                        clave = "clip:" + c.slug,
-                    )
-                }
-            }
-        }
-    }
-}
-
-// ---------- Inicio de sesión con código ----------
-
-/** Cuánto se usa un código de twitch.tv/activate antes de pedir otro (Twitch los da para 30 minutos). */
-private const val CODIGO_VALE_MS = 25 * 60_000L
-
-@Composable
-fun PantallaSesion(m: Modelo) {
-    var codigo by remember { mutableStateOf<String?>(null) }
-    var fallo by remember { mutableStateOf(false) }
-    val foco = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        delay(50)
-        pedirFoco(foco, VECES_FOCO, 60, esperarAntes = false)
-        // El código de twitch.tv/activate caduca a la media hora: antes de eso se pide otro y se enseña el nuevo (R28).
-        while (true) {
-            val par = DatosInicio.intento { m.repo.pedirCodigo() }
-            if (par == null) {
-                fallo = true
-                return@LaunchedEffect
-            }
-            codigo = par.second
-            val hasta = SystemClock.elapsedRealtime() + CODIGO_VALE_MS
-            while (SystemClock.elapsedRealtime() < hasta) {
-                delay(5000)
-                if (DatosInicio.intento { m.repo.comprobarCodigo(par.first) } == true) {
-                    m.inicio.sesionCambiada()
-                    m.volver()
-                    return@LaunchedEffect
-                }
-            }
-        }
-    }
-    Column(
-        Modifier.fillMaxSize().padding(64.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterVertically),
-    ) {
-        Texto("Iniciar sesión en Twitch", tam = 34, peso = 700, fuente = Grotesk)
-        Texto(
-            "En el móvil o en el ordenador, abre  twitch.tv/activate  e introduce este código:",
-            tam = 19, color = Col.Texto2, alinear = TextAlign.Center,
-        )
-        Box(
-            Modifier.background(Col.Superficie, RoundedCornerShape(18.dp)).border(1.dp, Col.Borde, RoundedCornerShape(18.dp))
-                .padding(horizontal = 44.dp, vertical = 22.dp),
-        ) {
-            Texto(
-                when {
-                    fallo -> "Sin conexión"
-                    codigo == null -> "········"
-                    else -> codigo!!
-                },
-                tam = 76, peso = 700, fuente = Grotesk, espaciado = 0.12f, lineas = 1,
-                color = if (fallo) Col.Rojo else Col.Texto,
-            )
-        }
-        Texto(
-            if (fallo) "No se ha podido pedir el código a Twitch. Vuelve atrás e inténtalo de nuevo."
-            else "La tele lo detecta sola en unos segundos. La contraseña solo la escribes en Twitch, nunca aquí.",
-            tam = 15, color = Col.Texto2, alinear = TextAlign.Center,
-        )
-        Boton("Cancelar", { m.volver() }, foco = foco)
     }
 }

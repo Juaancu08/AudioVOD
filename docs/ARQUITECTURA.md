@@ -125,7 +125,8 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
    tramos (con su color, `tramosBarra`), avisos y la posición guardada, y lee al abrir cada vídeo los Ajustes del
    reproductor (`AjustesReproductor`, sin Android y probado en el PC, el mismo en la tele y el móvil); `CaraReproductor` (sin Android, probado en el PC)
    decide cómo se cuenta (los tramos recuperados o sin grabación, la leyenda, los avisos y su duración); y
-   `PantallaReproductor.kt` solo lo pinta.
+   `PantallaReproductor.kt` solo lo pinta (con sus piezas, la barra y el panel de opciones en `PiezasReproductor.kt`,
+   `BarraReproductor.kt` y `OpcionesReproductor.kt`).
 5. **En el móvil, el mismo motor con su cara** (desde el lote 2a): `MainActivity` abre los VOD, directos y clips con
    `ReproductorEnApp.fragmento`, que da el nuestro (`ReproductorMovil`, lo de Android: abrirlo, minimizarlo, la ventana
    flotante, seguir sonando fuera y cerrarlo) y su cara (`CaraMovil`, la lámina `MovilReproductor`). El motor
@@ -160,11 +161,11 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
 
 | Si es… | Va en… |
 |---|---|
-| Una pantalla o pieza de la tele | Su archivo en la carpeta propia de `tv/`; piezas comunes en `Componentes.kt`, colores, letras y formatos en `Tema.kt`, iconos en `Iconos.kt`. Pantalla grande nueva, archivo nuevo (no más líneas en `Pantallas.kt`). |
-| Datos de Twitch o del servidor para la app | Un método de `Repositorio` (`Datos.kt`); lo de Twitch, a través de los repositorios de Xtra. |
+| Una pantalla o pieza de la tele | Su archivo en la carpeta propia de `tv/`; piezas comunes en `Componentes.kt`, colores, letras y formatos en `Tema.kt`, iconos en `Iconos.kt`. Pantalla grande nueva, archivo nuevo, como `InicioTele.kt` o `BuscarTele.kt` (no más líneas en `Pantallas.kt`, que lleva la cabecera, las piezas comunes, Siguiendo y Explorar). |
+| Datos de Twitch o del servidor para la app | Un método de `Repositorio` (`Datos.kt`); lo de Twitch, a través de los repositorios de Xtra. Los datos que maneja (`Grabacion`, `Video`, `Directo`…), en `Modelos.kt`. |
 | Estado que comparten las pantallas de la tele | `Modelo` (`TvActivity.kt`); lo del Inicio, en `DatosInicio`, compartido con el móvil. |
-| Algo del reproductor | Lo que decide el audio del servidor (tele y móvil), en `AudioServidor.kt` con su prueba; cómo se construye el reproductor, en `MotorServicio`; lo que pasa, en `EstadoReproductor` (`Reproductor.kt`); cómo se cuenta (textos, colores de los tramos, la insignia, avisos), en `CaraReproductor.kt` con su prueba; lo que se ve, en `PantallaReproductor.kt` (tele) y `CaraMovil.kt` (móvil); lo de Android del móvil, en `ReproductorMovil.kt`. |
-| Algo del Inicio | Datos, en `DatosInicio`; qué se enseña, en `ReglasInicio` (con su prueba); lo que se ve, en `Pantallas.kt` (tele) y `PantallaInicioMovil.kt` (móvil). |
+| Algo del reproductor | Lo que decide el audio del servidor (tele y móvil), en `AudioServidor.kt` con su prueba; cómo se construye el reproductor, en `MotorServicio`; lo que pasa, en `EstadoReproductor` (`Reproductor.kt`); cómo se cuenta (textos, colores de los tramos, la insignia, avisos), en `CaraReproductor.kt` con su prueba; lo que se ve, en `PantallaReproductor.kt` (tele; sus piezas, la barra y las opciones, en `PiezasReproductor.kt`, `BarraReproductor.kt` y `OpcionesReproductor.kt`) y `CaraMovil.kt` (móvil; los botones, lo de debajo del vídeo y «Calidad y opciones», en `ControlesMovil.kt`, `InfoMovil.kt` y `OpcionesMovil.kt`); lo de Android del móvil, en `ReproductorMovil.kt`. |
+| Algo del Inicio | Datos, en `DatosInicio`; qué se enseña, en `ReglasInicio` (con su prueba); lo que se ve, en `InicioTele.kt` (tele) y `PantallaInicioMovil.kt` (móvil). |
 | Algo de la interfaz de móvil | Pantalla nueva o rediseñada: nuestra, en la carpeta propia, con el aspecto de `docs/DISENO.md`, y sustituye a la de Xtra. Un añadido a una pantalla de Xtra que aún no se ha sustituido: el enganche mínimo en su archivo, llamando a código propio (como `IndiceServidor`), apuntado en `tv/AUDIOVOD.md`. |
 | Algo de la extensión | El sonido en la página del VOD, `content.js`; el botón y su panel, `reproductor.js`; las marcas de las miniaturas, `listas.js`; lo que tiene lógica de esas tres, `logica.js` (con su prueba); hablar con el servidor, `fondo.js` con su lógica en `servidor.js`; la ventana, `popup.js` y `popup.html`; ponerse al día, `actualizar.ps1`. |
 | Algo del grabador | `grabador.py`, y si cambia la instalación, `instalar.sh` (que debe poder repetirse sin perder nada). |
@@ -198,7 +199,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   de datos); la recupera `RecuperarCopia` (con su prueba): mira por dentro qué archivo es cuál, recupera los dos o
   ninguno (los deja al lado y los pone en su sitio cambiándoles el nombre) y vuelve a abrir la app siempre. El `restoreSettings` de Xtra ya no se usa.
 - **Ajustes (móvil y tele):** todos en `CatalogoAjustes` (pantallas, filas, clave de Xtra y valor de fábrica, lo quitado
-  con su valor seguro y el buscador); `PantallaAjustes` (`AjustesActivity.kt`) los pinta con las piezas de
+  con su valor seguro y el buscador); `PantallaAjustes` (`PantallaAjustes.kt`) los pinta con las piezas de
   `FilasAjustes.kt` y `AjustesAcciones.kt` (cada fila, también las hechas a mano, lee lo guardado con `preferencia`, que la tiene al día si
   cambia en otro sitio, como desde la lupa; las filas hechas a mano llevan también su valor de fábrica en el catálogo). Al
   entrar o salir de la cuenta, la app vuelve a empezar como en Xtra (`AjustesActivity.CUENTA_CAMBIADA`). En el móvil, en su actividad; en la tele, la misma pantalla en la pestaña
@@ -229,7 +230,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   servidor, «Seguir viendo», directos y vídeos de tus canales y populares; la tele lo tiene en `Modelo.inicio`, el
   móvil en `ModeloInicioMovil`), y qué se enseña con ellos, en `ReglasInicio` (sin Android, con su prueba: la portada,
   lo recuperado, «Sin conexión», la fila de grabaciones, el aviso en lugar de la portada en la tele y el móvil, el
-  indicador de la cabecera de la tele, qué se pide a Twitch y los canales de Siguiendo). Lo pintan `Pantallas.kt`
+  indicador de la cabecera de la tele, qué se pide a Twitch y los canales de Siguiendo). Lo pintan `InicioTele.kt`
   (tele, `TeleInicio`) y `PantallaInicioMovil.kt` (móvil, `MovilInicio`). En el móvil, el Inicio es la primera
   pantalla de la navegación de Xtra (`InicioMovilFragment`), con la barra de abajo nuestra (`BarraAbajoMovil`: Inicio
   y, según «Pestañas de abajo», Siguiendo, Explorar y Guardado, que siguen siendo las de Xtra).
@@ -292,7 +293,7 @@ VOD y lo manda mientras se ve; ver «Ya existe», «Seguir viendo y posición».
   Atrás, también mientras la otra se va); `Texto`, `Col` (los colores de `Reswitch.oscuro`), `Grotesk`, `Inter`,
   `reloj()`, `duracionLarga()`, `diaCorto()`, `cifra()`.
 - **Chat de Xtra junto al reproductor (tele y móvil):** qué chat se abre, los datos del VOD que llegan aparte y cómo lo
-  mueve el reproductor, en `ChatReproductor.kt`; la tele lo incrusta con `ChatXtra` (`PantallaReproductor.kt`) y el
+  mueve el reproductor, en `ChatReproductor.kt`; la tele lo incrusta con `ChatXtra` (`PiezasReproductor.kt`) y el
   móvil con `ChatMovil` (`CaraMovil.kt`), y los dos le dan la posición con `AnfitrionChat`.
 - **Aspecto (móvil y tele):** las normas de Material 3 Expressive, en la skill del proyecto
   `.claude/skills/m3-expressive-compose/`, y lo propio de Reswitch encima, en `docs/DISENO.md`. Las dos paletas del móvil

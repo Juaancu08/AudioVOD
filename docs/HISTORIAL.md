@@ -7,6 +7,16 @@ Las secciones de una versión publicada se titulan con su número: `## X.Y.Z · 
 release en GitHub** (lo copia `.github/workflows/publicar.yml` hasta la siguiente sección), así que se escriben para quien
 la instala.
 
+## Lote «Limpieza», 7b · 2026-12-12 (Más adelante 1; R3)
+
+- Partidos, solo moviendo código, cinco archivos grandes de la app: `CaraMovil.kt` (con `ControlesMovil.kt`,
+  `InfoMovil.kt` y `OpcionesMovil.kt`), `Pantallas.kt` (con `InicioTele.kt`, `BuscarTele.kt`, `CanalTele.kt` y
+  `SesionTele.kt`), `PantallaReproductor.kt` (con `PiezasReproductor.kt`, `BarraReproductor.kt` y
+  `OpcionesReproductor.kt`), `AjustesActivity.kt` (con `PantallaAjustes.kt`) y los modelos de `Datos.kt` (`Modelos.kt`).
+- Comprobado que cada línea de código sigue igual (solo cambian las importaciones, las cabeceras nuevas y lo que pasa de
+  `private` a `internal` para verse entre archivos), con el check y una pasada por la tele y el móvil virtuales. Sin
+  publicar.
+
 ## Lote «Limpieza», 7a · 2026-12-12 (Revisión 15 y 16; R32 y R33)
 
 - Fuera lo que no usaba nadie (dos funciones del foco de la tele, un icono, un texto que solo usaban las pruebas y
